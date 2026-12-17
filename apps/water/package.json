@@ -1,0 +1,49 @@
+{
+  "name": "@stonelab/app-water",
+  "license": "Apache-2.0",
+  "version": "0.0.1",
+  "description": "Real-time 3D free-surface liquid in the browser: an ST-FLIP (Spatiotemporal FLIP, Braun et al., SIGGRAPH 2026) solver in WebGPU compute shaders, built on webgpu-compute-kit.",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "npm run typecheck && vitest run",
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "bench": "node scripts/bench.mjs",
+    "bench:pressure": "vite-node scripts/pressure-bench.ts --",
+    "bench:scale": "vite-node scripts/scale-bench.ts --",
+    "build:artifact": "node scripts/build-artifact.mjs",
+    "sparse:check": "vite-node scripts/sparse-check.ts --",
+    "bench:ab": "vite-node scripts/ab-bench.ts --",
+    "snapshot": "vite-node scripts/snapshot.ts --",
+    "hero:video": "vite-node scripts/hero-video.ts --",
+    "film": "vite-node scripts/film.ts --",
+    "physics": "vite-node scripts/physics-check.ts --",
+    "twofluid": "vite-node scripts/twofluid-check.ts --",
+    "flicker": "vite-node scripts/flicker.ts --",
+    "encode-cost": "vite-node scripts/encode-cost.ts --",
+    "memory": "vite-node scripts/memory.ts --",
+    "peaks": "vite-node scripts/peaks.ts --",
+    "wake-check": "vite-node scripts/wake-check.ts --",
+    "ocean-drift": "vite-node scripts/ocean-drift.ts --",
+    "whitewater:check": "vite-node scripts/whitewater-check.ts --",
+    "sea-spectrum": "vite-node scripts/sea-spectrum.ts --",
+    "build:lib": "node scripts/build-lib.mjs"
+  },
+  "dependencies": {
+    "@stonelab/physics": "*",
+    "@stonelab/render": "*",
+    "mediabunny": "^1.61.3",
+    "webgpu-compute-kit": "*"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "@webgpu/types": "latest",
+    "puppeteer-core": "^23.11.1",
+    "typescript": "^5.6.3",
+    "vite": "^5.4.10",
+    "vitest": "^2.1.4",
+    "webgpu": "^0.3.10"
+  },
+  "private": true
+}

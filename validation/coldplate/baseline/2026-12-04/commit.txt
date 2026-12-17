@@ -1,0 +1,13 @@
+a7fdcbd
+ M ../../packages/physics/src/coldplate/cases/parallelPlate.ts
+ M ../../packages/physics/src/coldplate/cht.ts
+ M ../../packages/physics/src/coldplate/energy.ts
+ M ../../packages/physics/src/coldplate/flow.ts
+ M ../../packages/physics/src/coldplate/rans.ts
+ M ../../packages/physics/src/fire/objects.ts
+ M ../../packages/physics/src/stencil/gpuStencil.ts
+ M ../../packages/physics/src/stencil/krylov.ts
+ M ../../packages/physics/src/stencil/mg.ts
+?? ../../packages/physics/src/coldplate/geometry.ts
+?? ../../packages/physics/src/mesh/
+?? ../../packages/physics/test/coldplate/geometry.test.ts

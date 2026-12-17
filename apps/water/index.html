@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tide — ST-FLIP liquid (WebGPU)</title>
+    <style>
+      html, body {
+        margin: 0;
+        height: 100%;
+        background: #0b0d12;
+        color: #e6e9ee;
+        font: 13px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+      #app { position: relative; width: 100%; height: 100%; }
+      canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+      #panel {
+        position: absolute;
+        top: 12px;
+        left: 12px;
+        max-width: min(360px, calc(100% - 24px));
+        padding: 12px 14px;
+        background: rgba(12, 14, 20, 0.78);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 10px;
+        backdrop-filter: blur(6px);
+      }
+      #panel header { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+      #panel h1 { font-size: 13px; font-weight: 600; margin: 0 0 2px; color: #9fd3ff; }
+      #panel p { margin: 0 0 10px; color: #9aa3ae; }
+      button {
+        padding: 5px 12px;
+        background: #232833;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 6px;
+        color: inherit;
+        cursor: pointer;
+      }
+      button:hover, select:hover { background: #2d3441; }
+      button[aria-pressed="true"] { background: #1f4a6e; border-color: #5aa9e6; }
+      select {
+        padding: 5px 8px;
+        background: #232833;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 6px;
+        color: inherit;
+      }
+      .row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+      /* A labelled group of controls: the label in a narrow column, the controls wrapping beside it. */
+      .group { display: grid; grid-template-columns: 56px 1fr; align-items: center; gap: 0 8px; margin-bottom: 6px; }
+      .group > .label { color: #7d8794; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
+      .group > .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+      button.icon { padding: 0 6px; background: none; border: none; color: #7d8794; font-size: 16px; line-height: 1; }
+      button.icon:hover { color: #e6e9ee; background: none; }
+      #showPanel {
+        position: absolute;
+        top: 12px;
+        left: 12px;
+        background: rgba(12, 14, 20, 0.78);
+        color: #9fd3ff;
+        backdrop-filter: blur(6px);
+      }
+      details.help { margin-top: 6px; color: #9aa3ae; }
+      details.help summary { cursor: pointer; color: #9aa3ae; }
+      details.help summary:hover { color: #e6e9ee; }
+      .check { display: inline-flex; align-items: center; gap: 4px; color: #c9d6e2; }
+      .range { display: inline-flex; align-items: center; gap: 4px; color: #c9d6e2; }
+      .range input { width: 84px; }
+      .range input:disabled { opacity: 0.4; }
+      .hints { margin: 6px 0 0; padding-left: 16px; color: #9aa3ae; }
+      .hints li { margin: 1px 0; }
+      .hints b { color: #c9d6e2; font-weight: 600; }
+      .credits li { margin: 3px 0; line-height: 1.35; }
+      #status {
+        margin-top: 10px;
+        padding-top: 8px;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        color: #9aa3ae;
+        font-variant-numeric: tabular-nums;
+      }
+      #status .warn { color: #f0a868; }
+      #status .dim { color: #6b7480; }
+      #render { margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+      #render label { display: block; margin: 0 0 6px; color: #9aa3ae; }
+      #render input[type="number"] {
+        width: 5em;
+        padding: 4px 6px;
+        background: #232833;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 6px;
+        color: inherit;
+      }
+      #renderEstimate { margin: 2px 0 8px; color: #c9d6e2; }
+      #renderEstimate .warn { color: #f0a868; }
+      #renderVideo { width: 100%; margin-top: 6px; border-radius: 6px; }
+      #panel { width: 340px; box-sizing: border-box; max-height: calc(100% - 24px); overflow-y: auto; }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="canvas"></canvas>
+      <button id="showPanel" title="Show the panel (H)" hidden>☰ Tide</button>
+      <div id="panel">
+        <header>
+          <h1>Tide</h1>
+          <button id="hidePanel" class="icon" title="Hide the panel (H)" aria-label="Hide the panel">×</button>
+        </header>
+        <p>Real-time liquid on the GPU, built around Spatiotemporal FLIP (Braun et al., SIGGRAPH 2026). See Credits below.</p>
+        <div class="group">
+          <span class="label">Scene</span>
+          <div class="controls">
+            <select id="scene" aria-label="Scene"></select>
+            <button id="reset" title="Start the scene over">Restart</button>
+          </div>
+        </div>
+        <div class="group">
+          <span class="label">Look</span>
+          <div class="controls">
+            <select id="look" aria-label="Look" title="L: sky, ground and water"></select>
+            <select id="resolution" aria-label="Render resolution" title="Render resolution: Auto lowers it while the GPU can't keep up"></select>
+          </div>
+        </div>
+        <div class="group">
+          <span class="label">Play</span>
+          <div class="controls">
+            <button id="playPause" title="Space">Pause</button>
+            <select id="speed" aria-label="Playback speed" title="[ slower · ] faster"></select>
+          </div>
+        </div>
+        <div class="group">
+          <span class="label">Water</span>
+          <div class="controls">
+            <button id="shake" title="S">Shake</button>
+            <button id="drop" title="D">Drop water</button>
+          </div>
+        </div>
+        <div class="group">
+          <span class="label">Camera</span>
+          <div class="controls">
+            <button id="autoCamera" title="C: fly round the action. Drag or scroll to take the camera back." aria-pressed="false">Auto camera</button>
+            <button id="resetView" title="R">Reset view</button>
+          </div>
+        </div>
+        <div class="group">
+          <span class="label">Physics</span>
+          <div class="controls">
+            <select id="tension" aria-label="Surface tension"></select>
+            <select id="detail" aria-label="Detail" title="Grid resolution (restarts)"></select>
+            <label class="check" title="Spray, foam and bubbles"><input type="checkbox" id="whitewater" checked /> White water</label>
+            <select id="sprayMode" aria-label="Spray" title="How spray is drawn: a learned model of droplet clouds (trained on path-traced references), or Tide's discs">
+              <option value="neural">Neural spray</option>
+              <option value="sprites">Sprite spray</option>
+            </select>
+            <label class="range" title="Droplets per spray particle: 24 (left) to 400 (right)">Droplets <input type="range" id="sprayDrops" min="0" max="1" step="0.01" value="0.5" /></label>
+            <label class="range" title="Droplet size: 0.12 mm mist (left) to 1 mm drops (right)">Size <input type="range" id="spraySize" min="0" max="1" step="0.01" value="0.5" /></label>
+            <label class="range" title="The sun on the spray: glints, the glow toward the sun, rainbows (1 = Tide's sun)">Sun <input type="range" id="spraySun" min="1" max="8" step="0.1" value="3" /></label>
+          </div>
+        </div>
+        <div class="group">
+          <span class="label">Video</span>
+          <div class="controls">
+            <button id="renderOpen" title="Simulate bigger than real time allows and save an MP4">Render video…</button>
+          </div>
+        </div>
+        <div id="render" hidden>
+          <p>Renders from t = 0 at a detail too big for real time, one frame at a time, from the current view. The live simulation stops.</p>
+          <label>Detail <select id="renderDetail"></select></label>
+          <label>Surface <select id="renderSurface">
+            <option value="2">Standard (2 voxels per cell)</option>
+            <option value="3">Fine (3 voxels per cell)</option>
+          </select></label>
+          <label>Size <select id="renderSize">
+            <option value="1280x720">1280 × 720</option>
+            <option value="1920x1080" selected>1920 × 1080</option>
+            <option value="2560x1440">2560 × 1440</option>
+            <option value="3840x2160">3840 × 2160</option>
+          </select></label>
+          <label><input type="checkbox" id="renderSupersample" checked /> Supersample 2× (smoother edges)</label>
+          <label><input type="checkbox" id="renderAuto" /> Auto camera (flies round the action; off: the current view, fixed)</label>
+          <label>Length <input id="renderSeconds" type="number" min="0.1" step="0.5" value="5" /> simulated s</label>
+          <label>Speed <select id="renderSpeed">
+            <option value="1">1× (real time)</option>
+            <option value="0.5">½× (slow motion)</option>
+            <option value="0.25">¼×</option>
+          </select></label>
+          <label>Frame rate <select id="renderFps">
+            <option value="30">30 fps</option>
+            <option value="60" selected>60 fps</option>
+          </select></label>
+          <div id="renderEstimate"></div>
+          <div class="row">
+            <button id="renderStart">Start render</button>
+            <button id="renderStop" hidden>Stop and keep frames so far</button>
+            <button id="renderSave" hidden>Save MP4</button>
+            <button id="renderBack" hidden>Back to live</button>
+          </div>
+          <video id="renderVideo" controls loop hidden></video>
+        </div>
+        <details class="help" open>
+          <summary>Mouse and keys</summary>
+          <ul class="hints">
+          <li><b>Drag the water</b> to push it</li>
+          <li><b>Double-click</b> to drop water there</li>
+          <li><b>Drag elsewhere</b> to orbit · <b>right-drag</b> or <b>shift-drag</b> to pan · <b>scroll</b> to zoom</li>
+          <li>Keys: <b>Space</b> pause · <b>S</b> shake · <b>D</b> drop · <b>C</b> auto camera · <b>R</b> reset view · <b>[ ]</b> speed · <b>L</b> look · <b>H</b> hide this panel · Open ocean: <b>arrow keys</b> sail (<b>Shift</b> faster)</li>
+          </ul>
+        </details>
+        <details class="help">
+          <summary>Credits</summary>
+          <ul class="hints credits">
+          <li><b>Solver core:</b> Spatiotemporal FLIP — Braun, Winchenbach, Bender, Thuerey, SIGGRAPH 2026</li>
+          <li><b>FLIP and the grid:</b> Brackbill &amp; Ruppel 1986 · Zhu &amp; Bridson 2005 · Harlow &amp; Welch 1965 · Bridson 2015 · Stam 1999 · Müller et al. 2003 (poly6)</li>
+          <li><b>Pressure:</b> McAdams, Sifakis &amp; Teran 2010 (multigrid CG) · Batty, Bertails &amp; Bridson 2007 (solids)</li>
+          <li><b>Surface tension:</b> Fedkiw et al. 1999 · Enright et al. 2003 · Brackbill, Kothe &amp; Zemach 1992</li>
+          <li><b>Narrow band:</b> Ferstl, Ando, Wojtan, Westermann, Thuerey 2016</li>
+          <li><b>White water:</b> Ihmsen, Akinci, Akinci, Teschner 2012</li>
+          <li><b>Surface:</b> Yu &amp; Turk 2013 (anisotropic splats)</li>
+          <li><b>Ocean:</b> Hasselmann et al. 1973 (JONSWAP) · Longuet-Higgins et al. 1963, Mitsuyasu et al. 1975 (spreading) · Tessendorf 2001 (FFT waves) · Bruneton, Neyret &amp; Holzschuch 2010 (glints far off)</li>
+          <li><b>Light:</b> Watt 1990 and Evan Wallace's WebGL Water (caustics) · Preetham, Shirley &amp; Smits 1999 and Perez et al. 1993 (sky) · Toksvig 2005 · Vlachos 2010 (flow maps) · Worley 1996 · Hart 1996 · Inigo Quilez (soft shadows) · Catmull &amp; Rom 1974, Sigg &amp; Hadwiger 2005 (upscaling)</li>
+          <li><b>Scenes:</b> Kleefsman et al. 2005, Marrone et al. 2011 (dam break) · Airy 1841, Jacobsen, Fuhrman &amp; Fredsøe 2012 (waves)</li>
+          <li><b>GPU:</b> Jarzynski &amp; Olano 2020 (PCG hash) · Hillis &amp; Steele 1986, Blelloch 1990 (scans) · O'Donnell 2017 (aliasing) · Govindaraju et al. 2008, Stockham 1966 (FFT)</li>
+          <li>Full list, with what each contributes, in Tide's README.</li>
+          </ul>
+        </details>
+        <div id="status">starting…</div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

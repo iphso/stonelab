@@ -1,0 +1,23 @@
+{
+  "scene": "dambreak",
+  "detail": 5,
+  "narrowBand": 0,
+  "preroll": 0.3,
+  "view": {
+    "orbit": 3,
+    "zoom": 0.6,
+    "lift": -0.1
+  },
+  "timeline": {
+    "defaults": {
+      "simSpeed": 0.35
+    },
+    "shots": [
+      {
+        "id": "dambreak",
+        "duration": 7
+      }
+    ]
+  },
+  "look": "sunset"
+}

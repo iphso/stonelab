@@ -1,0 +1,19 @@
+[package]
+name = "wck-kernels"
+version = "0.1.0"
+edition = "2021"
+description = "CPU kernels for wasm-compute-kit: f64 dense linear algebra (front LU, triangular solves, extend-add), compiled to wasm32 + simd128."
+
+[dependencies]
+# software transcendentals: the same bits natively and in wasm (std defers to the platform libm)
+libm = "0.2"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+debug = false

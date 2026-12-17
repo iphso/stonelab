@@ -1,0 +1,46 @@
+// The EHD, spray, thermal-core and cold-plate solvers are dense typed-array kernels (ports of stonelab.ehd /
+// stonelab.spray_cfd); every index is in range by construction, so they are checked
+// without noUncheckedIndexedAccess. Everything else stays as in tsconfig.json.
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noUncheckedIndexedAccess": false
+  },
+  "include": [
+    "src/ehd",
+    "src/neutron",
+    "src/coldplate",
+    "src/manufacturing",
+    "src/solid",
+    "test/solid",
+    "test/manufacturing",
+    "test/coldplate",
+    "src/spray",
+    "src/thermal",
+    "src/blanket-thermal",
+    "src/flow",
+    "src/mhd",
+    "src/electrochem",
+    "test/ehd",
+    "test/neutron",
+    "test/spray",
+    "test/thermal",
+    "test/blanket-thermal",
+    "test/flow",
+    "test/mhd",
+    "test/electrochem",
+    "src/numeric",
+    "src/magnetics",
+    "src/atomic",
+    "src/plasma",
+    "src/edge",
+    "src/neutrals",
+    "test/numeric",
+    "test/magnetics",
+    "test/atomic",
+    "test/plasma",
+    "test/edge",
+    "test/neutrals"
+  ],
+  "exclude": []
+}

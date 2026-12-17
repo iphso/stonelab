@@ -1,0 +1,4 @@
+# Toolchain for the Rust kernels (no host Rust needed): docker compose run --rm build-wasm
+FROM rust:1.86-slim
+RUN rustup target add wasm32-unknown-unknown
+WORKDIR /workspace

@@ -1,0 +1,21 @@
+{
+  "scene": "flood",
+  "preroll": 1,
+  "detail": 3,
+  "view": {
+    "orbit": 3,
+    "zoom": 1.8,
+    "lift": 0.5
+  },
+  "timeline": {
+    "defaults": {
+      "simSpeed": 0.75
+    },
+    "shots": [
+      {
+        "id": "flood",
+        "duration": 8
+      }
+    ]
+  }
+}

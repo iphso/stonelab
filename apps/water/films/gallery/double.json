@@ -1,0 +1,22 @@
+{
+  "scene": "double",
+  "preroll": 0.3,
+  "detail": 2,
+  "view": {
+    "orbit": 3,
+    "zoom": 0.6,
+    "lift": -0.1
+  },
+  "timeline": {
+    "defaults": {
+      "simSpeed": 0.35
+    },
+    "shots": [
+      {
+        "id": "double",
+        "duration": 7
+      }
+    ]
+  },
+  "look": "sunset"
+}

@@ -1,0 +1,10 @@
+{
+  "source": "G. Boutin, G. Biotteau, M. Wei, Y. Fan, L. Luo, N. Lefevre, Experimental measurement of flow distribution in a parallel mini-channel fluidic network using PIV technique, HEFAT 2016 (12th Int. Conf. Heat Transfer, Fluid Mechanics and Thermodynamics), Fig. 6(a)",
+  "url": "https://repository.up.ac.za/bitstreams/b2f04f56-7ee3-4abf-af41-24f09f75846e/download",
+  "quantity": "flow-rate ratio sigma_k = m_k / mean(m) for channels k = 1 (facing the inlet tube) .. 15",
+  "conditions": "water, ambient temperature (CFD: rho 998.2, mu 1.003e-3), Q_in = 0.18 L/min, inlet-tube Re 850, mean channel Re 100",
+  "method": "Digitized 2026-11-27 from the PDF page rendered at 600 dpi (the embedded figure is a ~150 dpi raster). y axis calibrated on its 8 tick marks (linear fit); x on the 15 channel ticks. Filled (PIV) squares located as columns of dark pixels >= 80% across a 19-px window; markers partly hidden behind the open CFD squares (channels 9, 11, 14) and the CFD squares themselves read by hand at the symbol centre. Sum check: mean of the PIV values 0.996, CFD 0.996.",
+  "uncertainty": { "piv_paper": "up to 13.1% (error bars; pre-test vs flowmeter)", "digitizing": 0.03, "authors_cfd_grid": "4.9% max channel difference, 5 vs 8 cells/mm (at 1.8 L/min)" },
+  "piv": [2.72, 1.64, 0.57, 0.54, 0.56, 0.64, 0.67, 0.72, 0.71, 0.74, 0.85, 0.90, 1.04, 1.25, 1.39],
+  "authors_cfd": [2.83, 1.83, 0.48, 0.44, 0.48, 0.54, 0.58, 0.65, 0.72, 0.80, 0.89, 1.00, 1.12, 1.25, 1.33]
+}

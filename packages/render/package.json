@@ -1,0 +1,37 @@
+{
+  "name": "@stonelab/render",
+  "license": "Apache-2.0",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Rendering for StoneLab's live solvers: fire volume march, liquid surface, heat volume, HDR post (bloom, AgX, auto-exposure) -- standalone or composited into a host renderer's colour and depth.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./fire": "./src/fire/index.ts",
+    "./liquid": "./src/liquid/index.ts",
+    "./heat": "./src/heat/index.ts",
+    "./post": "./src/post/index.ts",
+    "./engineering": "./src/engineering/index.ts",
+    "./cinema": "./src/cinema/index.ts",
+    "./geometry": "./src/geometry/index.ts",
+    "./cinema/node": "./src/cinema/sink-node.ts",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "npm run typecheck && vitest run",
+    "build:cinema": "esbuild src/cinema/core.ts --bundle --format=esm --platform=browser --target=es2022 --outfile=dist/stonelab-cinema.js && esbuild src/cinema/sink.ts --bundle --minify --format=esm --platform=browser --target=es2022 --legal-comments=eof --outfile=dist/stonelab-cinema-mp4.js"
+  },
+  "dependencies": {
+    "@stonelab/physics": "^0.1.0",
+    "webgpu-compute-kit": "*",
+    "mediabunny": "^1.61.3"
+  },
+  "devDependencies": {
+    "vite": "^5.4.10",
+    "@types/node": "^20.14.0",
+    "@webgpu/types": "latest",
+    "typescript": "^5.6.3",
+    "vitest": "^2.1.4"
+  }
+}

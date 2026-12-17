@@ -1,0 +1,1741 @@
+{
+ "description": "Measured corona onset (voltage or surface field) for StoneLab's onset-criterion validation. V_on_kV = onset voltage magnitude; E_on_kV_cm = onset surface field (wire). Observables differ: 'visual' onsets are the self-sustaining threshold; 'Townsend-fit V0' and 'fitted' onsets are extrapolations of an I-V law and sit below it.",
+ "sources": "Builds data.json: measured corona ONSET voltages / fields for smooth wires,\npoints and wire-plate rigs, both polarities, over radius, air density and\nhumidity. Every number carries its source (table / figure / page).\n\nSources (all in validation/literature/):\n* F. W. Peek, \"Dielectric Phenomena in High Voltage Engineering\", 2nd ed.,\n  McGraw-Hill 1920 (public domain; archive.org in.ernet.dli.2015.162371, OCR\n  text peek_1920_dielectric_phenomena_djvu.txt, cross-read against the other\n  scan dielectricphenom028893mbp, peek_1920_dielectric_phenomena_mbp_djvu.txt).\n  Data Appendix \"2. D.C. Tests\" (tests from Peek, AIEE June 1916):\n    Table II  d.c. +/- visual corona, concentric cylinders, delta = 1 (printed p. 256-257)\n    Table III d.c. +/- visual corona, R = 2.90 cm, r = 0.239 cm, delta 1.00 ... 0.082 (p. 257)\n    Table IV  d.c. +/- critical surface fields of Whitehead & Brown and of Farwell (Whitehead,\n              AIEE Feb. 1917), wire in cylinder (p. 257-258)\n  Ch. III Table II (p. 46): 60-cycle visual critical gradients of polished parallel wires.\n  Peek's delta = 1 is 25 C, 76 cm Hg (delta = 3.92 b / (273 + t)).\n* C. Luebbert, dissertation BTU Cottbus 2012 (../luebbert2012/data.json): onsets fitted to the clean\n  V-I with Eq. 5.1-16 (Sec. 8.7.1 pdf 130; Sec. 8.8 pdf 143).\n* H. Ait Said, M. Aissou, H. Nouri, Y. Zebboudj, Acta Phys. Pol. A 135 (2019) 320, p. 323 text:\n  Townsend-fit V0 = 11.5 kV (+), 11.8 kV (-); 9 wires 2R = 0.4 mm, 2a = 40 mm, h = 50 mm,\n  equivalent coaxial radius d = 323 mm (p. 321, Eqs. 5-6); 18 C, 760 mm Hg (Table I note).\n* H. Nouri, N. Zouzou, E. Moreau, L. Dascalescu, Y. Zebboudj, J. Electrostatics 69 (2011),\n  doi:10.1016/j.elstat.2011.08.011 (nouri_2011_JElectrostat_humidity_VI.pdf): Fig. 5 (p. 3), Townsend\n  V0 vs RH, 1W-ESP: one 0.2 mm wire midway between plates 100 mm apart; 22 C, 1e5 Pa (Sec. 2).\n  Vector-extracted from pdftocairo -svg (marker centres mapped through the axis ticks).\n* H. Fu et al., Separations 9 (2022) 169 (../fu2022/data.json, read only): negative needle-cylinder,\n  tip curvature 150 um, tip-to-wall gap 38 mm (derived there), 70 C inlet; corona voltage about\n  5.2 kV at RH 7 % and 4.5 kV in wet air (Sec. 3.1).\n\nRun: python3 extract_data.py   (needs pdftocairo)\n",
+ "cases": [
+  {
+   "id": "peek_t2_r0.0038_p",
+   "group": "peek_dc_radius",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 3.8e-05,
+    "R": 0.0381
+   },
+   "polarity": 1,
+   "V_on_kV": 6.4,
+   "observable": "visual d.c. corona onset",
+   "T_C": 25.0,
+   "p_Pa": 101325.0,
+   "rh": null,
+   "note": "Peek delta = 1: 25 C, 76 cm Hg; humidity not reported",
+   "src": "Peek 1920 (archive.org in.ernet.dli.2015.162371), Data Appendix Table II (printed p. 256-257), row r = 0.0038 cm, R = 3.81 cm"
+  },
+  {
+   "id": "peek_t2_r0.0038_n",
+   "group": "peek_dc_radius",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 3.8e-05,
+    "R": 0.0381
+   },
+   "polarity": -1,
+   "V_on_kV": 6.4,
+   "observable": "visual d.c. corona onset",
+   "T_C": 25.0,
+   "p_Pa": 101325.0,
+   "rh": null,
+   "note": "Peek delta = 1: 25 C, 76 cm Hg; humidity not reported",
+   "src": "Peek 1920 (archive.org in.ernet.dli.2015.162371), Data Appendix Table II (printed p. 256-257), row r = 0.0038 cm, R = 3.81 cm"
+  },
+  {
+   "id": "peek_t2_r0.0129_p",
+   "group": "peek_dc_radius",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.000129,
+    "R": 0.0381
+   },
+   "polarity": 1,
+   "V_on_kV": 8.4,
+   "observable": "visual d.c. corona onset",
+   "T_C": 25.0,
+   "p_Pa": 101325.0,
+   "rh": null,
+   "note": "Peek delta = 1: 25 C, 76 cm Hg; humidity not reported",
+   "src": "Peek 1920 (archive.org in.ernet.dli.2015.162371), Data Appendix Table II (printed p. 256-257), row r = 0.0129 cm, R = 3.81 cm"
+  },
+  {
+   "id": "peek_t2_r0.0129_n",
+   "group": "peek_dc_radius",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.000129,
+    "R": 0.0381
+   },
+   "polarity": -1,
+   "V_on_kV": 8.3,
+   "observable": "visual d.c. corona onset",
+   "T_C": 25.0,
+   "p_Pa": 101325.0,
+   "rh": null,
+   "note": "Peek delta = 1: 25 C, 76 cm Hg; humidity not reported",
+   "src": "Peek 1920 (archive.org in.ernet.dli.2015.162371), Data Appendix Table II (printed p. 256-257), row r = 0.0129 cm, R = 3.81 cm"
+  },
+  {
+   "id": "peek_t2_r0.0573_p",
+   "group": "peek_dc_radius",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.0005729999999999999,
+    "R": 0.0381
+   },
+   "polarity": 1,
+   "V_on_kV": 17.2,
+   "observable": "visual d.c. corona onset",
+   "T_C": 25.0,
+   "p_Pa": 101325.0,
+   "rh": null,
+   "note": "Peek delta = 1: 25 C, 76 cm Hg; humidity not reported",
+   "src": "Peek 1920 (archive.org in.ernet.dli.2015.162371), Data Appendix Table II (printed p. 256-257), row r = 0.0573 cm, R = 3.81 cm"
+  },
+  {
+   "id": "peek_t2_r0.0573_n",
+   "group": "peek_dc_radius",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.0005729999999999999,
+    "R": 0.0381
+   },
+   "polarity": -1,
+   "V_on_kV": 17.2,
+   "observable": "visual d.c. corona onset",
+   "T_C": 25.0,
+   "p_Pa": 101325.0,
+   "rh": null,
+   "note": "Peek delta = 1: 25 C, 76 cm Hg; humidity not reported",
+   "src": "Peek 1920 (archive.org in.ernet.dli.2015.162371), Data Appendix Table II (printed p. 256-257), row r = 0.0573 cm, R = 3.81 cm"
+  },
+  {
+   "id": "peek_t2_r0.13_p",
+   "group": "peek_dc_radius",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.0013000000000000002,
+    "R": 0.0381
+   },
+   "polarity": 1,
+   "V_on_kV": 25.2,
+   "observable": "visual d.c. corona onset",
+   "T_C": 25.0,
+   "p_Pa": 101325.0,
+   "rh": null,
+   "note": "Peek delta = 1: 25 C, 76 cm Hg; humidity not reported",
+   "src": "Peek 1920 (archive.org in.ernet.dli.2015.162371), Data Appendix Table II (printed p. 256-257), row r = 0.13 cm, R = 3.81 cm"
+  },
+  {
+   "id": "peek_t2_r0.13_n",
+   "group": "peek_dc_radius",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.0013000000000000002,
+    "R": 0.0381
+   },
+   "polarity": -1,
+   "V_on_kV": 25.2,
+   "observable": "visual d.c. corona onset",
+   "T_C": 25.0,
+   "p_Pa": 101325.0,
+   "rh": null,
+   "note": "Peek delta = 1: 25 C, 76 cm Hg; humidity not reported",
+   "src": "Peek 1920 (archive.org in.ernet.dli.2015.162371), Data Appendix Table II (printed p. 256-257), row r = 0.13 cm, R = 3.81 cm"
+  },
+  {
+   "id": "peek_t2_r0.239_p",
+   "group": "peek_dc_radius",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.0023899999999999998,
+    "R": 0.0381
+   },
+   "polarity": 1,
+   "V_on_kV": 33.8,
+   "observable": "visual d.c. corona onset",
+   "T_C": 25.0,
+   "p_Pa": 101325.0,
+   "rh": null,
+   "note": "Peek delta = 1: 25 C, 76 cm Hg; humidity not reported",
+   "src": "Peek 1920 (archive.org in.ernet.dli.2015.162371), Data Appendix Table II (printed p. 256-257), row r = 0.239 cm, R = 3.81 cm"
+  },
+  {
+   "id": "peek_t2_r0.239_n",
+   "group": "peek_dc_radius",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.0023899999999999998,
+    "R": 0.0381
+   },
+   "polarity": -1,
+   "V_on_kV": 33.8,
+   "observable": "visual d.c. corona onset",
+   "T_C": 25.0,
+   "p_Pa": 101325.0,
+   "rh": null,
+   "note": "Peek delta = 1: 25 C, 76 cm Hg; humidity not reported",
+   "src": "Peek 1920 (archive.org in.ernet.dli.2015.162371), Data Appendix Table II (printed p. 256-257), row r = 0.239 cm, R = 3.81 cm"
+  },
+  {
+   "id": "peek_t2_r0.635_p",
+   "group": "peek_dc_radius",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.006350000000000001,
+    "R": 0.0381
+   },
+   "polarity": 1,
+   "V_on_kV": 49.0,
+   "observable": "visual d.c. corona onset",
+   "T_C": 25.0,
+   "p_Pa": 101325.0,
+   "rh": null,
+   "note": "Peek delta = 1: 25 C, 76 cm Hg; humidity not reported",
+   "src": "Peek 1920 (archive.org in.ernet.dli.2015.162371), Data Appendix Table II (printed p. 256-257), row r = 0.635 cm, R = 3.81 cm"
+  },
+  {
+   "id": "peek_t2_r0.635_n",
+   "group": "peek_dc_radius",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.006350000000000001,
+    "R": 0.0381
+   },
+   "polarity": -1,
+   "V_on_kV": 49.0,
+   "observable": "visual d.c. corona onset",
+   "T_C": 25.0,
+   "p_Pa": 101325.0,
+   "rh": null,
+   "note": "Peek delta = 1: 25 C, 76 cm Hg; humidity not reported",
+   "src": "Peek 1920 (archive.org in.ernet.dli.2015.162371), Data Appendix Table II (printed p. 256-257), row r = 0.635 cm, R = 3.81 cm"
+  },
+  {
+   "id": "peek_t2_r1.11_p",
+   "group": "peek_dc_radius",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.0111,
+    "R": 0.0381
+   },
+   "polarity": 1,
+   "V_on_kV": 54.8,
+   "observable": "visual d.c. corona onset",
+   "T_C": 25.0,
+   "p_Pa": 101325.0,
+   "rh": null,
+   "note": "Peek delta = 1: 25 C, 76 cm Hg; humidity not reported",
+   "src": "Peek 1920 (archive.org in.ernet.dli.2015.162371), Data Appendix Table II (printed p. 256-257), row r = 1.11 cm, R = 3.81 cm"
+  },
+  {
+   "id": "peek_t2_r1.11_n",
+   "group": "peek_dc_radius",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.0111,
+    "R": 0.0381
+   },
+   "polarity": -1,
+   "V_on_kV": 54.8,
+   "observable": "visual d.c. corona onset",
+   "T_C": 25.0,
+   "p_Pa": 101325.0,
+   "rh": null,
+   "note": "Peek delta = 1: 25 C, 76 cm Hg; humidity not reported",
+   "src": "Peek 1920 (archive.org in.ernet.dli.2015.162371), Data Appendix Table II (printed p. 256-257), row r = 1.11 cm, R = 3.81 cm"
+  },
+  {
+   "id": "peek_t3_d1.0_p",
+   "group": "peek_dc_density",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.00239,
+    "R": 0.029
+   },
+   "polarity": 1,
+   "V_on_kV": 30.0,
+   "observable": "visual d.c. corona onset",
+   "rel_density_peek": 1.0,
+   "T_C": 25.0,
+   "p_Pa": 101325.0,
+   "rh": null,
+   "note": "air density delta (Peek's, 25 C reference) realised as pressure at 25 C",
+   "src": "Peek 1920 (archive.org in.ernet.dli.2015.162371), Data Appendix Table III (printed p. 257), delta = 1.0; the delta = 0.824 row is skipped (OCR does not show which d.c. column its single value is in)"
+  },
+  {
+   "id": "peek_t3_d1.0_n",
+   "group": "peek_dc_density",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.00239,
+    "R": 0.029
+   },
+   "polarity": -1,
+   "V_on_kV": 30.0,
+   "observable": "visual d.c. corona onset",
+   "rel_density_peek": 1.0,
+   "T_C": 25.0,
+   "p_Pa": 101325.0,
+   "rh": null,
+   "note": "air density delta (Peek's, 25 C reference) realised as pressure at 25 C",
+   "src": "Peek 1920 (archive.org in.ernet.dli.2015.162371), Data Appendix Table III (printed p. 257), delta = 1.0; the delta = 0.824 row is skipped (OCR does not show which d.c. column its single value is in)"
+  },
+  {
+   "id": "peek_t3_d0.915_p",
+   "group": "peek_dc_density",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.00239,
+    "R": 0.029
+   },
+   "polarity": 1,
+   "V_on_kV": 27.8,
+   "observable": "visual d.c. corona onset",
+   "rel_density_peek": 0.915,
+   "T_C": 25.0,
+   "p_Pa": 92712.375,
+   "rh": null,
+   "note": "air density delta (Peek's, 25 C reference) realised as pressure at 25 C",
+   "src": "Peek 1920 (archive.org in.ernet.dli.2015.162371), Data Appendix Table III (printed p. 257), delta = 0.915; the delta = 0.824 row is skipped (OCR does not show which d.c. column its single value is in)"
+  },
+  {
+   "id": "peek_t3_d0.915_n",
+   "group": "peek_dc_density",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.00239,
+    "R": 0.029
+   },
+   "polarity": -1,
+   "V_on_kV": 27.8,
+   "observable": "visual d.c. corona onset",
+   "rel_density_peek": 0.915,
+   "T_C": 25.0,
+   "p_Pa": 92712.375,
+   "rh": null,
+   "note": "air density delta (Peek's, 25 C reference) realised as pressure at 25 C",
+   "src": "Peek 1920 (archive.org in.ernet.dli.2015.162371), Data Appendix Table III (printed p. 257), delta = 0.915; the delta = 0.824 row is skipped (OCR does not show which d.c. column its single value is in)"
+  },
+  {
+   "id": "peek_t3_d0.857_n",
+   "group": "peek_dc_density",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.00239,
+    "R": 0.029
+   },
+   "polarity": -1,
+   "V_on_kV": 26.2,
+   "observable": "visual d.c. corona onset",
+   "rel_density_peek": 0.857,
+   "T_C": 25.0,
+   "p_Pa": 86835.525,
+   "rh": null,
+   "note": "air density delta (Peek's, 25 C reference) realised as pressure at 25 C",
+   "src": "Peek 1920 (archive.org in.ernet.dli.2015.162371), Data Appendix Table III (printed p. 257), delta = 0.857; the delta = 0.824 row is skipped (OCR does not show which d.c. column its single value is in)"
+  },
+  {
+   "id": "peek_t3_d0.797_n",
+   "group": "peek_dc_density",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.00239,
+    "R": 0.029
+   },
+   "polarity": -1,
+   "V_on_kV": 25.1,
+   "observable": "visual d.c. corona onset",
+   "rel_density_peek": 0.797,
+   "T_C": 25.0,
+   "p_Pa": 80756.02500000001,
+   "rh": null,
+   "note": "air density delta (Peek's, 25 C reference) realised as pressure at 25 C",
+   "src": "Peek 1920 (archive.org in.ernet.dli.2015.162371), Data Appendix Table III (printed p. 257), delta = 0.797; the delta = 0.824 row is skipped (OCR does not show which d.c. column its single value is in)"
+  },
+  {
+   "id": "peek_t3_d0.72_p",
+   "group": "peek_dc_density",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.00239,
+    "R": 0.029
+   },
+   "polarity": 1,
+   "V_on_kV": 23.1,
+   "observable": "visual d.c. corona onset",
+   "rel_density_peek": 0.72,
+   "T_C": 25.0,
+   "p_Pa": 72954.0,
+   "rh": null,
+   "note": "air density delta (Peek's, 25 C reference) realised as pressure at 25 C",
+   "src": "Peek 1920 (archive.org in.ernet.dli.2015.162371), Data Appendix Table III (printed p. 257), delta = 0.72; the delta = 0.824 row is skipped (OCR does not show which d.c. column its single value is in)"
+  },
+  {
+   "id": "peek_t3_d0.68_n",
+   "group": "peek_dc_density",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.00239,
+    "R": 0.029
+   },
+   "polarity": -1,
+   "V_on_kV": 22.1,
+   "observable": "visual d.c. corona onset",
+   "rel_density_peek": 0.68,
+   "T_C": 25.0,
+   "p_Pa": 68901.0,
+   "rh": null,
+   "note": "air density delta (Peek's, 25 C reference) realised as pressure at 25 C",
+   "src": "Peek 1920 (archive.org in.ernet.dli.2015.162371), Data Appendix Table III (printed p. 257), delta = 0.68; the delta = 0.824 row is skipped (OCR does not show which d.c. column its single value is in)"
+  },
+  {
+   "id": "peek_t3_d0.55_p",
+   "group": "peek_dc_density",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.00239,
+    "R": 0.029
+   },
+   "polarity": 1,
+   "V_on_kV": 19.2,
+   "observable": "visual d.c. corona onset",
+   "rel_density_peek": 0.55,
+   "T_C": 25.0,
+   "p_Pa": 55728.75000000001,
+   "rh": null,
+   "note": "air density delta (Peek's, 25 C reference) realised as pressure at 25 C",
+   "src": "Peek 1920 (archive.org in.ernet.dli.2015.162371), Data Appendix Table III (printed p. 257), delta = 0.55; the delta = 0.824 row is skipped (OCR does not show which d.c. column its single value is in)"
+  },
+  {
+   "id": "peek_t3_d0.55_n",
+   "group": "peek_dc_density",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.00239,
+    "R": 0.029
+   },
+   "polarity": -1,
+   "V_on_kV": 19.3,
+   "observable": "visual d.c. corona onset",
+   "rel_density_peek": 0.55,
+   "T_C": 25.0,
+   "p_Pa": 55728.75000000001,
+   "rh": null,
+   "note": "air density delta (Peek's, 25 C reference) realised as pressure at 25 C",
+   "src": "Peek 1920 (archive.org in.ernet.dli.2015.162371), Data Appendix Table III (printed p. 257), delta = 0.55; the delta = 0.824 row is skipped (OCR does not show which d.c. column its single value is in)"
+  },
+  {
+   "id": "peek_t3_d0.435_p",
+   "group": "peek_dc_density",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.00239,
+    "R": 0.029
+   },
+   "polarity": 1,
+   "V_on_kV": 15.7,
+   "observable": "visual d.c. corona onset",
+   "rel_density_peek": 0.435,
+   "T_C": 25.0,
+   "p_Pa": 44076.375,
+   "rh": null,
+   "note": "air density delta (Peek's, 25 C reference) realised as pressure at 25 C",
+   "src": "Peek 1920 (archive.org in.ernet.dli.2015.162371), Data Appendix Table III (printed p. 257), delta = 0.435; the delta = 0.824 row is skipped (OCR does not show which d.c. column its single value is in)"
+  },
+  {
+   "id": "peek_t3_d0.435_n",
+   "group": "peek_dc_density",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.00239,
+    "R": 0.029
+   },
+   "polarity": -1,
+   "V_on_kV": 16.0,
+   "observable": "visual d.c. corona onset",
+   "rel_density_peek": 0.435,
+   "T_C": 25.0,
+   "p_Pa": 44076.375,
+   "rh": null,
+   "note": "air density delta (Peek's, 25 C reference) realised as pressure at 25 C",
+   "src": "Peek 1920 (archive.org in.ernet.dli.2015.162371), Data Appendix Table III (printed p. 257), delta = 0.435; the delta = 0.824 row is skipped (OCR does not show which d.c. column its single value is in)"
+  },
+  {
+   "id": "peek_t3_d0.357_p",
+   "group": "peek_dc_density",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.00239,
+    "R": 0.029
+   },
+   "polarity": 1,
+   "V_on_kV": 13.5,
+   "observable": "visual d.c. corona onset",
+   "rel_density_peek": 0.357,
+   "T_C": 25.0,
+   "p_Pa": 36173.025,
+   "rh": null,
+   "note": "air density delta (Peek's, 25 C reference) realised as pressure at 25 C",
+   "src": "Peek 1920 (archive.org in.ernet.dli.2015.162371), Data Appendix Table III (printed p. 257), delta = 0.357; the delta = 0.824 row is skipped (OCR does not show which d.c. column its single value is in)"
+  },
+  {
+   "id": "peek_t3_d0.26_p",
+   "group": "peek_dc_density",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.00239,
+    "R": 0.029
+   },
+   "polarity": 1,
+   "V_on_kV": 10.9,
+   "observable": "visual d.c. corona onset",
+   "rel_density_peek": 0.26,
+   "T_C": 25.0,
+   "p_Pa": 26344.5,
+   "rh": null,
+   "note": "air density delta (Peek's, 25 C reference) realised as pressure at 25 C",
+   "src": "Peek 1920 (archive.org in.ernet.dli.2015.162371), Data Appendix Table III (printed p. 257), delta = 0.26; the delta = 0.824 row is skipped (OCR does not show which d.c. column its single value is in)"
+  },
+  {
+   "id": "peek_t3_d0.26_n",
+   "group": "peek_dc_density",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.00239,
+    "R": 0.029
+   },
+   "polarity": -1,
+   "V_on_kV": 11.6,
+   "observable": "visual d.c. corona onset",
+   "rel_density_peek": 0.26,
+   "T_C": 25.0,
+   "p_Pa": 26344.5,
+   "rh": null,
+   "note": "air density delta (Peek's, 25 C reference) realised as pressure at 25 C",
+   "src": "Peek 1920 (archive.org in.ernet.dli.2015.162371), Data Appendix Table III (printed p. 257), delta = 0.26; the delta = 0.824 row is skipped (OCR does not show which d.c. column its single value is in)"
+  },
+  {
+   "id": "peek_t3_d0.082_p",
+   "group": "peek_dc_density",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.00239,
+    "R": 0.029
+   },
+   "polarity": 1,
+   "V_on_kV": 4.4,
+   "observable": "visual d.c. corona onset",
+   "rel_density_peek": 0.082,
+   "T_C": 25.0,
+   "p_Pa": 8308.65,
+   "rh": null,
+   "note": "air density delta (Peek's, 25 C reference) realised as pressure at 25 C",
+   "src": "Peek 1920 (archive.org in.ernet.dli.2015.162371), Data Appendix Table III (printed p. 257), delta = 0.082; the delta = 0.824 row is skipped (OCR does not show which d.c. column its single value is in)"
+  },
+  {
+   "id": "peek_t3_d0.082_n",
+   "group": "peek_dc_density",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.00239,
+    "R": 0.029
+   },
+   "polarity": -1,
+   "V_on_kV": 4.6,
+   "observable": "visual d.c. corona onset",
+   "rel_density_peek": 0.082,
+   "T_C": 25.0,
+   "p_Pa": 8308.65,
+   "rh": null,
+   "note": "air density delta (Peek's, 25 C reference) realised as pressure at 25 C",
+   "src": "Peek 1920 (archive.org in.ernet.dli.2015.162371), Data Appendix Table III (printed p. 257), delta = 0.082; the delta = 0.824 row is skipped (OCR does not show which d.c. column its single value is in)"
+  },
+  {
+   "id": "whitehead_D0.074_WB_p",
+   "group": "whitehead_dc_field",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.00037,
+    "R": null
+   },
+   "polarity": 1,
+   "E_on_kV_cm": 76.0,
+   "observable": "d.c. critical surface field (wire in cylinder)",
+   "T_C": 25.0,
+   "p_Pa": 101325.0,
+   "rh": null,
+   "note": "Peek delta = 1: 25 C, 76 cm Hg; humidity not reported",
+   "src": "Peek 1920 (archive.org in.ernet.dli.2015.162371), Data Appendix Table IV (printed p. 257-258), Whitehead AIEE Feb. 1917: Whitehead & Brown, diam 0.074 cm (0.090 / 0.231 read as '0.000' / '0.2ai' in the OCR; recovered from the Peek column, 31 (1 + 0.308/sqrt r) = 76.0 / 59.1)"
+  },
+  {
+   "id": "whitehead_D0.074_F_p",
+   "group": "whitehead_dc_field",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.00037,
+    "R": null
+   },
+   "polarity": 1,
+   "E_on_kV_cm": 75.7,
+   "observable": "d.c. critical surface field (wire in cylinder)",
+   "T_C": 25.0,
+   "p_Pa": 101325.0,
+   "rh": null,
+   "note": "Peek delta = 1: 25 C, 76 cm Hg; humidity not reported",
+   "src": "Peek 1920 (archive.org in.ernet.dli.2015.162371), Data Appendix Table IV (printed p. 257-258), Whitehead AIEE Feb. 1917: Farwell, diam 0.074 cm (0.090 / 0.231 read as '0.000' / '0.2ai' in the OCR; recovered from the Peek column, 31 (1 + 0.308/sqrt r) = 76.0 / 59.1)"
+  },
+  {
+   "id": "whitehead_D0.074_WB_n",
+   "group": "whitehead_dc_field",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.00037,
+    "R": null
+   },
+   "polarity": -1,
+   "E_on_kV_cm": 80.8,
+   "observable": "d.c. critical surface field (wire in cylinder)",
+   "T_C": 25.0,
+   "p_Pa": 101325.0,
+   "rh": null,
+   "note": "Peek delta = 1: 25 C, 76 cm Hg; humidity not reported",
+   "src": "Peek 1920 (archive.org in.ernet.dli.2015.162371), Data Appendix Table IV (printed p. 257-258), Whitehead AIEE Feb. 1917: Whitehead & Brown, diam 0.074 cm (0.090 / 0.231 read as '0.000' / '0.2ai' in the OCR; recovered from the Peek column, 31 (1 + 0.308/sqrt r) = 76.0 / 59.1)"
+  },
+  {
+   "id": "whitehead_D0.074_F_n",
+   "group": "whitehead_dc_field",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.00037,
+    "R": null
+   },
+   "polarity": -1,
+   "E_on_kV_cm": 76.9,
+   "observable": "d.c. critical surface field (wire in cylinder)",
+   "T_C": 25.0,
+   "p_Pa": 101325.0,
+   "rh": null,
+   "note": "Peek delta = 1: 25 C, 76 cm Hg; humidity not reported",
+   "src": "Peek 1920 (archive.org in.ernet.dli.2015.162371), Data Appendix Table IV (printed p. 257-258), Whitehead AIEE Feb. 1917: Farwell, diam 0.074 cm (0.090 / 0.231 read as '0.000' / '0.2ai' in the OCR; recovered from the Peek column, 31 (1 + 0.308/sqrt r) = 76.0 / 59.1)"
+  },
+  {
+   "id": "whitehead_D0.09_WB_p",
+   "group": "whitehead_dc_field",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.00045,
+    "R": null
+   },
+   "polarity": 1,
+   "E_on_kV_cm": 71.9,
+   "observable": "d.c. critical surface field (wire in cylinder)",
+   "T_C": 25.0,
+   "p_Pa": 101325.0,
+   "rh": null,
+   "note": "Peek delta = 1: 25 C, 76 cm Hg; humidity not reported",
+   "src": "Peek 1920 (archive.org in.ernet.dli.2015.162371), Data Appendix Table IV (printed p. 257-258), Whitehead AIEE Feb. 1917: Whitehead & Brown, diam 0.09 cm (0.090 / 0.231 read as '0.000' / '0.2ai' in the OCR; recovered from the Peek column, 31 (1 + 0.308/sqrt r) = 76.0 / 59.1)"
+  },
+  {
+   "id": "whitehead_D0.09_F_p",
+   "group": "whitehead_dc_field",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.00045,
+    "R": null
+   },
+   "polarity": 1,
+   "E_on_kV_cm": 71.6,
+   "observable": "d.c. critical surface field (wire in cylinder)",
+   "T_C": 25.0,
+   "p_Pa": 101325.0,
+   "rh": null,
+   "note": "Peek delta = 1: 25 C, 76 cm Hg; humidity not reported",
+   "src": "Peek 1920 (archive.org in.ernet.dli.2015.162371), Data Appendix Table IV (printed p. 257-258), Whitehead AIEE Feb. 1917: Farwell, diam 0.09 cm (0.090 / 0.231 read as '0.000' / '0.2ai' in the OCR; recovered from the Peek column, 31 (1 + 0.308/sqrt r) = 76.0 / 59.1)"
+  },
+  {
+   "id": "whitehead_D0.09_WB_n",
+   "group": "whitehead_dc_field",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.00045,
+    "R": null
+   },
+   "polarity": -1,
+   "E_on_kV_cm": 76.1,
+   "observable": "d.c. critical surface field (wire in cylinder)",
+   "T_C": 25.0,
+   "p_Pa": 101325.0,
+   "rh": null,
+   "note": "Peek delta = 1: 25 C, 76 cm Hg; humidity not reported",
+   "src": "Peek 1920 (archive.org in.ernet.dli.2015.162371), Data Appendix Table IV (printed p. 257-258), Whitehead AIEE Feb. 1917: Whitehead & Brown, diam 0.09 cm (0.090 / 0.231 read as '0.000' / '0.2ai' in the OCR; recovered from the Peek column, 31 (1 + 0.308/sqrt r) = 76.0 / 59.1)"
+  },
+  {
+   "id": "whitehead_D0.09_F_n",
+   "group": "whitehead_dc_field",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.00045,
+    "R": null
+   },
+   "polarity": -1,
+   "E_on_kV_cm": 72.0,
+   "observable": "d.c. critical surface field (wire in cylinder)",
+   "T_C": 25.0,
+   "p_Pa": 101325.0,
+   "rh": null,
+   "note": "Peek delta = 1: 25 C, 76 cm Hg; humidity not reported",
+   "src": "Peek 1920 (archive.org in.ernet.dli.2015.162371), Data Appendix Table IV (printed p. 257-258), Whitehead AIEE Feb. 1917: Farwell, diam 0.09 cm (0.090 / 0.231 read as '0.000' / '0.2ai' in the OCR; recovered from the Peek column, 31 (1 + 0.308/sqrt r) = 76.0 / 59.1)"
+  },
+  {
+   "id": "whitehead_D0.107_WB_p",
+   "group": "whitehead_dc_field",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.000535,
+    "R": null
+   },
+   "polarity": 1,
+   "E_on_kV_cm": 68.9,
+   "observable": "d.c. critical surface field (wire in cylinder)",
+   "T_C": 25.0,
+   "p_Pa": 101325.0,
+   "rh": null,
+   "note": "Peek delta = 1: 25 C, 76 cm Hg; humidity not reported",
+   "src": "Peek 1920 (archive.org in.ernet.dli.2015.162371), Data Appendix Table IV (printed p. 257-258), Whitehead AIEE Feb. 1917: Whitehead & Brown, diam 0.107 cm (0.090 / 0.231 read as '0.000' / '0.2ai' in the OCR; recovered from the Peek column, 31 (1 + 0.308/sqrt r) = 76.0 / 59.1)"
+  },
+  {
+   "id": "whitehead_D0.107_F_p",
+   "group": "whitehead_dc_field",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.000535,
+    "R": null
+   },
+   "polarity": 1,
+   "E_on_kV_cm": 68.3,
+   "observable": "d.c. critical surface field (wire in cylinder)",
+   "T_C": 25.0,
+   "p_Pa": 101325.0,
+   "rh": null,
+   "note": "Peek delta = 1: 25 C, 76 cm Hg; humidity not reported",
+   "src": "Peek 1920 (archive.org in.ernet.dli.2015.162371), Data Appendix Table IV (printed p. 257-258), Whitehead AIEE Feb. 1917: Farwell, diam 0.107 cm (0.090 / 0.231 read as '0.000' / '0.2ai' in the OCR; recovered from the Peek column, 31 (1 + 0.308/sqrt r) = 76.0 / 59.1)"
+  },
+  {
+   "id": "whitehead_D0.107_WB_n",
+   "group": "whitehead_dc_field",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.000535,
+    "R": null
+   },
+   "polarity": -1,
+   "E_on_kV_cm": 72.4,
+   "observable": "d.c. critical surface field (wire in cylinder)",
+   "T_C": 25.0,
+   "p_Pa": 101325.0,
+   "rh": null,
+   "note": "Peek delta = 1: 25 C, 76 cm Hg; humidity not reported",
+   "src": "Peek 1920 (archive.org in.ernet.dli.2015.162371), Data Appendix Table IV (printed p. 257-258), Whitehead AIEE Feb. 1917: Whitehead & Brown, diam 0.107 cm (0.090 / 0.231 read as '0.000' / '0.2ai' in the OCR; recovered from the Peek column, 31 (1 + 0.308/sqrt r) = 76.0 / 59.1)"
+  },
+  {
+   "id": "whitehead_D0.107_F_n",
+   "group": "whitehead_dc_field",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.000535,
+    "R": null
+   },
+   "polarity": -1,
+   "E_on_kV_cm": 69.8,
+   "observable": "d.c. critical surface field (wire in cylinder)",
+   "T_C": 25.0,
+   "p_Pa": 101325.0,
+   "rh": null,
+   "note": "Peek delta = 1: 25 C, 76 cm Hg; humidity not reported",
+   "src": "Peek 1920 (archive.org in.ernet.dli.2015.162371), Data Appendix Table IV (printed p. 257-258), Whitehead AIEE Feb. 1917: Farwell, diam 0.107 cm (0.090 / 0.231 read as '0.000' / '0.2ai' in the OCR; recovered from the Peek column, 31 (1 + 0.308/sqrt r) = 76.0 / 59.1)"
+  },
+  {
+   "id": "whitehead_D0.125_WB_p",
+   "group": "whitehead_dc_field",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.000625,
+    "R": null
+   },
+   "polarity": 1,
+   "E_on_kV_cm": 66.2,
+   "observable": "d.c. critical surface field (wire in cylinder)",
+   "T_C": 25.0,
+   "p_Pa": 101325.0,
+   "rh": null,
+   "note": "Peek delta = 1: 25 C, 76 cm Hg; humidity not reported",
+   "src": "Peek 1920 (archive.org in.ernet.dli.2015.162371), Data Appendix Table IV (printed p. 257-258), Whitehead AIEE Feb. 1917: Whitehead & Brown, diam 0.125 cm (0.090 / 0.231 read as '0.000' / '0.2ai' in the OCR; recovered from the Peek column, 31 (1 + 0.308/sqrt r) = 76.0 / 59.1)"
+  },
+  {
+   "id": "whitehead_D0.125_F_p",
+   "group": "whitehead_dc_field",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.000625,
+    "R": null
+   },
+   "polarity": 1,
+   "E_on_kV_cm": 65.5,
+   "observable": "d.c. critical surface field (wire in cylinder)",
+   "T_C": 25.0,
+   "p_Pa": 101325.0,
+   "rh": null,
+   "note": "Peek delta = 1: 25 C, 76 cm Hg; humidity not reported",
+   "src": "Peek 1920 (archive.org in.ernet.dli.2015.162371), Data Appendix Table IV (printed p. 257-258), Whitehead AIEE Feb. 1917: Farwell, diam 0.125 cm (0.090 / 0.231 read as '0.000' / '0.2ai' in the OCR; recovered from the Peek column, 31 (1 + 0.308/sqrt r) = 76.0 / 59.1)"
+  },
+  {
+   "id": "whitehead_D0.125_WB_n",
+   "group": "whitehead_dc_field",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.000625,
+    "R": null
+   },
+   "polarity": -1,
+   "E_on_kV_cm": 69.3,
+   "observable": "d.c. critical surface field (wire in cylinder)",
+   "T_C": 25.0,
+   "p_Pa": 101325.0,
+   "rh": null,
+   "note": "Peek delta = 1: 25 C, 76 cm Hg; humidity not reported",
+   "src": "Peek 1920 (archive.org in.ernet.dli.2015.162371), Data Appendix Table IV (printed p. 257-258), Whitehead AIEE Feb. 1917: Whitehead & Brown, diam 0.125 cm (0.090 / 0.231 read as '0.000' / '0.2ai' in the OCR; recovered from the Peek column, 31 (1 + 0.308/sqrt r) = 76.0 / 59.1)"
+  },
+  {
+   "id": "whitehead_D0.125_F_n",
+   "group": "whitehead_dc_field",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.000625,
+    "R": null
+   },
+   "polarity": -1,
+   "E_on_kV_cm": 67.2,
+   "observable": "d.c. critical surface field (wire in cylinder)",
+   "T_C": 25.0,
+   "p_Pa": 101325.0,
+   "rh": null,
+   "note": "Peek delta = 1: 25 C, 76 cm Hg; humidity not reported",
+   "src": "Peek 1920 (archive.org in.ernet.dli.2015.162371), Data Appendix Table IV (printed p. 257-258), Whitehead AIEE Feb. 1917: Farwell, diam 0.125 cm (0.090 / 0.231 read as '0.000' / '0.2ai' in the OCR; recovered from the Peek column, 31 (1 + 0.308/sqrt r) = 76.0 / 59.1)"
+  },
+  {
+   "id": "whitehead_D0.166_WB_p",
+   "group": "whitehead_dc_field",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.00083,
+    "R": null
+   },
+   "polarity": 1,
+   "E_on_kV_cm": 61.9,
+   "observable": "d.c. critical surface field (wire in cylinder)",
+   "T_C": 25.0,
+   "p_Pa": 101325.0,
+   "rh": null,
+   "note": "Peek delta = 1: 25 C, 76 cm Hg; humidity not reported",
+   "src": "Peek 1920 (archive.org in.ernet.dli.2015.162371), Data Appendix Table IV (printed p. 257-258), Whitehead AIEE Feb. 1917: Whitehead & Brown, diam 0.166 cm (0.090 / 0.231 read as '0.000' / '0.2ai' in the OCR; recovered from the Peek column, 31 (1 + 0.308/sqrt r) = 76.0 / 59.1)"
+  },
+  {
+   "id": "whitehead_D0.166_F_p",
+   "group": "whitehead_dc_field",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.00083,
+    "R": null
+   },
+   "polarity": 1,
+   "E_on_kV_cm": 61.1,
+   "observable": "d.c. critical surface field (wire in cylinder)",
+   "T_C": 25.0,
+   "p_Pa": 101325.0,
+   "rh": null,
+   "note": "Peek delta = 1: 25 C, 76 cm Hg; humidity not reported",
+   "src": "Peek 1920 (archive.org in.ernet.dli.2015.162371), Data Appendix Table IV (printed p. 257-258), Whitehead AIEE Feb. 1917: Farwell, diam 0.166 cm (0.090 / 0.231 read as '0.000' / '0.2ai' in the OCR; recovered from the Peek column, 31 (1 + 0.308/sqrt r) = 76.0 / 59.1)"
+  },
+  {
+   "id": "whitehead_D0.166_WB_n",
+   "group": "whitehead_dc_field",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.00083,
+    "R": null
+   },
+   "polarity": -1,
+   "E_on_kV_cm": 64.2,
+   "observable": "d.c. critical surface field (wire in cylinder)",
+   "T_C": 25.0,
+   "p_Pa": 101325.0,
+   "rh": null,
+   "note": "Peek delta = 1: 25 C, 76 cm Hg; humidity not reported",
+   "src": "Peek 1920 (archive.org in.ernet.dli.2015.162371), Data Appendix Table IV (printed p. 257-258), Whitehead AIEE Feb. 1917: Whitehead & Brown, diam 0.166 cm (0.090 / 0.231 read as '0.000' / '0.2ai' in the OCR; recovered from the Peek column, 31 (1 + 0.308/sqrt r) = 76.0 / 59.1)"
+  },
+  {
+   "id": "whitehead_D0.166_F_n",
+   "group": "whitehead_dc_field",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.00083,
+    "R": null
+   },
+   "polarity": -1,
+   "E_on_kV_cm": 62.9,
+   "observable": "d.c. critical surface field (wire in cylinder)",
+   "T_C": 25.0,
+   "p_Pa": 101325.0,
+   "rh": null,
+   "note": "Peek delta = 1: 25 C, 76 cm Hg; humidity not reported",
+   "src": "Peek 1920 (archive.org in.ernet.dli.2015.162371), Data Appendix Table IV (printed p. 257-258), Whitehead AIEE Feb. 1917: Farwell, diam 0.166 cm (0.090 / 0.231 read as '0.000' / '0.2ai' in the OCR; recovered from the Peek column, 31 (1 + 0.308/sqrt r) = 76.0 / 59.1)"
+  },
+  {
+   "id": "whitehead_D0.231_WB_p",
+   "group": "whitehead_dc_field",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.001155,
+    "R": null
+   },
+   "polarity": 1,
+   "E_on_kV_cm": 57.6,
+   "observable": "d.c. critical surface field (wire in cylinder)",
+   "T_C": 25.0,
+   "p_Pa": 101325.0,
+   "rh": null,
+   "note": "Peek delta = 1: 25 C, 76 cm Hg; humidity not reported",
+   "src": "Peek 1920 (archive.org in.ernet.dli.2015.162371), Data Appendix Table IV (printed p. 257-258), Whitehead AIEE Feb. 1917: Whitehead & Brown, diam 0.231 cm (0.090 / 0.231 read as '0.000' / '0.2ai' in the OCR; recovered from the Peek column, 31 (1 + 0.308/sqrt r) = 76.0 / 59.1)"
+  },
+  {
+   "id": "whitehead_D0.231_F_p",
+   "group": "whitehead_dc_field",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.001155,
+    "R": null
+   },
+   "polarity": 1,
+   "E_on_kV_cm": 56.6,
+   "observable": "d.c. critical surface field (wire in cylinder)",
+   "T_C": 25.0,
+   "p_Pa": 101325.0,
+   "rh": null,
+   "note": "Peek delta = 1: 25 C, 76 cm Hg; humidity not reported",
+   "src": "Peek 1920 (archive.org in.ernet.dli.2015.162371), Data Appendix Table IV (printed p. 257-258), Whitehead AIEE Feb. 1917: Farwell, diam 0.231 cm (0.090 / 0.231 read as '0.000' / '0.2ai' in the OCR; recovered from the Peek column, 31 (1 + 0.308/sqrt r) = 76.0 / 59.1)"
+  },
+  {
+   "id": "whitehead_D0.231_WB_n",
+   "group": "whitehead_dc_field",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.001155,
+    "R": null
+   },
+   "polarity": -1,
+   "E_on_kV_cm": 59.1,
+   "observable": "d.c. critical surface field (wire in cylinder)",
+   "T_C": 25.0,
+   "p_Pa": 101325.0,
+   "rh": null,
+   "note": "Peek delta = 1: 25 C, 76 cm Hg; humidity not reported",
+   "src": "Peek 1920 (archive.org in.ernet.dli.2015.162371), Data Appendix Table IV (printed p. 257-258), Whitehead AIEE Feb. 1917: Whitehead & Brown, diam 0.231 cm (0.090 / 0.231 read as '0.000' / '0.2ai' in the OCR; recovered from the Peek column, 31 (1 + 0.308/sqrt r) = 76.0 / 59.1)"
+  },
+  {
+   "id": "whitehead_D0.231_F_n",
+   "group": "whitehead_dc_field",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.001155,
+    "R": null
+   },
+   "polarity": -1,
+   "E_on_kV_cm": 58.7,
+   "observable": "d.c. critical surface field (wire in cylinder)",
+   "T_C": 25.0,
+   "p_Pa": 101325.0,
+   "rh": null,
+   "note": "Peek delta = 1: 25 C, 76 cm Hg; humidity not reported",
+   "src": "Peek 1920 (archive.org in.ernet.dli.2015.162371), Data Appendix Table IV (printed p. 257-258), Whitehead AIEE Feb. 1917: Farwell, diam 0.231 cm (0.090 / 0.231 read as '0.000' / '0.2ai' in the OCR; recovered from the Peek column, 31 (1 + 0.308/sqrt r) = 76.0 / 59.1)"
+  },
+  {
+   "id": "peek_par_D0.0196",
+   "group": "peek_ac_parallel",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 9.8e-05,
+    "R": null
+   },
+   "polarity": 1,
+   "E_on_kV_cm": 116,
+   "observable": "60-cycle visual critical gradient (crest), polished parallel wires (spacing >> r)",
+   "T_C": 25.0,
+   "p_Pa": 101325.0,
+   "rh": null,
+   "note": "Peek delta = 1: 25 C, 76 cm Hg; humidity not reported",
+   "src": "Peek 1920 Ch. III Table II (printed p. 46), diam 0.0196 cm"
+  },
+  {
+   "id": "peek_par_D0.0343",
+   "group": "peek_ac_parallel",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.0001715,
+    "R": null
+   },
+   "polarity": 1,
+   "E_on_kV_cm": 99,
+   "observable": "60-cycle visual critical gradient (crest), polished parallel wires (spacing >> r)",
+   "T_C": 25.0,
+   "p_Pa": 101325.0,
+   "rh": null,
+   "note": "Peek delta = 1: 25 C, 76 cm Hg; humidity not reported",
+   "src": "Peek 1920 Ch. III Table II (printed p. 46), diam 0.0343 cm"
+  },
+  {
+   "id": "peek_par_D0.0351",
+   "group": "peek_ac_parallel",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.00017549999999999998,
+    "R": null
+   },
+   "polarity": 1,
+   "E_on_kV_cm": 94,
+   "observable": "60-cycle visual critical gradient (crest), polished parallel wires (spacing >> r)",
+   "T_C": 25.0,
+   "p_Pa": 101325.0,
+   "rh": null,
+   "note": "Peek delta = 1: 25 C, 76 cm Hg; humidity not reported",
+   "src": "Peek 1920 Ch. III Table II (printed p. 46), diam 0.0351 cm"
+  },
+  {
+   "id": "peek_par_D0.0508",
+   "group": "peek_ac_parallel",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.000254,
+    "R": null
+   },
+   "polarity": 1,
+   "E_on_kV_cm": 84,
+   "observable": "60-cycle visual critical gradient (crest), polished parallel wires (spacing >> r)",
+   "T_C": 25.0,
+   "p_Pa": 101325.0,
+   "rh": null,
+   "note": "Peek delta = 1: 25 C, 76 cm Hg; humidity not reported",
+   "src": "Peek 1920 Ch. III Table II (printed p. 46), diam 0.0508 cm"
+  },
+  {
+   "id": "peek_par_D0.0577",
+   "group": "peek_ac_parallel",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.0002885,
+    "R": null
+   },
+   "polarity": 1,
+   "E_on_kV_cm": 82,
+   "observable": "60-cycle visual critical gradient (crest), polished parallel wires (spacing >> r)",
+   "T_C": 25.0,
+   "p_Pa": 101325.0,
+   "rh": null,
+   "note": "Peek delta = 1: 25 C, 76 cm Hg; humidity not reported",
+   "src": "Peek 1920 Ch. III Table II (printed p. 46), diam 0.0577 cm"
+  },
+  {
+   "id": "peek_par_D0.0635",
+   "group": "peek_ac_parallel",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.0003175,
+    "R": null
+   },
+   "polarity": 1,
+   "E_on_kV_cm": 81,
+   "observable": "60-cycle visual critical gradient (crest), polished parallel wires (spacing >> r)",
+   "T_C": 25.0,
+   "p_Pa": 101325.0,
+   "rh": null,
+   "note": "Peek delta = 1: 25 C, 76 cm Hg; humidity not reported",
+   "src": "Peek 1920 Ch. III Table II (printed p. 46), diam 0.0635 cm"
+  },
+  {
+   "id": "peek_par_D0.078",
+   "group": "peek_ac_parallel",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.00039,
+    "R": null
+   },
+   "polarity": 1,
+   "E_on_kV_cm": 76,
+   "observable": "60-cycle visual critical gradient (crest), polished parallel wires (spacing >> r)",
+   "T_C": 25.0,
+   "p_Pa": 101325.0,
+   "rh": null,
+   "note": "Peek delta = 1: 25 C, 76 cm Hg; humidity not reported",
+   "src": "Peek 1920 Ch. III Table II (printed p. 46), diam 0.078 cm"
+  },
+  {
+   "id": "peek_par_D0.0813",
+   "group": "peek_ac_parallel",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.00040649999999999996,
+    "R": null
+   },
+   "polarity": 1,
+   "E_on_kV_cm": 74,
+   "observable": "60-cycle visual critical gradient (crest), polished parallel wires (spacing >> r)",
+   "T_C": 25.0,
+   "p_Pa": 101325.0,
+   "rh": null,
+   "note": "Peek delta = 1: 25 C, 76 cm Hg; humidity not reported",
+   "src": "Peek 1920 Ch. III Table II (printed p. 46), diam 0.0813 cm"
+  },
+  {
+   "id": "peek_par_D0.1637",
+   "group": "peek_ac_parallel",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.0008185000000000001,
+    "R": null
+   },
+   "polarity": 1,
+   "E_on_kV_cm": 64,
+   "observable": "60-cycle visual critical gradient (crest), polished parallel wires (spacing >> r)",
+   "T_C": 25.0,
+   "p_Pa": 101325.0,
+   "rh": null,
+   "note": "Peek delta = 1: 25 C, 76 cm Hg; humidity not reported",
+   "src": "Peek 1920 Ch. III Table II (printed p. 46), diam 0.1637 cm"
+  },
+  {
+   "id": "peek_par_D0.166",
+   "group": "peek_ac_parallel",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.00083,
+    "R": null
+   },
+   "polarity": 1,
+   "E_on_kV_cm": 64,
+   "observable": "60-cycle visual critical gradient (crest), polished parallel wires (spacing >> r)",
+   "T_C": 25.0,
+   "p_Pa": 101325.0,
+   "rh": null,
+   "note": "Peek delta = 1: 25 C, 76 cm Hg; humidity not reported",
+   "src": "Peek 1920 Ch. III Table II (printed p. 46), diam 0.166 cm"
+  },
+  {
+   "id": "peek_par_D0.2043",
+   "group": "peek_ac_parallel",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.0010215,
+    "R": null
+   },
+   "polarity": 1,
+   "E_on_kV_cm": 59.0,
+   "observable": "60-cycle visual critical gradient (crest), polished parallel wires (spacing >> r)",
+   "T_C": 25.0,
+   "p_Pa": 101325.0,
+   "rh": null,
+   "note": "Peek delta = 1: 25 C, 76 cm Hg; humidity not reported",
+   "src": "Peek 1920 Ch. III Table II (printed p. 46), diam 0.2043 cm"
+  },
+  {
+   "id": "peek_par_D0.256",
+   "group": "peek_ac_parallel",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.00128,
+    "R": null
+   },
+   "polarity": 1,
+   "E_on_kV_cm": 57.0,
+   "observable": "60-cycle visual critical gradient (crest), polished parallel wires (spacing >> r)",
+   "T_C": 25.0,
+   "p_Pa": 101325.0,
+   "rh": null,
+   "note": "Peek delta = 1: 25 C, 76 cm Hg; humidity not reported",
+   "src": "Peek 1920 Ch. III Table II (printed p. 46), diam 0.256 cm"
+  },
+  {
+   "id": "peek_par_D0.32",
+   "group": "peek_ac_parallel",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.0016,
+    "R": null
+   },
+   "polarity": 1,
+   "E_on_kV_cm": 54.0,
+   "observable": "60-cycle visual critical gradient (crest), polished parallel wires (spacing >> r)",
+   "T_C": 25.0,
+   "p_Pa": 101325.0,
+   "rh": null,
+   "note": "Peek delta = 1: 25 C, 76 cm Hg; humidity not reported",
+   "src": "Peek 1920 Ch. III Table II (printed p. 46), diam 0.32 cm"
+  },
+  {
+   "id": "peek_par_D0.323",
+   "group": "peek_ac_parallel",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.0016150000000000001,
+    "R": null
+   },
+   "polarity": 1,
+   "E_on_kV_cm": 50.5,
+   "observable": "60-cycle visual critical gradient (crest), polished parallel wires (spacing >> r)",
+   "T_C": 25.0,
+   "p_Pa": 101325.0,
+   "rh": null,
+   "note": "Peek delta = 1: 25 C, 76 cm Hg; humidity not reported",
+   "src": "Peek 1920 Ch. III Table II (printed p. 46), diam 0.323 cm"
+  },
+  {
+   "id": "peek_par_D0.513",
+   "group": "peek_ac_parallel",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.002565,
+    "R": null
+   },
+   "polarity": 1,
+   "E_on_kV_cm": 49.0,
+   "observable": "60-cycle visual critical gradient (crest), polished parallel wires (spacing >> r)",
+   "T_C": 25.0,
+   "p_Pa": 101325.0,
+   "rh": null,
+   "note": "Peek delta = 1: 25 C, 76 cm Hg; humidity not reported",
+   "src": "Peek 1920 Ch. III Table II (printed p. 46), diam 0.513 cm"
+  },
+  {
+   "id": "peek_par_D0.518",
+   "group": "peek_ac_parallel",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.0025900000000000003,
+    "R": null
+   },
+   "polarity": 1,
+   "E_on_kV_cm": 46.0,
+   "observable": "60-cycle visual critical gradient (crest), polished parallel wires (spacing >> r)",
+   "T_C": 25.0,
+   "p_Pa": 101325.0,
+   "rh": null,
+   "note": "Peek delta = 1: 25 C, 76 cm Hg; humidity not reported",
+   "src": "Peek 1920 Ch. III Table II (printed p. 46), diam 0.518 cm"
+  },
+  {
+   "id": "peek_par_D0.655",
+   "group": "peek_ac_parallel",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.003275,
+    "R": null
+   },
+   "polarity": 1,
+   "E_on_kV_cm": 44.0,
+   "observable": "60-cycle visual critical gradient (crest), polished parallel wires (spacing >> r)",
+   "T_C": 25.0,
+   "p_Pa": 101325.0,
+   "rh": null,
+   "note": "Peek delta = 1: 25 C, 76 cm Hg; humidity not reported",
+   "src": "Peek 1920 Ch. III Table II (printed p. 46), diam 0.655 cm"
+  },
+  {
+   "id": "peek_par_D0.826",
+   "group": "peek_ac_parallel",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.00413,
+    "R": null
+   },
+   "polarity": 1,
+   "E_on_kV_cm": 42.5,
+   "observable": "60-cycle visual critical gradient (crest), polished parallel wires (spacing >> r)",
+   "T_C": 25.0,
+   "p_Pa": 101325.0,
+   "rh": null,
+   "note": "Peek delta = 1: 25 C, 76 cm Hg; humidity not reported",
+   "src": "Peek 1920 Ch. III Table II (printed p. 46), diam 0.826 cm"
+  },
+  {
+   "id": "peek_par_D0.928",
+   "group": "peek_ac_parallel",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.00464,
+    "R": null
+   },
+   "polarity": 1,
+   "E_on_kV_cm": 41.0,
+   "observable": "60-cycle visual critical gradient (crest), polished parallel wires (spacing >> r)",
+   "T_C": 25.0,
+   "p_Pa": 101325.0,
+   "rh": null,
+   "note": "Peek delta = 1: 25 C, 76 cm Hg; humidity not reported",
+   "src": "Peek 1920 Ch. III Table II (printed p. 46), diam 0.928 cm"
+  },
+  {
+   "id": "luebbert_batch",
+   "group": "fitted_V0",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.0001,
+    "R": 0.1
+   },
+   "polarity": 1,
+   "V_on_kV": 8.0,
+   "observable": "onset fitted to the clean V-I (Eq. 5.1-16)",
+   "src": "Luebbert 2012 Sec. 8.7.1, pdf 130 / printed 125; 0.2 mm Ta wire, 0.2 m tube",
+   "T_C": 20.0,
+   "p_Pa": 101325.0,
+   "rh": null,
+   "note": "T, p, humidity not reported (data.json batch_esp gas)"
+  },
+  {
+   "id": "luebbert_cont",
+   "group": "fitted_V0",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.0005,
+    "R": 0.05
+   },
+   "polarity": 1,
+   "V_on_kV": 7.4,
+   "observable": "onset read from the clean V-I (Fig 8.8-3)",
+   "src": "Luebbert 2012 Sec. 8.8, pdf 143 / printed 138 (from Fig 8.8-3); 1 mm wire, 0.1 m tube; see onset_plausibility_note (3.2 MV/m surface field: anomalous)",
+   "T_C": 20.0,
+   "p_Pa": 101325.0,
+   "rh": null,
+   "note": "T, p, humidity not reported (data.json batch_esp gas)",
+   "anomalous": true
+  },
+  {
+   "id": "aitsaid_p",
+   "group": "fitted_V0",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.0002,
+    "R": 0.323
+   },
+   "polarity": 1,
+   "V_on_kV": 11.5,
+   "observable": "Townsend-fit V0 (I/V vs V intercept), wire row between plates",
+   "T_C": 18.0,
+   "p_Pa": 101325.0,
+   "rh": 50.0,
+   "note": "RH of the quoted V0 not stated (tests span 50-90 %); 50 % assumed. Wire row as the paper's equivalent coaxial radius d = 323 mm",
+   "src": "Ait Said et al. 2019, p. 323 text (V0), p. 321 (geometry, Eqs. 5-6), Table I (18 C, 760 mm Hg)"
+  },
+  {
+   "id": "aitsaid_n",
+   "group": "fitted_V0",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.0002,
+    "R": 0.323
+   },
+   "polarity": -1,
+   "V_on_kV": 11.8,
+   "observable": "Townsend-fit V0 (I/V vs V intercept), wire row between plates",
+   "T_C": 18.0,
+   "p_Pa": 101325.0,
+   "rh": 50.0,
+   "note": "RH of the quoted V0 not stated (tests span 50-90 %); 50 % assumed. Wire row as the paper's equivalent coaxial radius d = 323 mm",
+   "src": "Ait Said et al. 2019, p. 323 text (V0), p. 321 (geometry, Eqs. 5-6), Table I (18 C, 760 mm Hg)"
+  },
+  {
+   "id": "nouri_1W_rh10_p",
+   "group": "nouri_humidity",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.0001,
+    "R": 0.06366197723675814
+   },
+   "polarity": 1,
+   "V_on_kV": 12.578,
+   "observable": "Townsend-fit V0 (I = C V (V - V0))",
+   "T_C": 22.0,
+   "p_Pa": 100000.0,
+   "rh": 10.0,
+   "note": "single wire midway between plates (h = 50 mm) as coaxial with d = 4h/pi (Cooperman h/a <= 0.6 limit)",
+   "src": "Nouri et al. 2011 Fig. 5 (p. 3), 1W-ESP marker vector-extracted; geometry and T, p: Sec. 2"
+  },
+  {
+   "id": "nouri_1W_rh20_p",
+   "group": "nouri_humidity",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.0001,
+    "R": 0.06366197723675814
+   },
+   "polarity": 1,
+   "V_on_kV": 12.499,
+   "observable": "Townsend-fit V0 (I = C V (V - V0))",
+   "T_C": 22.0,
+   "p_Pa": 100000.0,
+   "rh": 20.0,
+   "note": "single wire midway between plates (h = 50 mm) as coaxial with d = 4h/pi (Cooperman h/a <= 0.6 limit)",
+   "src": "Nouri et al. 2011 Fig. 5 (p. 3), 1W-ESP marker vector-extracted; geometry and T, p: Sec. 2"
+  },
+  {
+   "id": "nouri_1W_rh30_p",
+   "group": "nouri_humidity",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.0001,
+    "R": 0.06366197723675814
+   },
+   "polarity": 1,
+   "V_on_kV": 12.282,
+   "observable": "Townsend-fit V0 (I = C V (V - V0))",
+   "T_C": 22.0,
+   "p_Pa": 100000.0,
+   "rh": 30.0,
+   "note": "single wire midway between plates (h = 50 mm) as coaxial with d = 4h/pi (Cooperman h/a <= 0.6 limit)",
+   "src": "Nouri et al. 2011 Fig. 5 (p. 3), 1W-ESP marker vector-extracted; geometry and T, p: Sec. 2"
+  },
+  {
+   "id": "nouri_1W_rh40_p",
+   "group": "nouri_humidity",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.0001,
+    "R": 0.06366197723675814
+   },
+   "polarity": 1,
+   "V_on_kV": 10.937,
+   "observable": "Townsend-fit V0 (I = C V (V - V0))",
+   "T_C": 22.0,
+   "p_Pa": 100000.0,
+   "rh": 40.0,
+   "note": "single wire midway between plates (h = 50 mm) as coaxial with d = 4h/pi (Cooperman h/a <= 0.6 limit)",
+   "src": "Nouri et al. 2011 Fig. 5 (p. 3), 1W-ESP marker vector-extracted; geometry and T, p: Sec. 2"
+  },
+  {
+   "id": "nouri_1W_rh50_p",
+   "group": "nouri_humidity",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.0001,
+    "R": 0.06366197723675814
+   },
+   "polarity": 1,
+   "V_on_kV": 9.56,
+   "observable": "Townsend-fit V0 (I = C V (V - V0))",
+   "T_C": 22.0,
+   "p_Pa": 100000.0,
+   "rh": 50.0,
+   "note": "single wire midway between plates (h = 50 mm) as coaxial with d = 4h/pi (Cooperman h/a <= 0.6 limit)",
+   "src": "Nouri et al. 2011 Fig. 5 (p. 3), 1W-ESP marker vector-extracted; geometry and T, p: Sec. 2"
+  },
+  {
+   "id": "nouri_1W_rh60_p",
+   "group": "nouri_humidity",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.0001,
+    "R": 0.06366197723675814
+   },
+   "polarity": 1,
+   "V_on_kV": 9.538,
+   "observable": "Townsend-fit V0 (I = C V (V - V0))",
+   "T_C": 22.0,
+   "p_Pa": 100000.0,
+   "rh": 60.0,
+   "note": "single wire midway between plates (h = 50 mm) as coaxial with d = 4h/pi (Cooperman h/a <= 0.6 limit)",
+   "src": "Nouri et al. 2011 Fig. 5 (p. 3), 1W-ESP marker vector-extracted; geometry and T, p: Sec. 2"
+  },
+  {
+   "id": "nouri_1W_rh70_p",
+   "group": "nouri_humidity",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.0001,
+    "R": 0.06366197723675814
+   },
+   "polarity": 1,
+   "V_on_kV": 9.496,
+   "observable": "Townsend-fit V0 (I = C V (V - V0))",
+   "T_C": 22.0,
+   "p_Pa": 100000.0,
+   "rh": 70.0,
+   "note": "single wire midway between plates (h = 50 mm) as coaxial with d = 4h/pi (Cooperman h/a <= 0.6 limit)",
+   "src": "Nouri et al. 2011 Fig. 5 (p. 3), 1W-ESP marker vector-extracted; geometry and T, p: Sec. 2"
+  },
+  {
+   "id": "nouri_1W_rh80_p",
+   "group": "nouri_humidity",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.0001,
+    "R": 0.06366197723675814
+   },
+   "polarity": 1,
+   "V_on_kV": 9.195,
+   "observable": "Townsend-fit V0 (I = C V (V - V0))",
+   "T_C": 22.0,
+   "p_Pa": 100000.0,
+   "rh": 80.0,
+   "note": "single wire midway between plates (h = 50 mm) as coaxial with d = 4h/pi (Cooperman h/a <= 0.6 limit)",
+   "src": "Nouri et al. 2011 Fig. 5 (p. 3), 1W-ESP marker vector-extracted; geometry and T, p: Sec. 2"
+  },
+  {
+   "id": "nouri_1W_rh90_p",
+   "group": "nouri_humidity",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.0001,
+    "R": 0.06366197723675814
+   },
+   "polarity": 1,
+   "V_on_kV": 8.968,
+   "observable": "Townsend-fit V0 (I = C V (V - V0))",
+   "T_C": 22.0,
+   "p_Pa": 100000.0,
+   "rh": 90.0,
+   "note": "single wire midway between plates (h = 50 mm) as coaxial with d = 4h/pi (Cooperman h/a <= 0.6 limit)",
+   "src": "Nouri et al. 2011 Fig. 5 (p. 3), 1W-ESP marker vector-extracted; geometry and T, p: Sec. 2"
+  },
+  {
+   "id": "nouri_1W_rh99_p",
+   "group": "nouri_humidity",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.0001,
+    "R": 0.06366197723675814
+   },
+   "polarity": 1,
+   "V_on_kV": 7.158,
+   "observable": "Townsend-fit V0 (I = C V (V - V0))",
+   "T_C": 22.0,
+   "p_Pa": 100000.0,
+   "rh": 99.0,
+   "note": "single wire midway between plates (h = 50 mm) as coaxial with d = 4h/pi (Cooperman h/a <= 0.6 limit)",
+   "src": "Nouri et al. 2011 Fig. 5 (p. 3), 1W-ESP marker vector-extracted; geometry and T, p: Sec. 2"
+  },
+  {
+   "id": "nouri_1W_rh10_n",
+   "group": "nouri_humidity",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.0001,
+    "R": 0.06366197723675814
+   },
+   "polarity": -1,
+   "V_on_kV": 13.322,
+   "observable": "Townsend-fit V0 (I = C V (V - V0))",
+   "T_C": 22.0,
+   "p_Pa": 100000.0,
+   "rh": 10.0,
+   "note": "single wire midway between plates (h = 50 mm) as coaxial with d = 4h/pi (Cooperman h/a <= 0.6 limit)",
+   "src": "Nouri et al. 2011 Fig. 5 (p. 3), 1W-ESP marker vector-extracted; geometry and T, p: Sec. 2"
+  },
+  {
+   "id": "nouri_1W_rh20_n",
+   "group": "nouri_humidity",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.0001,
+    "R": 0.06366197723675814
+   },
+   "polarity": -1,
+   "V_on_kV": 12.894,
+   "observable": "Townsend-fit V0 (I = C V (V - V0))",
+   "T_C": 22.0,
+   "p_Pa": 100000.0,
+   "rh": 20.0,
+   "note": "single wire midway between plates (h = 50 mm) as coaxial with d = 4h/pi (Cooperman h/a <= 0.6 limit)",
+   "src": "Nouri et al. 2011 Fig. 5 (p. 3), 1W-ESP marker vector-extracted; geometry and T, p: Sec. 2"
+  },
+  {
+   "id": "nouri_1W_rh30_n",
+   "group": "nouri_humidity",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.0001,
+    "R": 0.06366197723675814
+   },
+   "polarity": -1,
+   "V_on_kV": 11.85,
+   "observable": "Townsend-fit V0 (I = C V (V - V0))",
+   "T_C": 22.0,
+   "p_Pa": 100000.0,
+   "rh": 30.0,
+   "note": "single wire midway between plates (h = 50 mm) as coaxial with d = 4h/pi (Cooperman h/a <= 0.6 limit)",
+   "src": "Nouri et al. 2011 Fig. 5 (p. 3), 1W-ESP marker vector-extracted; geometry and T, p: Sec. 2"
+  },
+  {
+   "id": "nouri_1W_rh40_n",
+   "group": "nouri_humidity",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.0001,
+    "R": 0.06366197723675814
+   },
+   "polarity": -1,
+   "V_on_kV": 11.116,
+   "observable": "Townsend-fit V0 (I = C V (V - V0))",
+   "T_C": 22.0,
+   "p_Pa": 100000.0,
+   "rh": 40.0,
+   "note": "single wire midway between plates (h = 50 mm) as coaxial with d = 4h/pi (Cooperman h/a <= 0.6 limit)",
+   "src": "Nouri et al. 2011 Fig. 5 (p. 3), 1W-ESP marker vector-extracted; geometry and T, p: Sec. 2"
+  },
+  {
+   "id": "nouri_1W_rh50_n",
+   "group": "nouri_humidity",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.0001,
+    "R": 0.06366197723675814
+   },
+   "polarity": -1,
+   "V_on_kV": 10.309,
+   "observable": "Townsend-fit V0 (I = C V (V - V0))",
+   "T_C": 22.0,
+   "p_Pa": 100000.0,
+   "rh": 50.0,
+   "note": "single wire midway between plates (h = 50 mm) as coaxial with d = 4h/pi (Cooperman h/a <= 0.6 limit)",
+   "src": "Nouri et al. 2011 Fig. 5 (p. 3), 1W-ESP marker vector-extracted; geometry and T, p: Sec. 2"
+  },
+  {
+   "id": "nouri_1W_rh60_n",
+   "group": "nouri_humidity",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.0001,
+    "R": 0.06366197723675814
+   },
+   "polarity": -1,
+   "V_on_kV": 9.517,
+   "observable": "Townsend-fit V0 (I = C V (V - V0))",
+   "T_C": 22.0,
+   "p_Pa": 100000.0,
+   "rh": 60.0,
+   "note": "single wire midway between plates (h = 50 mm) as coaxial with d = 4h/pi (Cooperman h/a <= 0.6 limit)",
+   "src": "Nouri et al. 2011 Fig. 5 (p. 3), 1W-ESP marker vector-extracted; geometry and T, p: Sec. 2"
+  },
+  {
+   "id": "nouri_1W_rh70_n",
+   "group": "nouri_humidity",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.0001,
+    "R": 0.06366197723675814
+   },
+   "polarity": -1,
+   "V_on_kV": 9.401,
+   "observable": "Townsend-fit V0 (I = C V (V - V0))",
+   "T_C": 22.0,
+   "p_Pa": 100000.0,
+   "rh": 70.0,
+   "note": "single wire midway between plates (h = 50 mm) as coaxial with d = 4h/pi (Cooperman h/a <= 0.6 limit)",
+   "src": "Nouri et al. 2011 Fig. 5 (p. 3), 1W-ESP marker vector-extracted; geometry and T, p: Sec. 2"
+  },
+  {
+   "id": "nouri_1W_rh80_n",
+   "group": "nouri_humidity",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.0001,
+    "R": 0.06366197723675814
+   },
+   "polarity": -1,
+   "V_on_kV": 9.343,
+   "observable": "Townsend-fit V0 (I = C V (V - V0))",
+   "T_C": 22.0,
+   "p_Pa": 100000.0,
+   "rh": 80.0,
+   "note": "single wire midway between plates (h = 50 mm) as coaxial with d = 4h/pi (Cooperman h/a <= 0.6 limit)",
+   "src": "Nouri et al. 2011 Fig. 5 (p. 3), 1W-ESP marker vector-extracted; geometry and T, p: Sec. 2"
+  },
+  {
+   "id": "nouri_1W_rh90_n",
+   "group": "nouri_humidity",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.0001,
+    "R": 0.06366197723675814
+   },
+   "polarity": -1,
+   "V_on_kV": 9.216,
+   "observable": "Townsend-fit V0 (I = C V (V - V0))",
+   "T_C": 22.0,
+   "p_Pa": 100000.0,
+   "rh": 90.0,
+   "note": "single wire midway between plates (h = 50 mm) as coaxial with d = 4h/pi (Cooperman h/a <= 0.6 limit)",
+   "src": "Nouri et al. 2011 Fig. 5 (p. 3), 1W-ESP marker vector-extracted; geometry and T, p: Sec. 2"
+  },
+  {
+   "id": "nouri_1W_rh99_n",
+   "group": "nouri_humidity",
+   "geometry": {
+    "kind": "coaxial",
+    "r0": 0.0001,
+    "R": 0.06366197723675814
+   },
+   "polarity": -1,
+   "V_on_kV": 8.172,
+   "observable": "Townsend-fit V0 (I = C V (V - V0))",
+   "T_C": 22.0,
+   "p_Pa": 100000.0,
+   "rh": 99.0,
+   "note": "single wire midway between plates (h = 50 mm) as coaxial with d = 4h/pi (Cooperman h/a <= 0.6 limit)",
+   "src": "Nouri et al. 2011 Fig. 5 (p. 3), 1W-ESP marker vector-extracted; geometry and T, p: Sec. 2"
+  },
+  {
+   "group": "needle",
+   "geometry": {
+    "kind": "hyperboloid",
+    "r_tip": 0.00015,
+    "d": 0.038
+   },
+   "polarity": -1,
+   "observable": "corona voltage (first current), negative needle-cylinder",
+   "T_C": 70.0,
+   "p_Pa": 101325.0,
+   "note": "needle (1.2 mm, 150 um tip curvature) toward the tube wall as hyperboloid-plane, gap 38 mm; the cross-needle neighbours' shielding and the wall curvature are not modelled; gas at the inlet temperature (70 C)",
+   "src": "Fu et al. 2022 Sec. 3.1 via ../fu2022/data.json onset_breakdown / geometry",
+   "id": "fu_dry_rh7",
+   "V_on_kV": 5.2,
+   "rh": 7.0
+  },
+  {
+   "group": "needle",
+   "geometry": {
+    "kind": "hyperboloid",
+    "r_tip": 0.00015,
+    "d": 0.038
+   },
+   "polarity": -1,
+   "observable": "corona voltage (first current), negative needle-cylinder",
+   "T_C": 70.0,
+   "p_Pa": 101325.0,
+   "note": "needle (1.2 mm, 150 um tip curvature) toward the tube wall as hyperboloid-plane, gap 38 mm; the cross-needle neighbours' shielding and the wall curvature are not modelled; gas at the inlet temperature (70 C)",
+   "src": "Fu et al. 2022 Sec. 3.1 via ../fu2022/data.json onset_breakdown / geometry",
+   "id": "fu_wet_rh50",
+   "V_on_kV": 4.5,
+   "rh": 50.0
+  },
+  {
+   "group": "needle",
+   "geometry": {
+    "kind": "hyperboloid",
+    "r_tip": 0.00015,
+    "d": 0.038
+   },
+   "polarity": -1,
+   "observable": "corona voltage (first current), negative needle-cylinder",
+   "T_C": 70.0,
+   "p_Pa": 101325.0,
+   "note": "needle (1.2 mm, 150 um tip curvature) toward the tube wall as hyperboloid-plane, gap 38 mm; the cross-needle neighbours' shielding and the wall curvature are not modelled; gas at the inlet temperature (70 C)",
+   "src": "Fu et al. 2022 Sec. 3.1 via ../fu2022/data.json onset_breakdown / geometry",
+   "id": "fu_wet_rh90",
+   "V_on_kV": 4.5,
+   "rh": 90.0
+  }
+ ]
+}

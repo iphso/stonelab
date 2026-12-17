@@ -1,0 +1,25 @@
+{
+  "name": "@stonelab/app-twofluid",
+  "license": "Apache-2.0",
+  "version": "0.0.1",
+  "description": "Two-fluid air/water (UniFluids: Wretborn, Stomakhin & Batty, SIGGRAPH Asia 2026) live in the browser: submerged FLIP water and Eulerian air coupled by drag, in WebGPU compute.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "check": "vite-node scripts/check.ts --"
+  },
+  "dependencies": {
+    "@stonelab/physics": "*",
+    "webgpu-compute-kit": "*"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "@webgpu/types": "latest",
+    "typescript": "^5.6.3",
+    "vite": "^5.4.10",
+    "webgpu": "^0.3.10"
+  }
+}

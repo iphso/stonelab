@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ember — live WebGPU thermal wave</title>
+    <style>
+      html, body {
+        margin: 0;
+        height: 100%;
+        background: #0b0b10;
+        color: #e8e8ec;
+        font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+      #app {
+        position: relative;
+        width: 100%;
+        height: 100%;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        cursor: grab;
+      }
+      #panel {
+        position: absolute;
+        top: 12px;
+        left: 12px;
+        padding: 14px 16px;
+        background: rgba(15, 15, 20, 0.82);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 10px;
+        min-width: 260px;
+      }
+      #panel h1 {
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        margin: 0 0 10px;
+        color: #f0d9a8;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 8px;
+      }
+      .row label {
+        color: #a8a8b4;
+        white-space: nowrap;
+      }
+      .row input[type="range"] {
+        flex: 1;
+      }
+      .row .value {
+        font-variant-numeric: tabular-nums;
+        color: #e8e8ec;
+        width: 3.5em;
+        text-align: right;
+      }
+      #playPause {
+        margin-top: 6px;
+        padding: 6px 14px;
+        background: #2a2a35;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 6px;
+        color: #e8e8ec;
+        cursor: pointer;
+      }
+      #playPause:hover {
+        background: #34343f;
+      }
+      #status {
+        margin-top: 10px;
+        padding-top: 10px;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        font-variant-numeric: tabular-nums;
+        color: #a8a8b4;
+      }
+      #status .ok { color: #7fd6a0; }
+      #status .warn { color: #e0a860; }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="canvas"></canvas>
+      <div id="panel">
+        <h1>Ember — live thermal wave (WebGPU)</h1>
+        <div class="row">
+          <label for="amplitude">Amplitude</label>
+          <input id="amplitude" type="range" min="1" max="30" step="0.5" value="15" />
+          <span class="value" id="amplitudeValue">15.0</span>
+        </div>
+        <div class="row">
+          <label for="period">Period</label>
+          <input id="period" type="range" min="20" max="250" step="1" value="104" />
+          <span class="value" id="periodValue">104</span>
+        </div>
+        <button id="playPause">Pause</button>
+        <div id="status">loading…</div>
+        <nav style="margin-top: 10px; font-size: 12px"><a href="./microwave.html" style="color: #f0d9a8">microwave heating</a> · <a href="./slab.html" style="color: #f0d9a8">slab</a></nav>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

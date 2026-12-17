@@ -1,0 +1,25 @@
+{
+ "source": "analytic example map (make-example-map.ts): exp(-d / 0.12 m) (1 + 0.3 cos t) beyond the Miller boundary",
+ "shape": {
+  "R0": 4.5,
+  "a": 1.3,
+  "kappa": 1.6,
+  "delta": 0.4
+ },
+ "grid": {
+  "r0": 220,
+  "z0": -308,
+  "h": 2,
+  "nr": 230,
+  "nz": 308
+ },
+ "units": "heat: arbitrary per map cell (only each layer's poloidal shape is used)",
+ "heatingMW": {
+  "fw": 50,
+  "vv_in": 30,
+  "channel": 70,
+  "be": 20,
+  "vv_out": 60,
+  "blanket": 240
+ }
+}

@@ -1,0 +1,21 @@
+{
+  "scene": "ocean",
+  "preroll": 8,
+  "detail": 2,
+  "view": {
+    "orbit": 2,
+    "zoom": 1,
+    "lift": 0
+  },
+  "timeline": {
+    "defaults": {
+      "simSpeed": 1
+    },
+    "shots": [
+      {
+        "id": "ocean",
+        "duration": 8
+      }
+    ]
+  }
+}

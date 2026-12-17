@@ -1,0 +1,30 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.venv/
+build/
+dist/
+*.egg-info/
+artifacts/
+
+
+# web (packages/, apps/)
+node_modules/
+dist-lib/
+dist-artifact/
+.ab/
+*.log
+snapshots/
+
+# validation: third-party papers and derived run caches stay local
+validation/literature/
+validation/**/cache/
+.snap/
+renders/
+# cluster runs pulled back, sbatch logs
+runs/
+logs/
+/data/external/
+stellarator_out/
+.venv-stell/

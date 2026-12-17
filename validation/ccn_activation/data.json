@@ -1,0 +1,1247 @@
+{
+ "kind": "kappa-Koehler activation (model tables + CCNC experiment) and adiabatic parcel-model benchmarks; PDFs in validation/literature/ (gitignored)",
+ "ghan2011": {
+  "citation": "Ghan, S. J., Abdul-Razzak, H., Nenes, A., Ming, Y., Liu, X., Ovchinnikov, M., Shipway, B., Meskhidze, N., Xu, J., Shi, X. (2011). Droplet nucleation: Physically-based parameterizations and comparative evaluation. J. Adv. Model. Earth Syst. 3, M10001.",
+  "doi": "10.1029/2011MS000074",
+  "case_parameters": {
+   "parcel_model": "Abdul-Razzak et al. (1998) numerical model; 100 bins per mode equal-number spacing, central bin at mode size; run to Smax; activated = wet size > critical size (inertially-limited particles NOT counted, unlike Nenes et al. 2001)",
+   "T0_K": 279.0,
+   "p0_hPa": 1000.0,
+   "RH0": 0.9,
+   "aerosol_initially_equilibrated_at_RH0": true,
+   "N_cm3": 1000.0,
+   "number_mode_radius_um": 0.05,
+   "sigma_g": 2.0,
+   "composition": "ammonium sulfate",
+   "kappa": 0.7,
+   "density_g_cm3": 1.71,
+   "condensation_coefficient": 1.0,
+   "entrainment": "none",
+   "baseline_w_m_s": 0.5,
+   "provenance": "Section 3, paragraphs [62]-[64], pp. 10-11"
+  },
+  "fig3_vs_updraft": {
+   "provenance": "Figure 3, p. 12 (single mode baseline); digitised from embedded 150-ppi raster by colour masking (scripts in scratchpad), Numerical curve partly hidden under Shipway curve -> values where hidden taken from overlying Shipway/Nenes markers, which the text and image show coincide with Numerical to within ~0.02",
+   "digitised": true,
+   "uncertainty": "Smax +-0.03 %-points (abs); fraction +-0.02",
+   "w_m_s": [
+    0.1,
+    0.2,
+    0.3,
+    0.5,
+    0.7,
+    1.0,
+    2.0,
+    3.0,
+    5.0,
+    7.0,
+    10.0
+   ],
+   "Smax_pct_numerical": [
+    0.08,
+    0.12,
+    0.14,
+    0.19,
+    0.24,
+    0.29,
+    0.45,
+    0.58,
+    0.75,
+    0.94,
+    1.2
+   ],
+   "frac_act_numerical": [
+    0.25,
+    0.39,
+    0.47,
+    0.58,
+    0.65,
+    0.72,
+    0.82,
+    0.88,
+    0.93,
+    0.96,
+    0.98
+   ],
+   "Smax_pct_ARG": [
+    0.09,
+    null,
+    null,
+    null,
+    null,
+    0.23,
+    0.36,
+    0.46,
+    0.6,
+    0.73,
+    0.9
+   ],
+   "frac_act_ARG": [
+    0.2,
+    0.34,
+    0.42,
+    0.52,
+    0.6,
+    0.66,
+    0.78,
+    0.84,
+    0.9,
+    0.93,
+    0.95
+   ],
+   "Smax_pct_Shipway": [
+    0.09,
+    0.13,
+    0.15,
+    0.2,
+    0.25,
+    0.3,
+    0.46,
+    0.61,
+    0.86,
+    1.08,
+    1.37
+   ],
+   "frac_act_Shipway": [
+    0.26,
+    0.37,
+    0.45,
+    0.55,
+    0.63,
+    0.7,
+    0.82,
+    0.88,
+    0.93,
+    0.96,
+    0.98
+   ],
+   "text_statements": "ARG underestimates number activated by 10-20% and Smax for w>1 m/s; Nenes underestimates activation ~30% for w<0.4 m/s."
+  },
+  "fig4_vs_N_at_w0.5": {
+   "provenance": "Figure 4, p. 13; digitised (colour masking + visual where Numerical hidden)",
+   "digitised": true,
+   "uncertainty": "Smax +-0.03; fraction +-0.03",
+   "N_cm3": [
+    100,
+    200,
+    300,
+    500,
+    700,
+    1000,
+    2000,
+    3000,
+    5000,
+    7000,
+    10000
+   ],
+   "Smax_pct_numerical": [
+    0.48,
+    0.37,
+    0.32,
+    0.27,
+    0.23,
+    0.2,
+    0.14,
+    0.12,
+    0.096,
+    0.073,
+    0.067
+   ],
+   "frac_act_numerical": [
+    0.85,
+    0.79,
+    0.745,
+    0.68,
+    0.64,
+    0.585,
+    0.45,
+    0.37,
+    0.26,
+    0.2,
+    0.15
+   ],
+   "frac_act_ARG": [
+    0.82,
+    0.74,
+    0.7,
+    0.62,
+    0.575,
+    0.52,
+    0.4,
+    0.32,
+    0.22,
+    0.16,
+    0.11
+   ]
+  },
+  "fig8_vs_condensation_coefficient_at_w0.5": {
+   "provenance": "Figure 8, p. 17; digitised (colour masking)",
+   "digitised": true,
+   "uncertainty": "Smax +-0.02; fraction +-0.02",
+   "alpha_c": [
+    0.01,
+    0.02,
+    0.05,
+    0.1,
+    0.2,
+    0.5,
+    1.0
+   ],
+   "Smax_pct_numerical": [
+    0.66,
+    0.467,
+    0.325,
+    0.27,
+    0.23,
+    0.21,
+    0.205
+   ],
+   "frac_act_numerical": [
+    0.92,
+    0.848,
+    0.744,
+    0.675,
+    0.632,
+    0.601,
+    0.581
+   ]
+  },
+  "appendixA_definitions": {
+   "A_kelvin": "A = 2 Mw sigma_w / (R T rho_w)",
+   "kappa_mixture": "kappa = sum_j (q_j kappa_j / rho_j) / sum_j (q_j / rho_j);  kappa_j = rho_j Mw nu_j eps_j / (rho_w M_j)",
+   "G": "G = [ rho_w R T / (e_s Dv' Mw) + L rho_w/(Ka' T) (L Mw/(R T) - 1) ]^-1",
+   "Dv_prime": "Dv' = Dv / ( r/(r + Delta_v) + Dv/(r alpha_c) sqrt(2 pi Mw/(R T)) )",
+   "Ka_prime": "Ka' = Ka / ( r/(r + Delta_T) + Ka/(r alpha_T rho cp) sqrt(2 pi Ma/(R T)) )",
+   "alpha": "alpha = g Mw L/(cp R T^2) - g Ma/(R T)",
+   "gamma": "gamma = p Ma/(e_s Mw) + Mw L^2/(cp R T^2)",
+   "provenance": "Appendix A, pp. 32-33 (erratum: Eq. A1 and 23 corrected 2014; corrected version downloaded)"
+  }
+ },
+ "kreidenweis2003": {
+  "citation": "Kreidenweis, S. M., Walcek, C. J., Feingold, G., Gong, W., Jacobson, M. Z., Kim, C.-H., Liu, X., Penner, J. E., Nenes, A., Seinfeld, J. H. (2003). Modification of aerosol mass and size distribution due to aqueous-phase SO2 oxidation in clouds: Comparisons of several models. J. Geophys. Res. 108(D7), 4213.",
+  "doi": "10.1029/2002JD002697",
+  "case_parameters": {
+   "aerosol": "monomodal lognormal ammonium bisulfate-like (2 ug/m3 SO4, 0.375 ug/m3 NH4)",
+   "Dg_um": 0.08,
+   "sigma_g": 2.0,
+   "N_cm3": 566.0,
+   "dry_density_g_cm3": 1.8,
+   "z0_m": 600,
+   "T0_K": 285.2,
+   "RH0_pct": 95,
+   "p0_mbar": 950,
+   "cloud_base_m": 698,
+   "cloud_base_p_mbar": 939,
+   "cloud_base_T_K": 284.2,
+   "air_density_cloud_base_kg_m3": 1.15,
+   "w_m_s": 0.5,
+   "cloud_base_reached_s": 196,
+   "qc_at_1200m_above_base_g_kg": 2.17,
+   "gases_t0": "SO2 200 pptv, NH3 100 pptv, H2O2 500 pptv, HNO3 100 pptv, O3 50 ppbv, CO2 360 ppmv",
+   "provenance": "Table 3 (p. AAC 4-3) and para [11]"
+  },
+  "results_table2_droplet_number_cm3_at_initial_T_P": {
+   "provenance": "Table 2 (rotated, p. AAC 4-3), read from rendered page image; text confirms 275 (Jacobson) and 358 (Liu)",
+   "Feingold": {
+    "Nd": 310,
+    "alpha_c": 0.042,
+    "bins": 20
+   },
+   "Gong": {
+    "Nd": 283,
+    "alpha_c": null,
+    "bins": 20,
+    "note": "empirical activation (Jones et al. 1994), not explicit growth"
+   },
+   "Jacobson": {
+    "Nd": 275,
+    "alpha_c": 0.5,
+    "bins": 50,
+    "note": "321 cm-3 when osmotic-coefficient assumption changed (para [21])"
+   },
+   "Liu": {
+    "Nd": 358,
+    "alpha_c": 1.0,
+    "bins": 30
+   },
+   "Nenes": {
+    "Nd": 301,
+    "alpha_c": 1.0,
+    "bins": 60
+   }
+  },
+  "fig6_Smax_pct_digitised": {
+   "provenance": "Figure 6, p. AAC 4-7, read by eye from 130-dpi render",
+   "digitised": true,
+   "uncertainty": "+-0.005",
+   "Feingold": 0.369,
+   "Jacobson": 0.256,
+   "Liu": 0.249,
+   "Nenes": 0.235
+  },
+  "fig5_Nd_vs_alpha_digitised": {
+   "provenance": "Figure 5, p. AAC 4-7, by eye",
+   "digitised": true,
+   "uncertainty": "+-5 cm-3",
+   "alpha_c": [
+    0.042,
+    1.0
+   ],
+   "Liu_n30": [
+    411,
+    358
+   ],
+   "Liu_n90": [
+    400,
+    329
+   ],
+   "Nenes_n60": [
+    390,
+    290
+   ],
+   "Nenes_n20": [
+    381,
+    284
+   ],
+   "Feingold_n20": [
+    311,
+    243
+   ],
+   "Feingold_n100": [
+    279,
+    242
+   ],
+   "Feingold_n30": [
+    271,
+    231
+   ]
+  },
+  "text": "Smax range across models corresponds to activation diameters 0.055-0.087 um; cumulative N over that range 375->235 cm-3; inter-model spread ~30% attributed to binning and solution thermodynamics, alpha_c 1->0.042 gives +12-35% Nd (para [20]-[22])."
+ },
+ "rose2008": {
+  "citation": "Rose, D., Gunthe, S. S., Mikhailov, E., Frank, G. P., Dusek, U., Andreae, M. O., Poeschl, U. (2008). Calibration and measurement uncertainties of a continuous-flow cloud condensation nuclei counter (DMT-CCNC): CCN activation of ammonium sulfate and sodium chloride aerosol particles in theory and experiment. Atmos. Chem. Phys. 8, 1153-1179.",
+  "doi": "10.5194/acp-8-1153-2008",
+  "kohler_model_Sc_tables": {
+   "provenance": "Online supplement files Ds_Sc_NH42SO4.txt / Ds_Sc_NaCl.txt (paper Sect. 3.7, Table 3, Figs. 10-11). T = 298.15 K. Ds = dry mass-equivalent diameter (nm); Sc in %.",
+   "digitised": false,
+   "model_key": {
+    "AP3": "reference: Eq. A14, AIM water activity (Clegg et al. 1998), solution density Eq. A9, surface tension Eq. A12 -- recommended 'truth'",
+    "OS1": "Pitzer osmotic coefficient model (~AP3 within 0.2-0.3%)",
+    "VH4": "van't Hoff factor, rho_w, sigma_w (AS only)",
+    "EH1": "kappa-Koehler (Eq. A30) with kappa_AS=0.61, kappa_NaCl=1.28, with solution density and surface-tension parameterisations",
+    "AA2": "analytical kappa approximation sc = exp( sqrt(4 A^3 / (27 kappa Ds^3)) ), Sc=100(sc-1), kappa 0.61 / 1.28 (Eq. A32), with A = 0.66e-6 K m / T inserted (Rose p. 1176) i.e. A = 2.2136e-9 m at 298.15 K -- ~5.4% larger than 4 sigma_w Mw/(R T rho_w) = 2.10e-9 m for sigma=0.072, so AA2 Sc is ~8% above the same formula evaluated with 4sigmaMw/(RTrho_w) (verified: Ds=100 nm AS gives 0.1500% vs AA2 0.1624%)"
+   },
+   "ammonium_sulfate": {
+    "Ds_nm": [
+     20.0,
+     30.0,
+     40.0,
+     50.0,
+     60.0,
+     70.0,
+     80.0,
+     90.0,
+     100.0,
+     110.0,
+     120.0,
+     130.0,
+     140.0,
+     150.0,
+     160.0,
+     170.0,
+     180.0,
+     190.0,
+     200.0
+    ],
+    "AP3": [
+     1.84165,
+     0.96686,
+     0.61475,
+     0.43355,
+     0.32571,
+     0.25684,
+     0.20859,
+     0.17369,
+     0.14759,
+     0.12741,
+     0.11142,
+     0.09851,
+     0.0879,
+     0.07906,
+     0.07161,
+     0.06525,
+     0.05978,
+     0.05503,
+     0.05088
+    ],
+    "OS1": [
+     1.84368,
+     0.96807,
+     0.61543,
+     0.43389,
+     0.32644,
+     0.25682,
+     0.20874,
+     0.17392,
+     0.14777,
+     0.12755,
+     0.11154,
+     0.0986,
+     0.08798,
+     0.07913,
+     0.07166,
+     0.06526,
+     0.05982,
+     0.05507,
+     0.05091
+    ],
+    "VH4": [
+     1.83423,
+     0.96945,
+     0.6188,
+     0.43748,
+     0.32981,
+     0.25986,
+     0.21145,
+     0.17633,
+     0.14991,
+     0.12946,
+     0.11325,
+     0.10014,
+     0.08937,
+     0.08039,
+     0.07282,
+     0.06635,
+     0.06079,
+     0.05596,
+     0.05173
+    ],
+    "EH1": [
+     1.70285,
+     0.92189,
+     0.59742,
+     0.42697,
+     0.32457,
+     0.25744,
+     0.21064,
+     0.17649,
+     0.15066,
+     0.13057,
+     0.11458,
+     0.10161,
+     0.09091,
+     0.08197,
+     0.07439,
+     0.06793,
+     0.06235,
+     0.05749,
+     0.05322
+    ],
+    "AA2": [
+     1.83125,
+     0.99269,
+     0.64365,
+     0.46014,
+     0.34985,
+     0.27752,
+     0.22709,
+     0.19028,
+     0.16244,
+     0.14079,
+     0.12355,
+     0.10956,
+     0.09803,
+     0.08839,
+     0.08023,
+     0.07325,
+     0.06723,
+     0.06199,
+     0.0574
+    ]
+   },
+   "NaCl": {
+    "Ds_nm": [
+     20.0,
+     30.0,
+     40.0,
+     50.0,
+     60.0,
+     70.0,
+     80.0,
+     90.0,
+     100.0,
+     110.0,
+     120.0,
+     130.0,
+     140.0,
+     150.0,
+     160.0,
+     170.0,
+     180.0,
+     190.0,
+     200.0
+    ],
+    "AP3": [
+     1.1943,
+     0.64431,
+     0.41598,
+     0.29677,
+     0.22487,
+     0.17788,
+     0.1453,
+     0.12157,
+     0.10365,
+     0.08973,
+     0.07866,
+     0.06971,
+     0.06231,
+     0.05614,
+     0.05093,
+     0.04649,
+     0.04264,
+     0.03929,
+     0.03637
+    ],
+    "OS1": [
+     1.19045,
+     0.64284,
+     0.41535,
+     0.29607,
+     0.22457,
+     0.1778,
+     0.14525,
+     0.12153,
+     0.10362,
+     0.08971,
+     0.07864,
+     0.0697,
+     0.0623,
+     0.05613,
+     0.05092,
+     0.04648,
+     0.04263,
+     0.03928,
+     0.03637
+    ],
+    "EH1": [
+     1.17411,
+     0.63598,
+     0.41224,
+     0.29465,
+     0.22401,
+     0.17769,
+     0.14539,
+     0.12181,
+     0.10399,
+     0.09012,
+     0.07908,
+     0.07014,
+     0.06274,
+     0.05657,
+     0.05135,
+     0.04689,
+     0.04303,
+     0.03967,
+     0.03674
+    ],
+    "AA2": [
+     1.26062,
+     0.68424,
+     0.44389,
+     0.31742,
+     0.24138,
+     0.1915,
+     0.15672,
+     0.13132,
+     0.11211,
+     0.09717,
+     0.08527,
+     0.07562,
+     0.06766,
+     0.06101,
+     0.05538,
+     0.05056,
+     0.04641,
+     0.04279,
+     0.03962
+    ]
+   },
+   "deviations_text": "EH1 vs AP3 for AS: +5% at low Sc, -8% at high Sc; for NaCl within ~2%. T effect on Sc ~ -1%/K (AP3). Constant kappa 0.61 == constant van't Hoff 2.52; kappa 1.28 == i_s 1.91; kappas derived to match AP3 at Sc=0.27% (Ds=67 nm, AS) and Sc=0.15% (Ds=80 nm, NaCl)."
+  },
+  "experimental_table1_AS_Mainz": {
+   "provenance": "Table 1, p. 1161 (experiment of Fig. 2: AS, Q=0.5 L/min, p~1020 hPa); Seff derived from measured Da with AP3 Koehler model; Da = measured dry activation (50%) diameter",
+   "digitised": false,
+   "dT_K": [
+    1.84,
+    5.1,
+    7.71,
+    11.66,
+    15.59
+   ],
+   "Da_nm": [
+    178.3,
+    61.3,
+    44.7,
+    32.8,
+    25.8
+   ],
+   "Da_rel_stdev_pct": [
+    1.4,
+    0.9,
+    0.6,
+    0.6,
+    0.3
+   ],
+   "Seff_pct": [
+    0.062,
+    0.318,
+    0.519,
+    0.84,
+    1.223
+   ],
+   "Seff_calib_fit_pct": [
+    0.044,
+    0.317,
+    0.536,
+    0.867,
+    1.197
+   ],
+   "calibration_line": "Seff = 0.0838*dT - 0.1097 (%), R2=0.9974, n=75"
+  },
+  "use_note": "For kappa-Koehler verification: (i) full numerical kappa-Koehler maximum with kappa 0.61/1.28, T=298.15 K -> compare with EH1 (EH1 uses concentration-dependent sigma_sol and rho_sol, so expect ~1-2% differences if you use sigma_w); (ii) analytical approx with A=0.66e-6/T m -> must reproduce AA2 to rounding; (iii) compare with AP3 to quantify kappa-model error (AS: -8%..+5%, NaCl within ~2%)."
+ },
+ "petters_kreidenweis2007": {
+  "citation": "Petters, M. D., Kreidenweis, S. M. (2007). A single parameter representation of hygroscopic growth and cloud condensation nucleus activity. Atmos. Chem. Phys. 7, 1961-1971.",
+  "doi": "10.5194/acp-7-1961-2007",
+  "table1_kappa": {
+   "provenance": "Table 1, p. 1965. CCN-derived kappa for 0.3% < sc < 1%, sigma_s/a = 0.072 J/m2, T = 298.15 K; GF-derived at aw~0.9",
+   "columns": [
+    "GF_low",
+    "GF_mean",
+    "GF_up",
+    "CCN_low",
+    "CCN_mean",
+    "CCN_up"
+   ],
+   "(NH4)2SO4": [
+    0.33,
+    0.53,
+    0.72,
+    null,
+    0.61,
+    null
+   ],
+   "NH4NO3": [
+    null,
+    null,
+    null,
+    0.577,
+    0.67,
+    0.753
+   ],
+   "NaCl": [
+    0.91,
+    1.12,
+    1.33,
+    null,
+    1.28,
+    null
+   ],
+   "H2SO4": [
+    null,
+    1.19,
+    null,
+    null,
+    0.9,
+    null
+   ],
+   "NaNO3": [
+    null,
+    0.8,
+    null,
+    null,
+    0.88,
+    null
+   ],
+   "NaHSO4": [
+    null,
+    1.01,
+    null,
+    null,
+    0.91,
+    null
+   ],
+   "Na2SO4": [
+    null,
+    0.68,
+    null,
+    null,
+    0.8,
+    null
+   ],
+   "(NH4)3H(SO4)2": [
+    null,
+    0.51,
+    null,
+    null,
+    0.65,
+    null
+   ],
+   "malonic acid": [
+    0.28,
+    0.44,
+    0.6,
+    0.199,
+    0.227,
+    0.255
+   ],
+   "levoglucosan": [
+    0.15,
+    0.165,
+    0.18,
+    0.193,
+    0.208,
+    0.223
+   ],
+   "succinic acid": [
+    null,
+    "<0.006",
+    null,
+    0.166,
+    0.231,
+    0.295
+   ],
+   "adipic acid": [
+    null,
+    "<0.006",
+    null,
+    null,
+    0.096,
+    null
+   ],
+   "Suwannee River fulvic acid": [
+    null,
+    0.056,
+    null,
+    0.057,
+    0.067,
+    0.077
+   ],
+   "alpha-pinene SOA": [
+    null,
+    0.022,
+    null,
+    0.014,
+    "0.1+-0.04",
+    0.091
+   ],
+   "note": "only selected rows; see PDF for glutaric/glutamic/phthalic/pinic/pinonic/etc."
+  }
+ },
+ "chandrakar2016_pi_chamber": {
+  "citation": "Chandrakar, K. K., Cantrell, W., Chang, K., Ciochetto, D., Niedermeier, D., Ovchinnikov, M., Shaw, R. A., Yang, F. (2016). Aerosol indirect effect from turbulence-induced broadening of cloud-droplet size distributions. PNAS 113(50), 14243-14248.",
+  "doi": "10.1073/pnas.1612686113",
+  "case_parameters": {
+   "chamber": "Pi Chamber ~5 m2 x 1 m",
+   "T_bottom_C": 26,
+   "T_top_C": 7,
+   "mechanism": "turbulent moist Rayleigh-Benard convection = isobaric mixing of saturated air at two temperatures (mixing fog)",
+   "aerosol": "continuous injection; approx lognormal r_a ~40 nm, sigma ~1.4 (as stated for companion LES)",
+   "droplet_probe": "phase Doppler interferometer, 3-220 um"
+  },
+  "table1": {
+   "provenance": "Table 1 (pnas.org HTML)",
+   "digitised": false,
+   "aerosol_injection_cm3_per_min": [
+    1,
+    2,
+    4,
+    12,
+    1515
+   ],
+   "interstitial_aerosol_cm3": [
+    2,
+    10,
+    36,
+    372,
+    22000
+   ],
+   "droplet_number_cm3": [
+    21.3,
+    76.9,
+    201.2,
+    564.6,
+    1944.3
+   ],
+   "mean_diameter_um": [
+    16.6,
+    15.1,
+    12.7,
+    8.6,
+    7.6
+   ],
+   "sigma_d_um": [
+    6.7,
+    5.7,
+    4.5,
+    2.4,
+    2.1
+   ],
+   "relative_dispersion": [
+    0.4,
+    0.38,
+    0.35,
+    0.28,
+    0.28
+   ],
+   "phase_relaxation_time_s": [
+    58.1,
+    17.6,
+    8.0,
+    4.2,
+    1.4
+   ],
+   "Damkohler": [
+    0.03,
+    0.11,
+    0.25,
+    0.5,
+    1.5
+   ]
+  }
+ },
+ "aerosol_climatology": {
+  "jaenicke1993_SP_table": {
+   "citation": "Jaenicke, R. (1993) in Landolt-Boernstein V/4b; as tabulated in Seinfeld & Pandis, Atmospheric Chemistry and Physics, Table 7.3 (1998, 1st ed.) / Table 8.3 (2006, 2nd ed.)",
+   "verification": [
+    "Pandis ICTP 2000 lecture notes (scan of S&P 1998 Table 7.3, 'Source: Jaenicke (1993)'), page 19 -- read from image: validation/literature/Pandis_ICTP_lecture_aerosol_size_distributions.pdf",
+    "EarthSciML Aerosol.jl docs reproducing S&P (2006) Table 8.3: validation/literature/EarthSciML_aerosol_size_distribution_docs.html",
+    "Stephens (2018) ISO 16890 paper (rural + urban rows, citing S&P 2006): validation/literature/Stephens2018_ISO16890_aerosol_distributions.pdf",
+    "Mircea et al. (2002) Tellus B 54, Table 1 (marine/rural/urban; NOTE urban N2 printed 1.11e4 and D3 0.58 -- typos vs S&P which has 1.11e3 and 0.050): validation/literature/Mircea2002_TellusB_organic_CCN.pdf"
+   ],
+   "units": "N cm-3, Dp = number median DIAMETER um, log10_sigma = log10(sigma_g)",
+   "rows": {
+    "urban": {
+     "N": [
+      99300.0,
+      1110.0,
+      36400.0
+     ],
+     "Dp_um": [
+      0.013,
+      0.014,
+      0.05
+     ],
+     "log10_sigma": [
+      0.245,
+      0.666,
+      0.337
+     ]
+    },
+    "marine": {
+     "N": [
+      133,
+      66.6,
+      3.1
+     ],
+     "Dp_um": [
+      0.008,
+      0.266,
+      0.58
+     ],
+     "log10_sigma": [
+      0.657,
+      0.21,
+      0.396
+     ]
+    },
+    "rural": {
+     "N": [
+      6650,
+      147,
+      1990
+     ],
+     "Dp_um": [
+      0.015,
+      0.054,
+      0.084
+     ],
+     "log10_sigma": [
+      0.225,
+      0.557,
+      0.266
+     ]
+    },
+    "remote_continental": {
+     "N": [
+      3200,
+      2900,
+      0.3
+     ],
+     "Dp_um": [
+      0.02,
+      0.116,
+      1.8
+     ],
+     "log10_sigma": [
+      0.161,
+      0.217,
+      0.38
+     ]
+    },
+    "free_troposphere": {
+     "N": [
+      129,
+      59.7,
+      63.5
+     ],
+     "Dp_um": [
+      0.007,
+      0.25,
+      0.52
+     ],
+     "log10_sigma": [
+      0.645,
+      0.253,
+      0.425
+     ]
+    },
+    "polar": {
+     "N": [
+      21.7,
+      0.186,
+      0.0003
+     ],
+     "Dp_um": [
+      0.138,
+      0.75,
+      8.6
+     ],
+     "log10_sigma": [
+      0.245,
+      0.3,
+      0.291
+     ]
+    },
+    "desert": {
+     "N": [
+      726,
+      114,
+      0.178
+     ],
+     "Dp_um": [
+      0.002,
+      0.038,
+      21.6
+     ],
+     "log10_sigma": [
+      0.247,
+      0.77,
+      0.438
+     ]
+    }
+   },
+   "caller_memory_check": "rural row as remembered (6650/147/1990; 0.015/0.054/0.084; 0.225/0.557/0.266) is CONFIRMED by all four sources. Urban = 9.93e4/1.11e3/3.64e4, 0.013/0.014/0.050, 0.245/0.666/0.337. Remote continental = 3200/2900/0.3, 0.02/0.116/1.8, 0.161/0.217/0.380."
+  },
+  "whitby1978_trimodal": {
+   "citation": "Whitby (1978) Atmos. Environ. 12, 135-159, as tabulated in Nenes & Seinfeld 2003 Table 2 and Fountoukis & Nenes 2005 Table 3",
+   "units": "Dg um (diameter), sigma_g (not log), N cm-3",
+   "marine": {
+    "Dg": [
+     0.01,
+     0.07,
+     0.62
+    ],
+    "sigma": [
+     1.6,
+     2.0,
+     2.7
+    ],
+    "N": [
+     340,
+     60,
+     3.1
+    ]
+   },
+   "clean_continental": {
+    "Dg": [
+     0.016,
+     0.068,
+     0.92
+    ],
+    "sigma": [
+     1.6,
+     2.1,
+     2.2
+    ],
+    "N": [
+     1000,
+     800,
+     0.72
+    ]
+   },
+   "average_background": {
+    "Dg": [
+     0.016,
+     0.076,
+     1.02
+    ],
+    "sigma": [
+     1.7,
+     2.0,
+     2.16
+    ],
+    "N": [
+     6400,
+     2300,
+     3.2
+    ]
+   },
+   "urban": {
+    "Dg": [
+     0.014,
+     0.054,
+     0.86
+    ],
+    "sigma": [
+     1.8,
+     2.16,
+     2.21
+    ],
+    "N": [
+     106000,
+     32000,
+     5.4
+    ]
+   },
+   "provenance": "FN2005 Table 3 p. 6; NS2003 Table 2"
+  }
+ },
+ "cooling_tower_measurements": {
+  "mertes1997": {
+   "citation": "Mertes, S. et al. (1997). Microphysical and optical features of polluted cooling tower clouds. Atmos. Res. 44, 271-292.",
+   "doi": "10.1016/S0169-8095(97)00015-X",
+   "values": {
+    "droplet_number_cm3": "~2000, approx constant with height",
+    "number_median_diameter_um": 13,
+    "second_mode_near_tower_um": 19,
+    "LWC_g_m3": "2-5",
+    "Re_um": "6-9",
+    "activation": "evident for dp > 0.3 um; interstitial enriched dp < 0.2 um"
+   },
+   "context": "November 1993 airborne study, cooling-tower clouds polluted by coal-fired power-plant exhaust (flue gas), Germany",
+   "provenance": "abstract",
+   "digitised": false
+  },
+  "rothman_ledbetter1975": {
+   "citation": "Rothman, T., Ledbetter, J. O. (1975). Droplet size of cooling tower fog. Environ. Lett. 10(3), 191-203.",
+   "doi": "10.1080/00139307509435821",
+   "values": "bimodal fog drop size: dominant mode < 5 um (vast majority by number), second mode 20-40 um; slide impaction; no absolute concentrations in abstract"
+  },
+  "hobbs_stith_radke1980": {
+   "citation": "Hobbs, P. V., Stith, J. L., Radke, L. F. (1980). Cloud-active nuclei from coal-fired electric power plants and their interactions with clouds. J. Appl. Meteor. 19, 439-451.",
+   "doi": "10.1175/1520-0450(1980)019<0439:CANFCF>2.0.CO;2",
+   "scope": "STACK (flue-gas) plumes, not cooling-tower vapour plumes",
+   "fig1_Centralia_20Aug1975_780m_7km": {
+    "digitised": true,
+    "provenance": "Fig. 1 p. 440, pixel-read from 300-dpi render (log axes), +-10%",
+    "plume_S_pct": [
+     0.2,
+     0.5,
+     0.49,
+     0.97,
+     1.0,
+     1.47
+    ],
+    "plume_CCN_cm3": [
+     204,
+     710,
+     508,
+     2010,
+     1535,
+     4480
+    ],
+    "ambient_S_pct": [
+     0.5,
+     1.0,
+     1.49
+    ],
+    "ambient_CCN_cm3": [
+     155,
+     542,
+     1240
+    ]
+   },
+   "fig2_Colstrip_28Jul1976_1400mMSL_3.7km": {
+    "digitised": true,
+    "provenance": "Fig. 2 p. 440, +-10%",
+    "plume_S_pct": [
+     0.21,
+     0.41,
+     0.5,
+     0.97,
+     1.47
+    ],
+    "plume_CCN_cm3": [
+     428,
+     1270,
+     1500,
+     3700,
+     4970
+    ],
+    "ambient_S_pct": [
+     0.21,
+     0.51,
+     0.51,
+     0.51,
+     1.0,
+     1.5
+    ],
+    "ambient_CCN_cm3": [
+     275,
+     1430,
+     990,
+     834,
+     2720,
+     3320
+    ]
+   },
+   "text": "plume CCN ~2-5x ambient (0.2-1.5% S), up to ~80x in very clean air; CCN production by gas-to-particle conversion ~2e15 and ~5e13 CCN h-1 per mol SO2; max CCN current ~1e17 s-1"
+  },
+  "CEC_2023_Wallis_Wexler_drift": {
+   "citation": "Wexler, A. S., Wallis, C. D., Leandro, M. D., Chuang, P. Y. (2023). Assessing Particulate Emissions from Power Plant Cooling Towers. California Energy Commission CEC-500-2023-048. Also Wallis et al. (2022) AMT 15, 2547-2556, doi:10.5194/amt-15-2547-2022 (instrument), and Wallis et al. (2025) Aerosol Sci. Technol. 'Positive and negative emissions from cooling towers' parts 1-2, doi:10.1080/02786826.2024.2439527 (not downloaded).",
+   "towers": {
+    "Tower1": {
+     "type": "mechanical draft, 2004",
+     "outlet_d_m": 11.5,
+     "air_flow_m3_s": 429,
+     "TDS_ppm": 1230,
+     "drift_eliminator_eff_spec": "5e-4 %"
+    },
+    "Tower2": {
+     "type": "mechanical draft 1957/2006",
+     "outlet_d_m": 4,
+     "air_flow_m3_s": 61,
+     "TDS_ppm": 433,
+     "drift_eliminator_eff_spec": "0.2 %"
+    }
+   },
+   "fig9_drift_droplets_PDI_ge2um": {
+    "digitised": true,
+    "provenance": "Figure 9 p. 22, by eye",
+    "Tower1_Nd_cm3": "0.5-7 (radial positions)",
+    "Tower2_Nd_cm3": "~1-160 (rising toward one edge)",
+    "MVD_um": "20-45",
+    "LWC_g_m3": "Tower1 0.004-0.017; Tower2 0.03-0.14",
+    "updraft_m_s": "-5 to +10 (negative near fan hub)"
+   },
+   "dry_residue_estimate": "single dry particle per drop, rho 2.6 g/cm3: D_dry = D_drop*(TDS*rho_w/rho_p)^(1/3) -> MVD 25 um at 1230 ppm gives ~1.9 um; 40 um at 433 ppm gives ~2.2 um (giant CCN, kappa of mixed salts ~0.3-1)",
+   "scrubbing": "coarse PM (2.5-10 um) scrubbed 95-99% by tower; fine PM scrubbing 7-67% (very uncertain); report concludes dried drift is mostly PM2.5 and towers can be net negative PM emitters",
+   "provenance": "Tables 3, 6; Ch. 6 conclusions"
+  },
+  "chalk_point_drift": {
+   "citations": [
+    "Chen, N. C. J., Hanna, S. R. (1978/1976). Drift modeling and monitoring comparisons. ORNL (OSTI 5228269).",
+    "Meroney, R. N. (2003-04). Validation of CFD prediction of cooling tower drift (CSU CEP03-04-6), summarising Hanna (1978) Chalk Point dye tracer experiment"
+   ],
+   "values": {
+    "Chalk_Point_tower": "natural draft, 124 m tall, exit diameter 27.4 m (Meroney gives 90 ft), exhaust 4.5 m/s, virtual T exhaust 315.3 K vs ambient 295.3 K",
+    "deposited_drift_mass_median_um": {
+     "0.5km": 340,
+     "1.0km": 260
+    },
+    "deposited_range_um": {
+     "0.5km": "250-450",
+     "1.0km": "200-400"
+    },
+    "ESC_Chalk_Point_exit_spectrum_median_um": 50,
+    "natural_draft_exit_median_um": "80-195 (mean ~140) from Fish&Duncan/Research-Cottrell/GPU; PSU aircraft above tower ~600 (400-800)",
+    "Chen_standard_input_mass_fractions": {
+     "bins_um": [
+      "0-100",
+      "100-200",
+      "200-300",
+      "300-400",
+      "400-500",
+      "500-600"
+     ],
+     "mass_fraction": [
+      0.05,
+      0.3,
+      0.4,
+      0.15,
+      0.075,
+      0.025
+     ],
+     "drift_rate": 2e-05,
+     "salinity": 0.0345
+    }
+   },
+   "relevance": "drift drops are mass-dominant but number-negligible for activation; their residues are few giant CCN"
+  },
+  "hanna1975_gap_statement": {
+   "citation": "Hanna, S. R. (1975). Meteorological effects of energy dissipation at large power parks. Bull. Amer. Meteor. Soc. 56, 1069-1076.",
+   "value": "states no comprehensive observation program had verified cloud microphysics in cooling-tower plumes; aircraft drop-spectra work by Penn State and Battelle PNL in progress (p. 1072)"
+  },
+  "other_retrieved_no_numbers": [
+   {
+    "file": "validation/literature/Picklesimer_UTK_dissertation_droplet_dynamics_cooling_tower_plumes.pdf",
+    "note": "1974 PhD dissertation, drift/droplet modelling; poor OCR; no CCN numbers found"
+   },
+   {
+    "file": "validation/literature/Hanna1972_JAM_rise_condensation_cooling_tower_plumes.pdf",
+    "note": "scanned; plume rise/condensation model (Kessler microphysics)"
+   }
+  ],
+  "not_retrieved": [
+   "Haman & Malinowski (1989) Atmos. Environ. 23, 1223-1234 (cooling tower & stack plume observations, Poland; paywalled)",
+   "Fortak (1975) Measurements on cooling tower plumes (INIS)",
+   "Toor (1971) AIChE J. 17, 5-14 'Fog formation in boundary value problems' (theory; no measured drop numbers)",
+   "Epstein & Rosner (1970) IJHMT; Mori & Hijikata (1973); Brouwers (1991, 1992) -- fog in condensers: theory of supersaturation/fog onset, no CCN-resolved drop counts located",
+   "Policastro et al. Chalk Point model/data comparisons (ANL reports)"
+  ]
+ },
+ "recommended_default_ccn_cooling_tower_exhaust": {
+  "spectrum": "intake ambient aerosol (default Jaenicke rural, S&P Table 8.3) passed through the tower with fine-mode attenuation factor 0.8 (CEC 2023 fine scrubbing 7-67%, central ~20-35%) and coarse modes removed, plus a drift-residue giant-CCN mode",
+  "modes": [
+   {
+    "name": "nucleation/Aitken",
+    "N_cm3": 5300,
+    "Dg_um": 0.015,
+    "sigma_g": 1.68,
+    "kappa": 0.3,
+    "note": "Jaenicke rural mode 1 x0.8; activates only at S >~1%"
+   },
+   {
+    "name": "broad",
+    "N_cm3": 120,
+    "Dg_um": 0.054,
+    "sigma_g": 3.61,
+    "kappa": 0.3,
+    "note": "rural mode 2 x0.8"
+   },
+   {
+    "name": "accumulation",
+    "N_cm3": 1600,
+    "Dg_um": 0.084,
+    "sigma_g": 1.85,
+    "kappa": 0.3,
+    "note": "rural mode 3 x0.8 -- dominates CCN at S 0.1-1%"
+   },
+   {
+    "name": "drift residue (giant CCN)",
+    "N_cm3": 10,
+    "Dg_um": 2.0,
+    "sigma_g": 1.6,
+    "kappa": 0.6,
+    "note": "CEC 2023: drift drops 1-160 cm-3 at outlet, MVD 20-45 um, TDS 433-1230 ppm -> ~2 um dry; range 1-100 cm-3"
+   }
+  ],
+  "sensitivity_variants": [
+   "clean: Jaenicke remote continental (3200/2900 at 0.02/0.116 um)",
+   "polluted/urban: Jaenicke urban, or flue-gas-in-tower case where Mertes 1997 measured Nd ~2000 cm-3",
+   "kappa 0.1-0.6 (continental organics-rich to sulfate-rich)"
+  ],
+  "caveat": "kappa=0.3 is the commonly used continental mean (Andreae & Rosenfeld 2008; Pringle et al. 2010) -- not retrieved in this task, cite after checking. No direct CCN-spectrum measurement inside a cooling-tower exhaust (as opposed to stack plume) was located."
+ }
+}

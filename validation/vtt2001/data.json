@@ -1,0 +1,25 @@
+{
+ "source": {
+  "citation": "Hokkinen, J.; Auvinen, A.; Renvall, T.; Ludwig, J.; Jokiniemi, J. Investigation on Aerosol Deposition in a Heat Exchanger Tube. VTT Energy Research Report ENE53/46/2000, 08.01.2001 (prepared for GE, ESBWR passive containment cooling).",
+  "retrieved_from": "US NRC ADAMS ML060300424, via the Wayback Machine: https://web.archive.org/web/20250204145950id_/https://www.nrc.gov/docs/ML0603/ML060300424.pdf (OCR text; numbers checked against the scan)",
+  "journal_version": "Lehtinen, Hokkinen, Auvinen, Jokiniemi & Gamble 2002, Nucl. Eng. Des. 213:67-77, doi 10.1016/S0029-5493(01)00453-8 (Ag/CsOH; paywalled)"
+ },
+ "conditions": {
+  "tube_ID_m": 0.022, "cooled_length_m": 0.80, "straight_inlet_run_m": 0.50, "orientation": "vertical",
+  "coolant": "water 1.0 L/min upward in a 5 mm annulus, ~29.5 C in (Table 2)",
+  "particles": "NaCl by furnace vaporisation, AMMD 0.45 um, GSD 1.53 (BLPI); Cu powder AMMD 3.1 um (dry case only)",
+  "measurement": "inlet/outlet particle mass by TEOM; deposited fraction Table 5",
+  "src": "Sec. 2, Tables 1-2"
+ },
+ "cases": [
+  {"name": "dry", "N2_L_min_NTP": 100, "steam_g_min": 0.0, "T_in_C": 199, "T_out_centre_C": 125, "condensed_g_min": null,
+   "gas_heat_kJ_min": 9.7, "deposited_pct": 2, "deposited_pct_prelim": 4, "src": "Tables 1, 3, 5, 7"},
+  {"name": "low_steam", "N2_L_min_NTP": 75, "steam_g_min": 18.4, "T_in_C": 190, "T_out_centre_C": 127, "condensed_g_min": 7.2,
+   "gas_heat_kJ_min": 27.1, "deposited_pct": 12, "deposited_pct_prelim": 17, "src": "Tables 1, 3, 5, 7 (Table 5 '23 H2O + 75 N2')"},
+  {"name": "high_steam", "N2_L_min_NTP": 25, "steam_g_min": 60.5, "T_in_C": 187, "T_out_centre_C": 149, "condensed_g_min": 39.4,
+   "gas_heat_kJ_min": 108.2, "deposited_pct": 64, "deposited_pct_prelim": 53, "src": "Tables 1, 3, 5, 7 (Table 5 '75 H2O + 25 N2')"}
+ ],
+ "caveats_from_report": ["deposits are washed out by the condensate (measured by TEOM in/out, not on the wall)",
+                         "NaCl is hygroscopic (it grows in the condensing layer; not modelled here)",
+                         "the steam runs' inlet concentration drifted (NaCl deposition upstream of the mixer)"]
+}

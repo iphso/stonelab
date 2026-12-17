@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cold Plate Lab</title>
+    <style>
+      :root {
+        --bg: #f6f6f3; --surface: #ffffff; --ink: #1d1d1b; --ink2: #5b5b57; --ink3: #8b8b86; --line: #e3e2dc;
+        --accent: #2f6f9f; --accent-ink: #ffffff; --warn: #9a5b00; --bad: #b3261e; --bar: #2f6f9f;
+        color-scheme: light;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) {
+          --bg: #141413; --surface: #1d1d1b; --ink: #ecebe6; --ink2: #b0afa8; --ink3: #7e7d77; --line: #34332f;
+          --accent: #6fa8d6; --accent-ink: #0d1a24; --warn: #e0a548; --bad: #f08a80; --bar: #6fa8d6;
+          color-scheme: dark;
+        }
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+      header { padding: 14px 20px; border-bottom: 1px solid var(--line); display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+      header h1 { font-size: 17px; margin: 0; font-weight: 600; }
+      header .sub { color: var(--ink2); font-size: 13px; }
+      #gpu { margin-left: auto; color: var(--ink3); font-size: 12px; }
+      main { display: grid; grid-template-columns: 360px 1fr; gap: 0; min-height: calc(100vh - 52px); }
+      @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+      aside { border-right: 1px solid var(--line); padding: 16px 18px; background: var(--surface); }
+      section.results { padding: 16px 20px; min-width: 0; }
+      .tabs { display: flex; gap: 4px; margin-bottom: 14px; }
+      .tabs button { flex: 1; padding: 7px 8px; border: 1px solid var(--line); background: transparent; color: var(--ink2); border-radius: 6px; cursor: pointer; font: inherit; }
+      .tabs button.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+      fieldset { border: none; padding: 0; margin: 0 0 14px; }
+      legend { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink3); margin-bottom: 6px; }
+      .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; }
+      label { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--ink2); }
+      input, select { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 5px; padding: 5px 7px; width: 100%; }
+      button.primary { width: 100%; padding: 9px; font: inherit; font-weight: 600; border-radius: 6px; border: none; background: var(--accent); color: var(--accent-ink); cursor: pointer; }
+      button.primary:disabled { opacity: .5; cursor: default; }
+      button.secondary { padding: 6px 10px; font: inherit; border-radius: 6px; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; }
+      .row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
+      .note { color: var(--ink3); font-size: 12px; margin: 4px 0 10px; }
+      .parts .part, .openings .op { display: grid; grid-template-columns: 1fr 90px 120px; gap: 6px; align-items: center; margin-bottom: 6px; font-size: 12px; }
+      .openings .op { grid-template-columns: 1fr 90px 70px; }
+      .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-bottom: 16px; }
+      .tile { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+      .tile .k { font-size: 12px; color: var(--ink2); }
+      .tile .v { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+      .tile .u { font-size: 12px; color: var(--ink3); margin-left: 3px; font-weight: 400; }
+      .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; }
+      .card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; position: relative; min-width: 0; }
+      .card h3 { margin: 0 0 6px; font-size: 13px; font-weight: 600; }
+      .card canvas { width: 100%; display: block; }
+      .tip { position: absolute; pointer-events: none; background: var(--ink); color: var(--bg); font-size: 12px; padding: 3px 7px; border-radius: 4px; white-space: nowrap; display: none; font-variant-numeric: tabular-nums; }
+      .status { font-size: 12px; color: var(--ink2); margin: 10px 0; min-height: 1.4em; }
+      .status.err { color: var(--bad); }
+      .status.warn { color: var(--warn); }
+      details.log { margin-top: 16px; }
+      details.log pre { max-height: 260px; overflow: auto; font-size: 11px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 8px; white-space: pre-wrap; }
+      .empty { color: var(--ink3); padding: 40px 0; text-align: center; }
+      .hidden { display: none !important; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Cold Plate Lab</h1>
+      <span class="sub">Conjugate heat transfer for liquid cold plates, solved on your GPU</span>
+      <span id="gpu">checking WebGPU…</span>
+    </header>
+    <main>
+      <aside>
+        <div class="tabs"><button id="tabPlate" class="on">Parametric plate</button><button id="tabImport">Import meshes</button></div>
+
+        <div id="plateForm">
+          <fieldset><legend>Channels (mm)</legend>
+            <div class="grid2">
+              <label>Channels<input id="nCh" type="number" min="1" max="60" value="10" /></label>
+              <label>Length<input id="lCh" type="number" step="any" value="50" /></label>
+              <label>Channel width<input id="wCh" type="number" step="any" value="1" /></label>
+              <label>Fin width<input id="wFin" type="number" step="any" value="1" /></label>
+              <label>Channel depth<input id="hCh" type="number" step="any" value="3" /></label>
+              <label>Header length<input id="header" type="number" step="any" value="6" /></label>
+              <label>Base<input id="base" type="number" step="any" value="3" /></label>
+              <label>Lid<input id="lid" type="number" step="any" value="2" /></label>
+              <label>Side walls<input id="sideWall" type="number" step="any" value="3" /></label>
+              <label>Ports<select id="ports"><option value="U">U (same side)</option><option value="Z">Z (opposite sides)</option><option value="I">I (inline, ends)</option></select></label>
+              <label>Metal<select id="metal"></select></label>
+              <label>Grid scale<select id="resolution"><option value="1">1 (fast)</option><option value="1.5">1.5</option><option value="2">2 (fine)</option></select></label>
+            </div>
+          </fieldset>
+          <fieldset><legend>Load</legend>
+            <div class="grid2">
+              <label>Heater power (W)<input id="power" type="number" step="any" value="200" /></label>
+              <label>Heater length (mm)<input id="heaterLength" type="number" step="any" value="30" /></label>
+            </div>
+            <p class="note">The heater covers the full width under the middle of the channels.</p>
+          </fieldset>
+        </div>
+
+        <div id="importForm" class="hidden">
+          <fieldset><legend>Meshes</legend>
+            <div class="row">
+              <input id="files" type="file" multiple accept=".stl,.obj,.glb" />
+            </div>
+            <div class="row"><span class="note" style="margin:0">or an example:</span><button class="secondary" id="exChannels">Channel plate</button><button class="secondary" id="exPins">Pin-fin plate</button></div>
+            <p class="note">One closed mesh per part: metal body, coolant volume, lid, pins… Later parts overwrite earlier ones where they overlap.</p>
+            <div class="parts" id="parts"></div>
+            <div class="grid2">
+              <label>Units<select id="units"><option value="mm">mm</option><option value="m">m</option></select></label>
+              <label>Cell size (mm)<input id="cellSize" type="number" step="any" value="0.5" /></label>
+              <label>Port stubs (mm)<input id="stub" type="number" step="any" value="10" /></label>
+            </div>
+            <div class="row" style="margin-top:10px"><button class="secondary" id="scan">Find openings</button><span id="scanInfo" class="note" style="margin:0"></span></div>
+          </fieldset>
+          <fieldset id="portsBox" class="hidden"><legend>Ports</legend>
+            <div class="openings" id="openings"></div>
+          </fieldset>
+          <fieldset id="heaterBox" class="hidden"><legend>Heater</legend>
+            <div class="grid2">
+              <label>Face<select id="hSide"><option value="z-">bottom (z−)</option><option value="z+">top (z+)</option></select></label>
+              <label>Power (W)<input id="hPower" type="number" step="any" value="150" /></label>
+              <label>x from<input id="hx0" type="number" step="any" placeholder="whole face" /></label>
+              <label>x to<input id="hx1" type="number" step="any" /></label>
+              <label>y from<input id="hy0" type="number" step="any" /></label>
+              <label>y to<input id="hy1" type="number" step="any" /></label>
+            </div>
+          </fieldset>
+        </div>
+
+        <fieldset><legend>Coolant</legend>
+          <div class="grid2">
+            <label>Flow (L/min)<input id="lpm" type="number" step="any" value="0.3" /></label>
+            <label>Inlet (°C)<input id="Tin" type="number" step="any" value="25" /></label>
+            <label>Flow model<select id="model"><option value="auto">auto (by Reynolds)</option><option value="laminar">laminar</option><option value="sst">turbulent (k-ω SST)</option></select></label>
+            <label>Fluid<select disabled><option>water, μ(T) and k(T)</option></select></label>
+          </div>
+        </fieldset>
+        <button class="primary" id="run">Solve</button>
+        <div class="status" id="status"></div>
+      </aside>
+      <section class="results">
+        <div id="empty" class="empty">Set up a plate and press Solve. The default plate (173k cells) takes about half a minute on a desktop GPU; flows whose jets never settle fall back to time-averaging and take several.</div>
+        <div id="out" class="hidden">
+          <div class="tiles" id="tiles"></div>
+          <div class="fields" id="fields"></div>
+          <div class="card hidden" id="splitCard" style="margin-top:14px"><h3>Flow per channel at mid-length, relative to the mean</h3><canvas id="split" height="160"></canvas><div class="tip"></div></div>
+        </div>
+        <details class="log"><summary>Solver log</summary><pre id="log"></pre></details>
+      </section>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

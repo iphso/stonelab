@@ -1,0 +1,31 @@
+{
+  "expected": {
+    "digest/u32x70001": "f82f6dcb51c341c6",
+    "fixedSum/dot-x123457@2^20": "000000002249dee9",
+    "qlinear/33x100x64+bias+silu": "444e2245790ba524",
+    "qconv2d/3x3-16to16-24x20+bias+silu": "b7705fed682f42df",
+    "qconv2d/1x1-16to16-24x20+bias+silu": "423afc01f48815fa"
+  },
+  "adapters": {
+    "dawn-node: nvidia lovelace nvidia-rtx-5000-ada-generation NVIDIA: 580.173.02 580.173.2.0": {
+      "date": "2026-10-09",
+      "digests": {
+        "digest/u32x70001": "f82f6dcb51c341c6",
+        "fixedSum/dot-x123457@2^20": "000000002249dee9",
+        "qlinear/33x100x64+bias+silu": "444e2245790ba524",
+        "qconv2d/3x3-16to16-24x20+bias+silu": "b7705fed682f42df",
+        "qconv2d/1x1-16to16-24x20+bias+silu": "423afc01f48815fa"
+      }
+    },
+    "chrome: nvidia lovelace": {
+      "date": "2026-10-09",
+      "digests": {
+        "digest/u32x70001": "f82f6dcb51c341c6",
+        "fixedSum/dot-x123457@2^20": "000000002249dee9",
+        "qlinear/33x100x64+bias+silu": "444e2245790ba524",
+        "qconv2d/3x3-16to16-24x20+bias+silu": "b7705fed682f42df",
+        "qconv2d/1x1-16to16-24x20+bias+silu": "423afc01f48815fa"
+      }
+    }
+  }
+}

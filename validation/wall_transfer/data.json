@@ -1,0 +1,17 @@
+{
+ "kind": "correlation ladder (no measured dataset): spray_cfd vs the textbook film-theory route",
+ "references": {
+  "gnielinski": "V. Gnielinski, New equations for heat and mass transfer in turbulent pipe and channel flow, Int. Chem. Eng. 16 (1976) 359-368. Nu = (f/8)(Re-1000)Pr / (1 + 12.7 sqrt(f/8)(Pr^(2/3)-1)), f = (0.79 ln Re - 1.64)^-2; +-10 % for 1e4 < Re < 5e6; mean entry factor 1 + (D/L)^(2/3) (VDI Heat Atlas G1).",
+  "analogy": "Chilton & Colburn (1934): Sh from the Nu correlation with Sc in place of Pr.",
+  "stefan": "Stagnant-film (Stefan) suction: n_v = rho k_m ln(1 + B), B = (Y_b - Y_i)/(1 - Y_b). Bird, Stewart & Lightfoot, Transport Phenomena (2nd ed.), Sec. 22.8.",
+  "ackermann": "G. Ackermann, VDI-Forschungsheft 382 (1937): sensible conduction at a condensing wall h phi/(1-exp(-phi)), phi = n_v cp_v / h; the bulk temperature drops with h phi/(exp(phi)-1).",
+  "properties": "D_v = 2.11e-5 (T/273.15)^1.94 m^2/s (spray_tower.vapor_diffusivity); k_air 0.0241 (T/273.15)^0.9, k_vapor 1e-4 T - 0.0124 (T in K), mole-fraction weighted; mu Sutherland (air) + 0.90e-5 + 4e-8 T_C (vapor).",
+  "film": "Nusselt (1916) laminar film thickness; Kutateladze (1963) wavy-laminar factor 0.8 (Re_f/4)^0.11 (Incropera, Fundamentals of Heat and Mass Transfer, Sec. 10.6); Ishii & Grolmes (1975) AIChE J. 21:308 entrainment inception."
+ },
+ "measured_datasets_considered": {
+  "siddique_1992": {"citation": "M. Siddique, The effects of noncondensable gases on steam condensation under forced convection conditions, PhD thesis, MIT, 1992", "url": "https://dspace.mit.edu/handle/1721.1/13219", "range": "46 mm ID vertical tube, 2.54 m, downflow; inlet air mass fraction 10-35 % (abstract p. 2), Re 5000-22700, inlet 100-140 C", "used": false, "why": "vapour mass fraction 0.65-0.90 and most of the gas condensing: outside spray_cfd's incompressible dry-air-carrier formulation"},
+  "kuhn_1997": {"citation": "S.Z. Kuhn, V.E. Schrock, P.F. Peterson, An investigation of condensation from steam-gas mixtures flowing downward inside a vertical tube, Nucl. Eng. Des. 177 (1997) 53-69", "used": false, "why": "steam-dominated (air mass fraction <= 40 %); same limitation; not open access"},
+  "havlik_2016": {"citation": "J. Havlik, T. Dlouhy, Condensation of the air-steam mixture in a vertical tube condenser, EPJ Web Conf. 114 (2016) 02037", "used": false, "why": "air mass fraction 0-6 % (nearly pure steam), laminar"}
+ },
+ "cases": "run.py CASES (tube D 100 mm, L 1.0 m, wall held at T_w) and the Fu et al. (2022) tube (D 104 mm, 0.95 m, U_c 140 W/m^2K to 25 C)"
+}

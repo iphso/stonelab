@@ -1,0 +1,22 @@
+{
+  "scene": "statue",
+  "preroll": 5,
+  "res": 192,
+  "view": {
+    "orbit": 4,
+    "zoom": 0.8,
+    "lift": 0
+  },
+  "timeline": {
+    "defaults": {
+      "simSpeed": 1,
+      "grain": 0.05
+    },
+    "shots": [
+      {
+        "id": "statue",
+        "duration": 8
+      }
+    ]
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "scene": "grassfire",
+  "preroll": 24,
+  "res": 256,
+  "view": {
+    "orbit": 3,
+    "zoom": 0.7,
+    "lift": 0
+  },
+  "timeline": {
+    "defaults": {
+      "simSpeed": 1,
+      "grain": 0.05
+    },
+    "shots": [
+      {
+        "id": "grassfire",
+        "duration": 8
+      }
+    ]
+  }
+}

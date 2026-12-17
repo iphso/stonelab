@@ -1,0 +1,4 @@
+# Native build of the same kernels for CPython (python/wck): bullseye's glibc 2.31,
+# so the .so loads on any newer Linux.
+FROM rust:1.86-slim-bullseye
+WORKDIR /workspace

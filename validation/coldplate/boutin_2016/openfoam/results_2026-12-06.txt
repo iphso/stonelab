@@ -1,0 +1,100 @@
+== b_lam_018: scale 1 h 0.25 mm, grid 944x360x4, Uin 0.3000 m/s, nu 1.0048e-06, k 3.3750e-04, omega 2.3958e+02, model laminar, depth half, inlet tube 50 mm
+iterations 350; last-quarter mean over 2 samples (max spread 0.000)
+ch   PIV   Fluent  OpenFOAM
+ 1  2.72   2.83   2.789
+ 2  1.64   1.83   1.802
+ 3  0.57   0.48   0.518
+ 4  0.54   0.44   0.468
+ 5  0.56   0.48   0.502
+ 6  0.64   0.54   0.547
+ 7  0.67   0.58   0.597
+ 8  0.72   0.65   0.655
+ 9  0.71   0.72   0.722
+10  0.74   0.80   0.801
+11  0.85   0.89   0.893
+12  0.90   1.00   1.000
+13  1.04   1.12   1.121
+14  1.25   1.25   1.246
+15  1.39   1.33   1.338
+RMS vs PIV 0.076
+
+== b_lam_018_s2: scale 2.0 h 0.125 mm, grid 1888x720x8, Uin 0.3000 m/s, nu 1.0048e-06, k 3.3750e-04, omega 2.3958e+02, model laminar, depth half, inlet tube 50 mm
+iterations 500; last-quarter mean over 3 samples (max spread 0.000)
+ch   PIV   Fluent  OpenFOAM
+ 1  2.72   2.83   2.784
+ 2  1.64   1.83   1.831
+ 3  0.57   0.48   0.486
+ 4  0.54   0.44   0.453
+ 5  0.56   0.48   0.485
+ 6  0.64   0.54   0.538
+ 7  0.67   0.58   0.605
+ 8  0.72   0.65   0.670
+ 9  0.71   0.72   0.737
+10  0.74   0.80   0.808
+11  0.85   0.89   0.893
+12  0.90   1.00   1.001
+13  1.04   1.12   1.125
+14  1.25   1.25   1.249
+15  1.39   1.33   1.337
+RMS vs PIV 0.084
+
+== b_sst_s1: scale 1 h 0.25 mm, grid 944x360x4, Uin 3.0000 m/s, nu 1.0048e-06, k 3.3750e-02, omega 2.3958e+03, model kOmegaSST, depth half, inlet tube 50 mm
+iterations 4000; last-quarter mean over 20 samples (max spread 0.030)
+ch   PIV   Fluent  OpenFOAM
+ 1  4.00   3.62   3.482
+ 2  2.64   2.58   2.871
+ 3  0.83   0.62   0.696
+ 4  0.35   0.26   0.269
+ 5  0.10   0.25   0.253
+ 6  0.04   0.24   0.281
+ 7  0.07   0.27   0.312
+ 8  0.14   0.33   0.364
+ 9  0.30   0.44   0.451
+10  0.57   0.57   0.568
+11  0.80   0.73   0.712
+12  1.00   0.92   0.884
+13  1.27   1.13   1.074
+14  1.53   1.37   1.288
+15  1.67   1.62   1.493
+RMS vs PIV 0.217
+
+== b_sst_tube250: scale 1 h 0.25 mm, grid 1744x360x4, Uin 3.0000 m/s, nu 1.0048e-06, k 3.3750e-02, omega 2.3958e+03, model kOmegaSST, depth half, inlet tube 250.0 mm
+iterations 4000; last-quarter mean over 20 samples (max spread 0.037)
+ch   PIV   Fluent  OpenFOAM
+ 1  4.00   3.62   3.331
+ 2  2.64   2.58   2.914
+ 3  0.83   0.62   0.748
+ 4  0.35   0.26   0.280
+ 5  0.10   0.25   0.258
+ 6  0.04   0.24   0.283
+ 7  0.07   0.27   0.316
+ 8  0.14   0.33   0.373
+ 9  0.30   0.44   0.459
+10  0.57   0.57   0.574
+11  0.80   0.73   0.715
+12  1.00   0.92   0.885
+13  1.27   1.13   1.074
+14  1.53   1.37   1.287
+15  1.67   1.62   1.503
+RMS vs PIV 0.245
+
+== b_sst_s2b: scale 2.0 h 0.125 mm, grid 1888x720x8, Uin 3.0000 m/s, nu 1.0048e-06, k 3.3750e-02, omega 2.3958e+03, model kOmegaSST, depth half, inlet tube 50 mm
+iterations 1500; last-quarter mean over 8 samples (max spread 0.049)
+ch   PIV   Fluent  OpenFOAM
+ 1  4.00   3.62   3.273
+ 2  2.64   2.58   2.814
+ 3  0.83   0.62   0.696
+ 4  0.35   0.26   0.236
+ 5  0.10   0.25   0.242
+ 6  0.04   0.24   0.271
+ 7  0.07   0.27   0.290
+ 8  0.14   0.33   0.355
+ 9  0.30   0.44   0.469
+10  0.57   0.57   0.627
+11  0.80   0.73   0.786
+12  1.00   0.92   0.946
+13  1.27   1.13   1.107
+14  1.53   1.37   1.319
+15  1.67   1.62   1.568
+RMS vs PIV 0.241
+

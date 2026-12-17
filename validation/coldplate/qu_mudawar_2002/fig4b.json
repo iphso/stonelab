@@ -1,0 +1,15 @@
+{
+  "source": "W. Qu, I. Mudawar, Int. J. Heat Mass Transfer 45 (2002) 2549-2565, Fig. 4(b): measured (filled) and the authors' predicted (open) total pressure drop for the six Fig. 7 conditions",
+  "url": "https://engineering.purdue.edu/mudawar/files/articles-all/2002/2002_1.pdf",
+  "quantity": "total pressure drop between the deep inlet and outlet plenums (absolute transducers in each), bar. The authors' prediction is their unit-cell channel pressure drop plus contraction / expansion losses, paper Eqs. 18-22, with all loss coefficients 'close to unity'.",
+  "method": "Digitized 2026-11-26 from the PDF's embedded 600-ppi image (pdfimages, image 5, right panel). Axes from the major ticks (x: 0.80708 px per unit Re, origin 2029.1 px; y: 725 px per bar, origin 752 px); marker Re positions recovered as 226, 443, 863, 889, 1218, 1452. Values are symbol bounding-box centres from vertical ink runs through each marker column; where an open and a filled symbol touch, the hidden edge is placed one symbol height (21 px = 0.029 bar) from the visible one.",
+  "uncertainty_bar": { "digitizing": 0.004, "paper_pressure_transducers": "3.5% (paper Sec. 2.4; whether of reading or of full scale is not stated)" },
+  "series": [
+    { "qEff_Wcm2": 100, "Re": 226,  "measured": 0.047, "authors_model": 0.065 },
+    { "qEff_Wcm2": 200, "Re": 442,  "measured": 0.101, "authors_model": 0.131 },
+    { "qEff_Wcm2": 200, "Re": 864,  "measured": 0.263, "authors_model": 0.297 },
+    { "qEff_Wcm2": 100, "Re": 890,  "measured": 0.306, "authors_model": 0.375 },
+    { "qEff_Wcm2": 200, "Re": 1220, "measured": 0.456, "authors_model": 0.490 },
+    { "qEff_Wcm2": 100, "Re": 1454, "measured": 0.699, "authors_model": 0.740 }
+  ]
+}

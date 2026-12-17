@@ -1,0 +1,3187 @@
+{
+ "cases": [
+  {
+   "id": "peek_t2_r0.0038_p",
+   "group": "peek_dc_radius",
+   "polarity": 1,
+   "measured": 6400.0,
+   "quantity": "V",
+   "abs_humidity": 0.0,
+   "rel_density": 0.9832299178265974,
+   "pred": {
+    "peek": 4833.444271804468,
+    "ionization": 5551.183058939909,
+    "ion_humid_none": 5551.183058939909,
+    "ion_humid_iec": 5551.183058939909,
+    "ion_pedersen": 4714.45592717924
+   },
+   "err_pct": {
+    "peek": -24.47743325305518,
+    "ionization": -13.262764704063926,
+    "ion_humid_none": -13.262764704063926,
+    "ion_humid_iec": -13.262764704063926,
+    "ion_pedersen": -26.336626137824382
+   },
+   "xc_mm": 0.2652858148451991,
+   "rc_mm": 0.038,
+   "anomalous": false
+  },
+  {
+   "id": "peek_t2_r0.0038_n",
+   "group": "peek_dc_radius",
+   "polarity": -1,
+   "measured": 6400.0,
+   "quantity": "V",
+   "abs_humidity": 0.0,
+   "rel_density": 0.9832299178265974,
+   "pred": {
+    "peek": 4833.444271804468,
+    "ionization": 5505.724877894173,
+    "ion_humid_none": 5505.724877894173,
+    "ion_humid_iec": 5505.724877894173,
+    "ion_pedersen": 4714.475805675335
+   },
+   "err_pct": {
+    "peek": -24.47743325305518,
+    "ionization": -13.973048782903547,
+    "ion_humid_none": -13.973048782903547,
+    "ion_humid_iec": -13.973048782903547,
+    "ion_pedersen": -26.336315536322886
+   },
+   "xc_mm": 0.2631966979202543,
+   "rc_mm": 0.038,
+   "anomalous": false
+  },
+  {
+   "id": "peek_t2_r0.0129_p",
+   "group": "peek_dc_radius",
+   "polarity": 1,
+   "measured": 8400.0,
+   "quantity": "V",
+   "abs_humidity": 0.0,
+   "rel_density": 0.9832299178265974,
+   "pred": {
+    "peek": 8353.095333487154,
+    "ionization": 8827.195507922384,
+    "ion_humid_none": 8827.195507922384,
+    "ion_humid_iec": 8827.195507922384,
+    "ion_pedersen": 8516.470646982054
+   },
+   "err_pct": {
+    "peek": -0.5583888870576933,
+    "ionization": 5.0856608085998145,
+    "ion_humid_none": 5.0856608085998145,
+    "ion_humid_iec": 5.0856608085998145,
+    "ion_pedersen": 1.386555321214928
+   },
+   "xc_mm": 0.456953576294379,
+   "rc_mm": 0.129,
+   "anomalous": false
+  },
+  {
+   "id": "peek_t2_r0.0129_n",
+   "group": "peek_dc_radius",
+   "polarity": -1,
+   "measured": 8300.0,
+   "quantity": "V",
+   "abs_humidity": 0.0,
+   "rel_density": 0.9832299178265974,
+   "pred": {
+    "peek": 8353.095333487154,
+    "ionization": 8746.144012535562,
+    "ion_humid_none": 8746.144012535562,
+    "ion_humid_iec": 8746.144012535562,
+    "ion_pedersen": 8516.502319067946
+   },
+   "err_pct": {
+    "peek": 0.6397028130982381,
+    "ionization": 5.375229066693519,
+    "ion_humid_none": 5.375229066693519,
+    "ion_humid_iec": 5.375229066693519,
+    "ion_pedersen": 2.608461675517419
+   },
+   "xc_mm": 0.45197411058866505,
+   "rc_mm": 0.129,
+   "anomalous": false
+  },
+  {
+   "id": "peek_t2_r0.0573_p",
+   "group": "peek_dc_radius",
+   "polarity": 1,
+   "measured": 17200.0,
+   "quantity": "V",
+   "abs_humidity": 0.0,
+   "rel_density": 0.9832299178265974,
+   "pred": {
+    "peek": 16842.102532825873,
+    "ionization": 17677.950025911527,
+    "ion_humid_none": 17677.950025911527,
+    "ion_humid_iec": 17677.950025911527,
+    "ion_pedersen": 17733.802223840663
+   },
+   "err_pct": {
+    "peek": -2.0807992277565526,
+    "ionization": 2.7787792204158523,
+    "ion_humid_none": 2.7787792204158523,
+    "ion_humid_iec": 2.7787792204158523,
+    "ion_pedersen": 3.103501301399203
+   },
+   "xc_mm": 1.0179421403807702,
+   "rc_mm": 0.573,
+   "anomalous": false
+  },
+  {
+   "id": "peek_t2_r0.0573_n",
+   "group": "peek_dc_radius",
+   "polarity": -1,
+   "measured": 17200.0,
+   "quantity": "V",
+   "abs_humidity": 0.0,
+   "rel_density": 0.9832299178265974,
+   "pred": {
+    "peek": 16842.102532825873,
+    "ionization": 17473.218758768202,
+    "ion_humid_none": 17473.218758768202,
+    "ion_humid_iec": 17473.218758768202,
+    "ion_pedersen": 17733.855966551095
+   },
+   "err_pct": {
+    "peek": -2.0807992277565526,
+    "ionization": 1.588481155629081,
+    "ion_humid_none": 1.588481155629081,
+    "ion_humid_iec": 1.588481155629081,
+    "ion_pedersen": 3.1038137590179926
+   },
+   "xc_mm": 0.9996805419928056,
+   "rc_mm": 0.573,
+   "anomalous": false
+  },
+  {
+   "id": "peek_t2_r0.13_p",
+   "group": "peek_dc_radius",
+   "polarity": 1,
+   "measured": 25200.0,
+   "quantity": "V",
+   "abs_humidity": 0.0,
+   "rel_density": 0.9832299178265974,
+   "pred": {
+    "peek": 24915.051122082754,
+    "ionization": 26255.463533973296,
+    "ion_humid_none": 26255.463533973296,
+    "ion_humid_iec": 26255.463533973296,
+    "ion_pedersen": 26278.25011170883
+   },
+   "err_pct": {
+    "peek": -1.1307495155446274,
+    "ionization": 4.188347357036888,
+    "ion_humid_none": 4.188347357036888,
+    "ion_humid_iec": 4.188347357036888,
+    "ion_pedersen": 4.278770284558844
+   },
+   "xc_mm": 1.6347717592077269,
+   "rc_mm": 1.3000000000000003,
+   "anomalous": false
+  },
+  {
+   "id": "peek_t2_r0.13_n",
+   "group": "peek_dc_radius",
+   "polarity": -1,
+   "measured": 25200.0,
+   "quantity": "V",
+   "abs_humidity": 0.0,
+   "rel_density": 0.9832299178265974,
+   "pred": {
+    "peek": 24915.051122082754,
+    "ionization": 25907.058831940714,
+    "ion_humid_none": 25907.058831940714,
+    "ion_humid_iec": 25907.058831940714,
+    "ion_pedersen": 26278.321382362832
+   },
+   "err_pct": {
+    "peek": -1.1307495155446274,
+    "ionization": 2.805789015637755,
+    "ion_humid_none": 2.805789015637755,
+    "ion_humid_iec": 2.805789015637755,
+    "ion_pedersen": 4.279053104614413
+   },
+   "xc_mm": 1.5953757817503258,
+   "rc_mm": 1.3000000000000003,
+   "anomalous": false
+  },
+  {
+   "id": "peek_t2_r0.239_p",
+   "group": "peek_dc_radius",
+   "polarity": 1,
+   "measured": 33800.0,
+   "quantity": "V",
+   "abs_humidity": 0.0,
+   "rel_density": 0.9832299178265974,
+   "pred": {
+    "peek": 32986.80810572901,
+    "ionization": 34706.93024372602,
+    "ion_humid_none": 34706.93024372602,
+    "ion_humid_iec": 34706.93024372602,
+    "ion_pedersen": 34562.14870692032
+   },
+   "err_pct": {
+    "peek": -2.4058931783165356,
+    "ionization": 2.6832255731539036,
+    "ion_humid_none": 2.6832255731539036,
+    "ion_humid_iec": 2.6832255731539036,
+    "ion_pedersen": 2.254877831125211
+   },
+   "xc_mm": 2.343644686125855,
+   "rc_mm": 2.3899999999999997,
+   "anomalous": false
+  },
+  {
+   "id": "peek_t2_r0.239_n",
+   "group": "peek_dc_radius",
+   "polarity": -1,
+   "measured": 33800.0,
+   "quantity": "V",
+   "abs_humidity": 0.0,
+   "rel_density": 0.9832299178265974,
+   "pred": {
+    "peek": 32986.80810572901,
+    "ionization": 34201.60420158926,
+    "ion_humid_none": 34201.60420158926,
+    "ion_humid_iec": 34201.60420158926,
+    "ion_pedersen": 34562.22937586541
+   },
+   "err_pct": {
+    "peek": -2.4058931783165356,
+    "ionization": 1.188178111210828,
+    "ion_humid_none": 1.188178111210828,
+    "ion_humid_iec": 1.188178111210828,
+    "ion_pedersen": 2.2551164966432315
+   },
+   "xc_mm": 2.2720840970093215,
+   "rc_mm": 2.3899999999999997,
+   "anomalous": false
+  },
+  {
+   "id": "peek_t2_r0.635_p",
+   "group": "peek_dc_radius",
+   "polarity": 1,
+   "measured": 49000.0,
+   "quantity": "V",
+   "abs_humidity": 0.0,
+   "rel_density": 0.9832299178265974,
+   "pred": {
+    "peek": 48197.106970566674,
+    "ionization": 49969.93090720509,
+    "ion_humid_none": 49969.93090720509,
+    "ion_humid_iec": 49969.93090720509,
+    "ion_pedersen": 49382.29653518179
+   },
+   "err_pct": {
+    "peek": -1.6385572029251547,
+    "ionization": 1.9794508310307941,
+    "ion_humid_none": 1.9794508310307941,
+    "ion_humid_iec": 1.9794508310307941,
+    "ion_pedersen": 0.7801970105750838
+   },
+   "xc_mm": 4.176094175759765,
+   "rc_mm": 6.3500000000000005,
+   "anomalous": false
+  },
+  {
+   "id": "peek_t2_r0.635_n",
+   "group": "peek_dc_radius",
+   "polarity": -1,
+   "measured": 49000.0,
+   "quantity": "V",
+   "abs_humidity": 0.0,
+   "rel_density": 0.9832299178265974,
+   "pred": {
+    "peek": 48197.106970566674,
+    "ionization": 49144.77676572246,
+    "ion_humid_none": 49144.77676572246,
+    "ion_humid_iec": 49144.77676572246,
+    "ion_pedersen": 49382.38382096266
+   },
+   "err_pct": {
+    "peek": -1.6385572029251547,
+    "ionization": 0.2954627871886965,
+    "ion_humid_none": 0.2954627871886965,
+    "ion_humid_iec": 0.2954627871886965,
+    "ion_pedersen": 0.780375144821761
+   },
+   "xc_mm": 4.003031902848905,
+   "rc_mm": 6.3500000000000005,
+   "anomalous": false
+  },
+  {
+   "id": "peek_t2_r1.11_p",
+   "group": "peek_dc_radius",
+   "polarity": 1,
+   "measured": 54800.0,
+   "quantity": "V",
+   "abs_humidity": 0.0,
+   "rel_density": 0.9832299178265974,
+   "pred": {
+    "peek": 54026.659110970046,
+    "ionization": 55162.10158867557,
+    "ion_humid_none": 55162.10158867557,
+    "ion_humid_iec": 55162.10158867557,
+    "ion_pedersen": 54404.603725271016
+   },
+   "err_pct": {
+    "peek": -1.4112060018794785,
+    "ionization": 0.6607693224006759,
+    "ion_humid_none": 0.6607693224006759,
+    "ion_humid_iec": 0.6607693224006759,
+    "ion_pedersen": -0.7215260487755187
+   },
+   "xc_mm": 5.78391648499003,
+   "rc_mm": 11.1,
+   "anomalous": false
+  },
+  {
+   "id": "peek_t2_r1.11_n",
+   "group": "peek_dc_radius",
+   "polarity": -1,
+   "measured": 54800.0,
+   "quantity": "V",
+   "abs_humidity": 0.0,
+   "rel_density": 0.9832299178265974,
+   "pred": {
+    "peek": 54026.659110970046,
+    "ionization": 54192.61553523273,
+    "ion_humid_none": 54192.61553523273,
+    "ion_humid_iec": 54192.61553523273,
+    "ion_pedersen": 54404.686076441845
+   },
+   "err_pct": {
+    "peek": -1.4112060018794785,
+    "ionization": -1.1083658116191,
+    "ion_humid_none": -1.1083658116191,
+    "ion_humid_iec": -1.1083658116191,
+    "ion_pedersen": -0.7213757729163409
+   },
+   "xc_mm": 5.489716262979121,
+   "rc_mm": 11.1,
+   "anomalous": false
+  },
+  {
+   "id": "peek_t3_d1.0_p",
+   "group": "peek_dc_density",
+   "polarity": 1,
+   "measured": 30000.0,
+   "quantity": "V",
+   "abs_humidity": 0.0,
+   "rel_density": 0.9832299178265974,
+   "pred": {
+    "peek": 29735.46619963775,
+    "ionization": 31286.04508823043,
+    "ion_humid_none": 31286.04508823043,
+    "ion_humid_iec": 31286.04508823043,
+    "ion_pedersen": 31155.533976370243
+   },
+   "err_pct": {
+    "peek": -0.8817793345408306,
+    "ionization": 4.286816960768095,
+    "ion_humid_none": 4.286816960768095,
+    "ion_humid_iec": 4.286816960768095,
+    "ion_pedersen": 3.851779921234144
+   },
+   "xc_mm": 2.3409250145062335,
+   "rc_mm": 2.39,
+   "anomalous": false
+  },
+  {
+   "id": "peek_t3_d1.0_n",
+   "group": "peek_dc_density",
+   "polarity": -1,
+   "measured": 30000.0,
+   "quantity": "V",
+   "abs_humidity": 0.0,
+   "rel_density": 0.9832299178265974,
+   "pred": {
+    "peek": 29735.46619963775,
+    "ionization": 30830.526414354765,
+    "ion_humid_none": 30830.526414354765,
+    "ion_humid_iec": 30830.526414354765,
+    "ion_pedersen": 31155.606694833714
+   },
+   "err_pct": {
+    "peek": -0.8817793345408306,
+    "ionization": 2.768421381182549,
+    "ion_humid_none": 2.768421381182549,
+    "ion_humid_iec": 2.768421381182549,
+    "ion_pedersen": 3.852022316112379
+   },
+   "xc_mm": 2.2734948909081205,
+   "rc_mm": 2.39,
+   "anomalous": false
+  },
+  {
+   "id": "peek_t3_d0.915_p",
+   "group": "peek_dc_density",
+   "polarity": 1,
+   "measured": 27800.0,
+   "quantity": "V",
+   "abs_humidity": 0.0,
+   "rel_density": 0.8996553748113365,
+   "pred": {
+    "peek": 27688.039772215925,
+    "ionization": 29145.372430813823,
+    "ion_humid_none": 29145.372430813823,
+    "ion_humid_iec": 29145.372430813823,
+    "ion_pedersen": 29049.752276486302
+   },
+   "err_pct": {
+    "peek": -0.40273463231681644,
+    "ionization": 4.83946917558929,
+    "ion_humid_none": 4.83946917558929,
+    "ion_humid_iec": 4.83946917558929,
+    "ion_pedersen": 4.495511785921951
+   },
+   "xc_mm": 2.430344730519206,
+   "rc_mm": 2.39,
+   "anomalous": false
+  },
+  {
+   "id": "peek_t3_d0.915_n",
+   "group": "peek_dc_density",
+   "polarity": -1,
+   "measured": 27800.0,
+   "quantity": "V",
+   "abs_humidity": 0.0,
+   "rel_density": 0.8996553748113365,
+   "pred": {
+    "peek": 27688.039772215925,
+    "ionization": 28726.7684620907,
+    "ion_humid_none": 28726.7684620907,
+    "ion_humid_iec": 28726.7684620907,
+    "ion_pedersen": 29049.819525297873
+   },
+   "err_pct": {
+    "peek": -0.40273463231681644,
+    "ionization": 3.3336995039233757,
+    "ion_humid_none": 3.3336995039233757,
+    "ion_humid_iec": 3.3336995039233757,
+    "ion_pedersen": 4.495753688121845
+   },
+   "xc_mm": 2.3616401029954606,
+   "rc_mm": 2.39,
+   "anomalous": false
+  },
+  {
+   "id": "peek_t3_d0.857_n",
+   "group": "peek_dc_density",
+   "polarity": -1,
+   "measured": 26200.0,
+   "quantity": "V",
+   "abs_humidity": 0.0,
+   "rel_density": 0.8426280395773939,
+   "pred": {
+    "peek": 26277.461915385815,
+    "ionization": 27274.77264512753,
+    "ion_humid_none": 27274.77264512753,
+    "ion_humid_iec": 27274.77264512753,
+    "ion_pedersen": 27595.196711417324
+   },
+   "err_pct": {
+    "peek": 0.2956561655947129,
+    "ionization": 4.1021856684256885,
+    "ion_humid_none": 4.1021856684256885,
+    "ion_humid_iec": 4.1021856684256885,
+    "ion_pedersen": 5.325178287852381
+   },
+   "xc_mm": 2.430344730519206,
+   "rc_mm": 2.39,
+   "anomalous": false
+  },
+  {
+   "id": "peek_t3_d0.797_n",
+   "group": "peek_dc_density",
+   "polarity": -1,
+   "measured": 25100.0,
+   "quantity": "V",
+   "abs_humidity": 0.0,
+   "rel_density": 0.7836342445077982,
+   "pred": {
+    "peek": 24805.32206865892,
+    "ionization": 25757.106669630797,
+    "ion_humid_none": 25757.106669630797,
+    "ion_humid_iec": 25757.106669630797,
+    "ion_pedersen": 26073.57848120792
+   },
+   "err_pct": {
+    "peek": -1.174015662713469,
+    "ionization": 2.617954859086841,
+    "ion_humid_none": 2.617954859086841,
+    "ion_humid_iec": 2.617954859086841,
+    "ion_pedersen": 3.8787987299120243
+   },
+   "xc_mm": 2.50615088494673,
+   "rc_mm": 2.39,
+   "anomalous": false
+  },
+  {
+   "id": "peek_t3_d0.72_p",
+   "group": "peek_dc_density",
+   "polarity": 1,
+   "measured": 23100.0,
+   "quantity": "V",
+   "abs_humidity": 0.0,
+   "rel_density": 0.7079255408351501,
+   "pred": {
+    "peek": 22894.38410343823,
+    "ionization": 24117.00975202661,
+    "ion_humid_none": 24117.00975202661,
+    "ion_humid_iec": 24117.00975202661,
+    "ion_pedersen": 24092.73160282827
+   },
+   "err_pct": {
+    "peek": -0.8901121063280032,
+    "ionization": 4.402639619162813,
+    "ion_humid_none": 4.402639619162813,
+    "ion_humid_iec": 4.402639619162813,
+    "ion_pedersen": 4.297539406182985
+   },
+   "xc_mm": 2.686644179622227,
+   "rc_mm": 2.39,
+   "anomalous": false
+  },
+  {
+   "id": "peek_t3_d0.68_n",
+   "group": "peek_dc_density",
+   "polarity": -1,
+   "measured": 22100.0,
+   "quantity": "V",
+   "abs_humidity": 0.0,
+   "rel_density": 0.6685963441220861,
+   "pred": {
+    "peek": 21890.88309306039,
+    "ionization": 22745.37992232935,
+    "ion_humid_none": 22745.37992232935,
+    "ion_humid_iec": 22745.37992232935,
+    "ion_pedersen": 23049.9457367515
+   },
+   "err_pct": {
+    "peek": -0.946230348143028,
+    "ionization": 2.9202711417617646,
+    "ion_humid_none": 2.9202711417617646,
+    "ion_humid_iec": 2.9202711417617646,
+    "ion_pedersen": 4.29839699887556
+   },
+   "xc_mm": 2.683476547023882,
+   "rc_mm": 2.39,
+   "anomalous": false
+  },
+  {
+   "id": "peek_t3_d0.55_p",
+   "group": "peek_dc_density",
+   "polarity": 1,
+   "measured": 19200.0,
+   "quantity": "V",
+   "abs_humidity": 0.0,
+   "rel_density": 0.5407764548046287,
+   "pred": {
+    "peek": 18568.23516269993,
+    "ionization": 19559.059538270598,
+    "ion_humid_none": 19559.059538270598,
+    "ion_humid_iec": 19559.059538270598,
+    "ion_pedersen": 19582.959940108383
+   },
+   "err_pct": {
+    "peek": -3.290441860937866,
+    "ionization": 1.8701017618260305,
+    "ion_humid_none": 1.8701017618260305,
+    "ion_humid_iec": 1.8701017618260305,
+    "ion_pedersen": 1.9945830213978297
+   },
+   "xc_mm": 3.0068626875473154,
+   "rc_mm": 2.39,
+   "anomalous": false
+  },
+  {
+   "id": "peek_t3_d0.55_n",
+   "group": "peek_dc_density",
+   "polarity": -1,
+   "measured": 19300.0,
+   "quantity": "V",
+   "abs_humidity": 0.0,
+   "rel_density": 0.5407764548046287,
+   "pred": {
+    "peek": 18568.23516269993,
+    "ionization": 19300.186863668696,
+    "ion_humid_none": 19300.186863668696,
+    "ion_humid_iec": 19300.186863668696,
+    "ion_pedersen": 19583.009513296147
+   },
+   "err_pct": {
+    "peek": -3.791527654404509,
+    "ionization": 0.0009682055372843421,
+    "ion_humid_none": 0.0009682055372843421,
+    "ion_humid_iec": 0.0009682055372843421,
+    "ion_pedersen": 1.4663705352131964
+   },
+   "xc_mm": 2.9365860189739106,
+   "rc_mm": 2.39,
+   "anomalous": false
+  },
+  {
+   "id": "peek_t3_d0.435_p",
+   "group": "peek_dc_density",
+   "polarity": 1,
+   "measured": 15700.0,
+   "quantity": "V",
+   "abs_humidity": 0.0,
+   "rel_density": 0.4277050142545698,
+   "pred": {
+    "peek": 15529.03475218796,
+    "ionization": 16346.568705419015,
+    "ion_humid_none": 16346.568705419015,
+    "ion_humid_iec": 16346.568705419015,
+    "ion_pedersen": 16391.37018651059
+   },
+   "err_pct": {
+    "peek": -1.0889506230066281,
+    "ionization": 4.118272009038311,
+    "ion_humid_none": 4.118272009038311,
+    "ion_humid_iec": 4.118272009038311,
+    "ion_pedersen": 4.403631761213952
+   },
+   "xc_mm": 3.3187032706178834,
+   "rc_mm": 2.39,
+   "anomalous": false
+  },
+  {
+   "id": "peek_t3_d0.435_n",
+   "group": "peek_dc_density",
+   "polarity": -1,
+   "measured": 16000.0,
+   "quantity": "V",
+   "abs_humidity": 0.0,
+   "rel_density": 0.4277050142545698,
+   "pred": {
+    "peek": 15529.03475218796,
+    "ionization": 16138.567932158481,
+    "ion_humid_none": 16138.567932158481,
+    "ion_humid_iec": 16138.567932158481,
+    "ion_pedersen": 16391.415032330682
+   },
+   "err_pct": {
+    "peek": -2.9435327988252538,
+    "ionization": 0.8660495759905076,
+    "ion_humid_none": 0.8660495759905076,
+    "ion_humid_iec": 0.8660495759905076,
+    "ion_pedersen": 2.4463439520667634
+   },
+   "xc_mm": 3.2478837124681808,
+   "rc_mm": 2.39,
+   "anomalous": false
+  },
+  {
+   "id": "peek_t3_d0.357_p",
+   "group": "peek_dc_density",
+   "polarity": 1,
+   "measured": 13500.0,
+   "quantity": "V",
+   "abs_humidity": 0.0,
+   "rel_density": 0.35101308066409526,
+   "pred": {
+    "peek": 13393.928030090477,
+    "ionization": 14085.840348694595,
+    "ion_humid_none": 14085.840348694595,
+    "ion_humid_iec": 14085.840348694595,
+    "ion_pedersen": 14136.49830343319
+   },
+   "err_pct": {
+    "peek": -0.7857182956260927,
+    "ionization": 4.339558138478485,
+    "ion_humid_none": 4.339558138478485,
+    "ion_humid_iec": 4.339558138478485,
+    "ion_pedersen": 4.714802247653265
+   },
+   "xc_mm": 3.6072454711353257,
+   "rc_mm": 2.39,
+   "anomalous": false
+  },
+  {
+   "id": "peek_t3_d0.26_p",
+   "group": "peek_dc_density",
+   "polarity": 1,
+   "measured": 10900.0,
+   "quantity": "V",
+   "abs_humidity": 0.0,
+   "rel_density": 0.25563977863491527,
+   "pred": {
+    "peek": 10618.26625893608,
+    "ionization": 11145.36789657094,
+    "ion_humid_none": 11145.36789657094,
+    "ion_humid_iec": 11145.36789657094,
+    "ion_pedersen": 11188.48227715004
+   },
+   "err_pct": {
+    "peek": -2.5847132207699017,
+    "ionization": 2.2510816199168855,
+    "ion_humid_none": 2.2510816199168855,
+    "ion_humid_iec": 2.2510816199168855,
+    "ion_pedersen": 2.6466263958719294
+   },
+   "xc_mm": 4.130410065641251,
+   "rc_mm": 2.39,
+   "anomalous": false
+  },
+  {
+   "id": "peek_t3_d0.26_n",
+   "group": "peek_dc_density",
+   "polarity": -1,
+   "measured": 11600.0,
+   "quantity": "V",
+   "abs_humidity": 0.0,
+   "rel_density": 0.25563977863491527,
+   "pred": {
+    "peek": 10618.26625893608,
+    "ionization": 11015.541280856452,
+    "ion_humid_none": 11015.541280856452,
+    "ion_humid_iec": 11015.541280856452,
+    "ion_pedersen": 11188.515326348386
+   },
+   "err_pct": {
+    "peek": -8.463221905723442,
+    "ionization": -5.0384372339961,
+    "ion_humid_none": -5.0384372339961,
+    "ion_humid_iec": -5.0384372339961,
+    "ion_pedersen": -3.547281669410464
+   },
+   "xc_mm": 4.0575644037389536,
+   "rc_mm": 2.39,
+   "anomalous": false
+  },
+  {
+   "id": "peek_t3_d0.082_p",
+   "group": "peek_dc_density",
+   "polarity": 1,
+   "measured": 4400.0,
+   "quantity": "V",
+   "abs_humidity": 0.0,
+   "rel_density": 0.08062485326178098,
+   "pred": {
+    "peek": 4799.178924394835,
+    "ionization": 5030.816260573322,
+    "ion_humid_none": 5030.816260573322,
+    "ion_humid_iec": 5030.816260573322,
+    "ion_pedersen": 4953.363680273664
+   },
+   "err_pct": {
+    "peek": 9.072248281700798,
+    "ionization": 14.336733194848234,
+    "ion_humid_none": 14.336733194848234,
+    "ion_humid_iec": 14.336733194848234,
+    "ion_pedersen": 12.576447278946903
+   },
+   "xc_mm": 6.957189010396322,
+   "rc_mm": 2.39,
+   "anomalous": false
+  },
+  {
+   "id": "peek_t3_d0.082_n",
+   "group": "peek_dc_density",
+   "polarity": -1,
+   "measured": 4600.0,
+   "quantity": "V",
+   "abs_humidity": 0.0,
+   "rel_density": 0.08062485326178098,
+   "pred": {
+    "peek": 4799.178924394835,
+    "ionization": 4982.355496656617,
+    "ion_humid_none": 4982.355496656617,
+    "ion_humid_iec": 4982.355496656617,
+    "ion_pedersen": 4953.381214327309
+   },
+   "err_pct": {
+    "peek": 4.329976617279025,
+    "ionization": 8.312076014274284,
+    "ion_humid_none": 8.312076014274284,
+    "ion_humid_iec": 8.312076014274284,
+    "ion_pedersen": 7.682200311463239
+   },
+   "xc_mm": 6.870085738867684,
+   "rc_mm": 2.39,
+   "anomalous": false
+  },
+  {
+   "id": "whitehead_D0.074_WB_p",
+   "group": "whitehead_dc_field",
+   "polarity": 1,
+   "measured": 7600000.0,
+   "quantity": "E",
+   "abs_humidity": 0.0,
+   "rel_density": 0.9832299178265974,
+   "pred": {
+    "peek": 7969984.200714099,
+    "ionization": 8345786.78831406,
+    "ion_humid_none": 8345786.78831406,
+    "ion_humid_iec": 8345786.78831406,
+    "ion_pedersen": 8342698.494261649
+   },
+   "err_pct": {
+    "peek": 4.868213167290779,
+    "ionization": 9.812984056763952,
+    "ion_humid_none": 9.812984056763952,
+    "ion_humid_iec": 9.812984056763952,
+    "ion_pedersen": 9.772348608705913
+   },
+   "xc_mm": 0.7970150122154827,
+   "rc_mm": 0.37,
+   "anomalous": false
+  },
+  {
+   "id": "whitehead_D0.074_F_p",
+   "group": "whitehead_dc_field",
+   "polarity": 1,
+   "measured": 7570000.0,
+   "quantity": "E",
+   "abs_humidity": 0.0,
+   "rel_density": 0.9832299178265974,
+   "pred": {
+    "peek": 7969984.200714099,
+    "ionization": 8345786.78831406,
+    "ion_humid_none": 8345786.78831406,
+    "ion_humid_iec": 8345786.78831406,
+    "ion_pedersen": 8342698.494261649
+   },
+   "err_pct": {
+    "peek": 5.28380714285468,
+    "ionization": 10.24817421815139,
+    "ion_humid_none": 10.24817421815139,
+    "ion_humid_iec": 10.24817421815139,
+    "ion_pedersen": 10.207377731329583
+   },
+   "xc_mm": 0.7970150122154827,
+   "rc_mm": 0.37,
+   "anomalous": false
+  },
+  {
+   "id": "whitehead_D0.074_WB_n",
+   "group": "whitehead_dc_field",
+   "polarity": -1,
+   "measured": 8080000.0,
+   "quantity": "E",
+   "abs_humidity": 0.0,
+   "rel_density": 0.9832299178265974,
+   "pred": {
+    "peek": 7969984.200714099,
+    "ionization": 8255971.470013486,
+    "ion_humid_none": 8255971.470013486,
+    "ion_humid_iec": 8255971.470013486,
+    "ion_pedersen": 8342725.511355069
+   },
+   "err_pct": {
+    "peek": -1.3615816743304552,
+    "ionization": 2.177864727889681,
+    "ion_humid_none": 2.177864727889681,
+    "ion_humid_iec": 2.177864727889681,
+    "ion_pedersen": 3.2515533583548084
+   },
+   "xc_mm": 0.7829889096181453,
+   "rc_mm": 0.37,
+   "anomalous": false
+  },
+  {
+   "id": "whitehead_D0.074_F_n",
+   "group": "whitehead_dc_field",
+   "polarity": -1,
+   "measured": 7690000.000000001,
+   "quantity": "E",
+   "abs_humidity": 0.0,
+   "rel_density": 0.9832299178265974,
+   "pred": {
+    "peek": 7969984.200714099,
+    "ionization": 8255971.470013486,
+    "ion_humid_none": 8255971.470013486,
+    "ion_humid_iec": 8255971.470013486,
+    "ion_pedersen": 8342725.511355069
+   },
+   "err_pct": {
+    "peek": 3.640886875345881,
+    "ionization": 7.359837061293696,
+    "ion_humid_none": 7.359837061293696,
+    "ion_humid_iec": 7.359837061293696,
+    "ion_pedersen": 8.487978041028187
+   },
+   "xc_mm": 0.7829889096181453,
+   "rc_mm": 0.37,
+   "anomalous": false
+  },
+  {
+   "id": "whitehead_D0.09_WB_p",
+   "group": "whitehead_dc_field",
+   "polarity": 1,
+   "measured": 7190000.000000001,
+   "quantity": "E",
+   "abs_humidity": 0.0,
+   "rel_density": 0.9832299178265974,
+   "pred": {
+    "peek": 7511082.718340001,
+    "ionization": 7872336.811354498,
+    "ion_humid_none": 7872336.811354498,
+    "ion_humid_iec": 7872336.811354498,
+    "ion_pedersen": 7886323.248479426
+   },
+   "err_pct": {
+    "peek": 4.465684538803895,
+    "ionization": 9.490080825514568,
+    "ion_humid_none": 9.490080825514568,
+    "ion_humid_iec": 9.490080825514568,
+    "ion_pedersen": 9.684607072036508
+   },
+   "xc_mm": 0.8883843690156192,
+   "rc_mm": 0.45,
+   "anomalous": false
+  },
+  {
+   "id": "whitehead_D0.09_F_p",
+   "group": "whitehead_dc_field",
+   "polarity": 1,
+   "measured": 7159999.999999999,
+   "quantity": "E",
+   "abs_humidity": 0.0,
+   "rel_density": 0.9832299178265974,
+   "pred": {
+    "peek": 7511082.718340001,
+    "ionization": 7872336.811354498,
+    "ion_humid_none": 7872336.811354498,
+    "ion_humid_iec": 7872336.811354498,
+    "ion_pedersen": 7886323.248479426
+   },
+   "err_pct": {
+    "peek": 4.903389920949749,
+    "ionization": 9.94883814740921,
+    "ion_humid_none": 9.94883814740921,
+    "ion_humid_iec": 9.94883814740921,
+    "ion_pedersen": 10.144179448036688
+   },
+   "xc_mm": 0.8883843690156192,
+   "rc_mm": 0.45,
+   "anomalous": false
+  },
+  {
+   "id": "whitehead_D0.09_WB_n",
+   "group": "whitehead_dc_field",
+   "polarity": -1,
+   "measured": 7609999.999999999,
+   "quantity": "E",
+   "abs_humidity": 0.0,
+   "rel_density": 0.9832299178265974,
+   "pred": {
+    "peek": 7511082.718340001,
+    "ionization": 7784807.142945802,
+    "ion_humid_none": 7784807.142945802,
+    "ion_humid_iec": 7784807.142945802,
+    "ion_pedersen": 7886346.99450872
+   },
+   "err_pct": {
+    "peek": -1.2998328733245468,
+    "ionization": 2.297071523597934,
+    "ion_humid_none": 2.297071523597934,
+    "ion_humid_iec": 2.297071523597934,
+    "ion_pedersen": 3.6313665507059256
+   },
+   "xc_mm": 0.8722986149524834,
+   "rc_mm": 0.45,
+   "anomalous": false
+  },
+  {
+   "id": "whitehead_D0.09_F_n",
+   "group": "whitehead_dc_field",
+   "polarity": -1,
+   "measured": 7200000.0,
+   "quantity": "E",
+   "abs_humidity": 0.0,
+   "rel_density": 0.9832299178265974,
+   "pred": {
+    "peek": 7511082.718340001,
+    "ionization": 7784807.142945802,
+    "ion_humid_none": 7784807.142945802,
+    "ion_humid_iec": 7784807.142945802,
+    "ion_pedersen": 7886346.99450872
+   },
+   "err_pct": {
+    "peek": 4.3205933102777925,
+    "ionization": 8.122321429802803,
+    "ion_humid_none": 8.122321429802803,
+    "ion_humid_iec": 8.122321429802803,
+    "ion_pedersen": 9.532597145954444
+   },
+   "xc_mm": 0.8722986149524834,
+   "rc_mm": 0.45,
+   "anomalous": false
+  },
+  {
+   "id": "whitehead_D0.107_WB_p",
+   "group": "whitehead_dc_field",
+   "polarity": 1,
+   "measured": 6890000.000000001,
+   "quantity": "E",
+   "abs_humidity": 0.0,
+   "rel_density": 0.9832299178265974,
+   "pred": {
+    "peek": 7141213.652777046,
+    "ionization": 7492352.1383674145,
+    "ion_humid_none": 7492352.1383674145,
+    "ion_humid_iec": 7492352.1383674145,
+    "ion_pedersen": 7514033.047217538
+   },
+   "err_pct": {
+    "peek": 3.6460617239048623,
+    "ionization": 8.742411297059702,
+    "ion_humid_none": 8.742411297059702,
+    "ion_humid_iec": 8.742411297059702,
+    "ion_pedersen": 9.057083413897484
+   },
+   "xc_mm": 0.9784451475248934,
+   "rc_mm": 0.535,
+   "anomalous": false
+  },
+  {
+   "id": "whitehead_D0.107_F_p",
+   "group": "whitehead_dc_field",
+   "polarity": 1,
+   "measured": 6830000.0,
+   "quantity": "E",
+   "abs_humidity": 0.0,
+   "rel_density": 0.9832299178265974,
+   "pred": {
+    "peek": 7141213.652777046,
+    "ionization": 7492352.1383674145,
+    "ion_humid_none": 7492352.1383674145,
+    "ion_humid_iec": 7492352.1383674145,
+    "ion_pedersen": 7514033.047217538
+   },
+   "err_pct": {
+    "peek": 4.5565688547151675,
+    "ionization": 9.69768870230475,
+    "ion_humid_none": 9.69768870230475,
+    "ion_humid_iec": 9.69768870230475,
+    "ion_pedersen": 10.015125142277272
+   },
+   "xc_mm": 0.9784451475248934,
+   "rc_mm": 0.535,
+   "anomalous": false
+  },
+  {
+   "id": "whitehead_D0.107_WB_n",
+   "group": "whitehead_dc_field",
+   "polarity": -1,
+   "measured": 7240000.000000001,
+   "quantity": "E",
+   "abs_humidity": 0.0,
+   "rel_density": 0.9832299178265974,
+   "pred": {
+    "peek": 7141213.652777046,
+    "ionization": 7406580.786645382,
+    "ion_humid_none": 7406580.786645382,
+    "ion_humid_iec": 7406580.786645382,
+    "ion_pedersen": 7514056.561676415
+   },
+   "err_pct": {
+    "peek": -1.3644523097093226,
+    "ionization": 2.300839594549458,
+    "ion_humid_none": 2.300839594549458,
+    "ion_humid_iec": 2.300839594549458,
+    "ion_pedersen": 3.7853116253648302
+   },
+   "xc_mm": 0.9628404679240115,
+   "rc_mm": 0.535,
+   "anomalous": false
+  },
+  {
+   "id": "whitehead_D0.107_F_n",
+   "group": "whitehead_dc_field",
+   "polarity": -1,
+   "measured": 6980000.0,
+   "quantity": "E",
+   "abs_humidity": 0.0,
+   "rel_density": 0.9832299178265974,
+   "pred": {
+    "peek": 7141213.652777046,
+    "ionization": 7406580.786645382,
+    "ion_humid_none": 7406580.786645382,
+    "ion_humid_iec": 7406580.786645382,
+    "ion_pedersen": 7514056.561676415
+   },
+   "err_pct": {
+    "peek": 2.309651185917564,
+    "ionization": 6.111472588042718,
+    "ion_humid_none": 6.111472588042718,
+    "ion_humid_iec": 6.111472588042718,
+    "ion_pedersen": 7.651240138630583
+   },
+   "xc_mm": 0.9628404679240115,
+   "rc_mm": 0.535,
+   "anomalous": false
+  },
+  {
+   "id": "whitehead_D0.125_WB_p",
+   "group": "whitehead_dc_field",
+   "polarity": 1,
+   "measured": 6620000.0,
+   "quantity": "E",
+   "abs_humidity": 0.0,
+   "rel_density": 0.9832299178265974,
+   "pred": {
+    "peek": 6835053.1967102885,
+    "ionization": 7178280.257037135,
+    "ion_humid_none": 7178280.257037135,
+    "ion_humid_iec": 7178280.257037135,
+    "ion_pedersen": 7202437.830633667
+   },
+   "err_pct": {
+    "peek": 3.2485377146569268,
+    "ionization": 8.433236511134968,
+    "ion_humid_none": 8.433236511134968,
+    "ion_humid_iec": 8.433236511134968,
+    "ion_pedersen": 8.798154541294068
+   },
+   "xc_mm": 1.068316857353324,
+   "rc_mm": 0.625,
+   "anomalous": false
+  },
+  {
+   "id": "whitehead_D0.125_F_p",
+   "group": "whitehead_dc_field",
+   "polarity": 1,
+   "measured": 6550000.0,
+   "quantity": "E",
+   "abs_humidity": 0.0,
+   "rel_density": 0.9832299178265974,
+   "pred": {
+    "peek": 6835053.1967102885,
+    "ionization": 7178280.257037135,
+    "ion_humid_none": 7178280.257037135,
+    "ion_humid_iec": 7178280.257037135,
+    "ion_pedersen": 7202437.830633667
+   },
+   "err_pct": {
+    "peek": 4.351957201683794,
+    "ionization": 9.592064992933356,
+    "ion_humid_none": 9.592064992933356,
+    "ion_humid_iec": 9.592064992933356,
+    "ion_pedersen": 9.960882910437668
+   },
+   "xc_mm": 1.068316857353324,
+   "rc_mm": 0.625,
+   "anomalous": false
+  },
+  {
+   "id": "whitehead_D0.125_WB_n",
+   "group": "whitehead_dc_field",
+   "polarity": -1,
+   "measured": 6930000.0,
+   "quantity": "E",
+   "abs_humidity": 0.0,
+   "rel_density": 0.9832299178265974,
+   "pred": {
+    "peek": 6835053.1967102885,
+    "ionization": 7093918.950636941,
+    "ion_humid_none": 7093918.950636941,
+    "ion_humid_iec": 7093918.950636941,
+    "ion_pedersen": 7202459.097431946
+   },
+   "err_pct": {
+    "peek": -1.3700837415542781,
+    "ionization": 2.3653528230438816,
+    "ion_humid_none": 2.3653528230438816,
+    "ion_humid_iec": 2.3653528230438816,
+    "ion_pedersen": 3.931588707531683
+   },
+   "xc_mm": 1.0508575744285447,
+   "rc_mm": 0.625,
+   "anomalous": false
+  },
+  {
+   "id": "whitehead_D0.125_F_n",
+   "group": "whitehead_dc_field",
+   "polarity": -1,
+   "measured": 6720000.0,
+   "quantity": "E",
+   "abs_humidity": 0.0,
+   "rel_density": 0.9832299178265974,
+   "pred": {
+    "peek": 6835053.1967102885,
+    "ionization": 7093918.950636941,
+    "ion_humid_none": 7093918.950636941,
+    "ion_humid_iec": 7093918.950636941,
+    "ion_pedersen": 7202459.097431946
+   },
+   "err_pct": {
+    "peek": 1.7121011415221505,
+    "ionization": 5.564270098764003,
+    "ion_humid_none": 5.564270098764003,
+    "ion_humid_iec": 5.564270098764003,
+    "ion_pedersen": 7.179450854642049
+   },
+   "xc_mm": 1.0508575744285447,
+   "rc_mm": 0.625,
+   "anomalous": false
+  },
+  {
+   "id": "whitehead_D0.166_WB_p",
+   "group": "whitehead_dc_field",
+   "polarity": 1,
+   "measured": 6190000.0,
+   "quantity": "E",
+   "abs_humidity": 0.0,
+   "rel_density": 0.9832299178265974,
+   "pred": {
+    "peek": 6334265.071711081,
+    "ionization": 6663875.147857128,
+    "ion_humid_none": 6663875.147857128,
+    "ion_humid_iec": 6663875.147857128,
+    "ion_pedersen": 6684973.480547487
+   },
+   "err_pct": {
+    "peek": 2.3306150518753,
+    "ionization": 7.655495118855052,
+    "ion_humid_none": 7.655495118855052,
+    "ion_humid_iec": 7.655495118855052,
+    "ion_pedersen": 7.996340558117719
+   },
+   "xc_mm": 1.2577487984685956,
+   "rc_mm": 0.83,
+   "anomalous": false
+  },
+  {
+   "id": "whitehead_D0.166_F_p",
+   "group": "whitehead_dc_field",
+   "polarity": 1,
+   "measured": 6110000.0,
+   "quantity": "E",
+   "abs_humidity": 0.0,
+   "rel_density": 0.9832299178265974,
+   "pred": {
+    "peek": 6334265.071711081,
+    "ionization": 6663875.147857128,
+    "ion_humid_none": 6663875.147857128,
+    "ion_humid_iec": 6663875.147857128,
+    "ion_pedersen": 6684973.480547487
+   },
+   "err_pct": {
+    "peek": 3.670459438806564,
+    "ionization": 9.065059703062648,
+    "ion_humid_none": 9.065059703062648,
+    "ion_humid_iec": 9.065059703062648,
+    "ion_pedersen": 9.410367930400767
+   },
+   "xc_mm": 1.2577487984685956,
+   "rc_mm": 0.83,
+   "anomalous": false
+  },
+  {
+   "id": "whitehead_D0.166_WB_n",
+   "group": "whitehead_dc_field",
+   "polarity": -1,
+   "measured": 6420000.0,
+   "quantity": "E",
+   "abs_humidity": 0.0,
+   "rel_density": 0.9832299178265974,
+   "pred": {
+    "peek": 6334265.071711081,
+    "ionization": 6581724.935197391,
+    "ion_humid_none": 6581724.935197391,
+    "ion_humid_iec": 6581724.935197391,
+    "ion_pedersen": 6684992.535468923
+   },
+   "err_pct": {
+    "peek": -1.3354350200766187,
+    "ionization": 2.519079987498296,
+    "ion_humid_none": 2.519079987498296,
+    "ion_humid_iec": 2.519079987498296,
+    "ion_pedersen": 4.127609586743348
+   },
+   "xc_mm": 1.2326565943938623,
+   "rc_mm": 0.83,
+   "anomalous": false
+  },
+  {
+   "id": "whitehead_D0.166_F_n",
+   "group": "whitehead_dc_field",
+   "polarity": -1,
+   "measured": 6290000.0,
+   "quantity": "E",
+   "abs_humidity": 0.0,
+   "rel_density": 0.9832299178265974,
+   "pred": {
+    "peek": 6334265.071711081,
+    "ionization": 6581724.935197391,
+    "ion_humid_none": 6581724.935197391,
+    "ion_humid_iec": 6581724.935197391,
+    "ion_pedersen": 6684992.535468923
+   },
+   "err_pct": {
+    "peek": 0.703737229110987,
+    "ionization": 4.637916298845638,
+    "ion_humid_none": 4.637916298845638,
+    "ion_humid_iec": 4.637916298845638,
+    "ion_pedersen": 6.279690547995595
+   },
+   "xc_mm": 1.2326565943938623,
+   "rc_mm": 0.83,
+   "anomalous": false
+  },
+  {
+   "id": "whitehead_D0.231_WB_p",
+   "group": "whitehead_dc_field",
+   "polarity": 1,
+   "measured": 5760000.0,
+   "quantity": "E",
+   "abs_humidity": 0.0,
+   "rel_density": 0.9832299178265974,
+   "pred": {
+    "peek": 5833806.501292781,
+    "ionization": 6146083.989878576,
+    "ion_humid_none": 6146083.989878576,
+    "ion_humid_iec": 6146083.989878576,
+    "ion_pedersen": 6156218.968211825
+   },
+   "err_pct": {
+    "peek": 1.2813628696663364,
+    "ionization": 6.70284704650306,
+    "ion_humid_none": 6.70284704650306,
+    "ion_humid_iec": 6.70284704650306,
+    "ion_pedersen": 6.878801531455295
+   },
+   "xc_mm": 1.5283264223314454,
+   "rc_mm": 1.155,
+   "anomalous": false
+  },
+  {
+   "id": "whitehead_D0.231_F_p",
+   "group": "whitehead_dc_field",
+   "polarity": 1,
+   "measured": 5660000.0,
+   "quantity": "E",
+   "abs_humidity": 0.0,
+   "rel_density": 0.9832299178265974,
+   "pred": {
+    "peek": 5833806.501292781,
+    "ionization": 6146083.989878576,
+    "ion_humid_none": 6146083.989878576,
+    "ion_humid_iec": 6146083.989878576,
+    "ion_pedersen": 6156218.968211825
+   },
+   "err_pct": {
+    "peek": 3.070786241921925,
+    "ionization": 8.588056358278733,
+    "ion_humid_none": 8.588056358278733,
+    "ion_humid_iec": 8.588056358278733,
+    "ion_pedersen": 8.767119579714223
+   },
+   "xc_mm": 1.5283264223314454,
+   "rc_mm": 1.155,
+   "anomalous": false
+  },
+  {
+   "id": "whitehead_D0.231_WB_n",
+   "group": "whitehead_dc_field",
+   "polarity": -1,
+   "measured": 5910000.0,
+   "quantity": "E",
+   "abs_humidity": 0.0,
+   "rel_density": 0.9832299178265974,
+   "pred": {
+    "peek": 5833806.501292781,
+    "ionization": 6066066.461807338,
+    "ion_humid_none": 6066066.461807338,
+    "ion_humid_iec": 6066066.461807338,
+    "ion_pedersen": 6156235.555571437
+   },
+   "err_pct": {
+    "peek": -1.28923009656885,
+    "ionization": 2.640718473897421,
+    "ion_humid_none": 2.640718473897421,
+    "ion_humid_iec": 2.640718473897421,
+    "ion_pedersen": 4.166422260091995
+   },
+   "xc_mm": 1.4915006606067027,
+   "rc_mm": 1.155,
+   "anomalous": false
+  },
+  {
+   "id": "whitehead_D0.231_F_n",
+   "group": "whitehead_dc_field",
+   "polarity": -1,
+   "measured": 5870000.0,
+   "quantity": "E",
+   "abs_humidity": 0.0,
+   "rel_density": 0.9832299178265974,
+   "pred": {
+    "peek": 5833806.501292781,
+    "ionization": 6066066.461807338,
+    "ion_humid_none": 6066066.461807338,
+    "ion_humid_iec": 6066066.461807338,
+    "ion_pedersen": 6156235.555571437
+   },
+   "err_pct": {
+    "peek": -0.6165843050633565,
+    "ionization": 3.340144153446978,
+    "ion_humid_none": 3.340144153446978,
+    "ion_humid_iec": 3.340144153446978,
+    "ion_pedersen": 4.87624455828683
+   },
+   "xc_mm": 1.4915006606067027,
+   "rc_mm": 1.155,
+   "anomalous": false
+  },
+  {
+   "id": "peek_par_D0.0196",
+   "group": "peek_ac_parallel",
+   "polarity": 1,
+   "measured": 11600000.0,
+   "quantity": "E",
+   "abs_humidity": 0.0,
+   "rel_density": 0.9832299178265974,
+   "pred": {
+    "peek": 12611734.116142914,
+    "ionization": 13455279.830283687,
+    "ion_humid_none": 13455279.830283687,
+    "ion_humid_iec": 13455279.830283687,
+    "ion_pedersen": 12742328.38904627
+   },
+   "err_pct": {
+    "peek": 8.721845828818221,
+    "ionization": 15.993791640376608,
+    "ion_humid_none": 15.993791640376608,
+    "ion_humid_iec": 15.993791640376608,
+    "ion_pedersen": 9.847658526260952
+   },
+   "xc_mm": 0.39991195888073544,
+   "rc_mm": 0.098,
+   "anomalous": false
+  },
+  {
+   "id": "peek_par_D0.0343",
+   "group": "peek_ac_parallel",
+   "polarity": 1,
+   "measured": 9900000.0,
+   "quantity": "E",
+   "abs_humidity": 0.0,
+   "rel_density": 0.9832299178265974,
+   "pred": {
+    "peek": 10277506.561166288,
+    "ionization": 10796104.801403994,
+    "ion_humid_none": 10796104.801403994,
+    "ion_humid_iec": 10796104.801403994,
+    "ion_pedersen": 10568703.088031515
+   },
+   "err_pct": {
+    "peek": 3.813197587538266,
+    "ionization": 9.051563650545392,
+    "ion_humid_none": 9.051563650545392,
+    "ion_humid_iec": 9.051563650545392,
+    "ion_pedersen": 6.7545766467829855
+   },
+   "xc_mm": 0.5282079164903332,
+   "rc_mm": 0.17149999999999999,
+   "anomalous": false
+  },
+  {
+   "id": "peek_par_D0.0351",
+   "group": "peek_ac_parallel",
+   "polarity": 1,
+   "measured": 9400000.0,
+   "quantity": "E",
+   "abs_humidity": 0.0,
+   "rel_density": 0.9832299178265974,
+   "pred": {
+    "peek": 10194644.29618073,
+    "ionization": 10705444.244669877,
+    "ion_humid_none": 10705444.244669877,
+    "ion_humid_iec": 10705444.244669877,
+    "ion_pedersen": 10490334.353513911
+   },
+   "err_pct": {
+    "peek": 8.453662725326923,
+    "ionization": 13.887704730530606,
+    "ion_humid_none": 13.887704730530606,
+    "ion_humid_iec": 13.887704730530606,
+    "ion_pedersen": 11.599301633126718
+   },
+   "xc_mm": 0.5343700384162574,
+   "rc_mm": 0.1755,
+   "anomalous": false
+  },
+  {
+   "id": "peek_par_D0.0508",
+   "group": "peek_ac_parallel",
+   "polarity": 1,
+   "measured": 8400000.0,
+   "quantity": "E",
+   "abs_humidity": 0.0,
+   "rel_density": 0.9832299178265974,
+   "pred": {
+    "peek": 8988514.034147397,
+    "ionization": 9410154.02703477,
+    "ion_humid_none": 9410154.02703477,
+    "ion_humid_iec": 9410154.02703477,
+    "ion_pedersen": 9337539.77096665
+   },
+   "err_pct": {
+    "peek": 7.006119454135675,
+    "ionization": 12.025643178985366,
+    "ion_humid_none": 12.025643178985366,
+    "ion_humid_iec": 12.025643178985366,
+    "ion_pedersen": 11.161187749602988
+   },
+   "xc_mm": 0.6485502192238626,
+   "rc_mm": 0.254,
+   "anomalous": false
+  },
+  {
+   "id": "peek_par_D0.0577",
+   "group": "peek_ac_parallel",
+   "polarity": 1,
+   "measured": 8200000.0,
+   "quantity": "E",
+   "abs_humidity": 0.0,
+   "rel_density": 0.9832299178265974,
+   "pred": {
+    "peek": 8622013.767296417,
+    "ionization": 9024551.1738986,
+    "ion_humid_none": 9024551.1738986,
+    "ion_humid_iec": 9024551.1738986,
+    "ion_pedersen": 8982133.691023827
+   },
+   "err_pct": {
+    "peek": 5.1465093572733736,
+    "ionization": 10.055502120714635,
+    "ion_humid_none": 10.055502120714635,
+    "ion_humid_iec": 10.055502120714635,
+    "ion_pedersen": 9.538215744193007
+   },
+   "xc_mm": 0.6950104432822827,
+   "rc_mm": 0.28850000000000003,
+   "anomalous": false
+  },
+  {
+   "id": "peek_par_D0.0635",
+   "group": "peek_ac_parallel",
+   "polarity": 1,
+   "measured": 8100000.0,
+   "quantity": "E",
+   "abs_humidity": 0.0,
+   "rel_density": 0.9832299178265974,
+   "pred": {
+    "peek": 8361358.6262111915,
+    "ionization": 8752194.671495847,
+    "ion_humid_none": 8752194.671495847,
+    "ion_humid_iec": 8752194.671495847,
+    "ion_pedersen": 8727676.254648715
+   },
+   "err_pct": {
+    "peek": 3.2266497063110062,
+    "ionization": 8.051786067849969,
+    "ion_humid_none": 8.051786067849969,
+    "ion_humid_iec": 8.051786067849969,
+    "ion_pedersen": 7.749089563564386
+   },
+   "xc_mm": 0.7317367947551473,
+   "rc_mm": 0.3175,
+   "anomalous": false
+  },
+  {
+   "id": "peek_par_D0.078",
+   "group": "peek_ac_parallel",
+   "polarity": 1,
+   "measured": 7600000.0,
+   "quantity": "E",
+   "abs_humidity": 0.0,
+   "rel_density": 0.9832299178265974,
+   "pred": {
+    "peek": 7842118.932661858,
+    "ionization": 8213577.782797676,
+    "ion_humid_none": 8213577.782797676,
+    "ion_humid_iec": 8213577.782797676,
+    "ion_pedersen": 8216105.967255487
+   },
+   "err_pct": {
+    "peek": 3.185775429761294,
+    "ionization": 8.073391878916784,
+    "ion_humid_none": 8.073391878916784,
+    "ion_humid_iec": 8.073391878916784,
+    "ion_pedersen": 8.106657463887988
+   },
+   "xc_mm": 0.819031038315739,
+   "rc_mm": 0.39,
+   "anomalous": false
+  },
+  {
+   "id": "peek_par_D0.0813",
+   "group": "peek_ac_parallel",
+   "polarity": 1,
+   "measured": 7400000.0,
+   "quantity": "E",
+   "abs_humidity": 0.0,
+   "rel_density": 0.9832299178265974,
+   "pred": {
+    "peek": 7743813.6783942245,
+    "ionization": 8112095.92034962,
+    "ion_humid_none": 8112095.92034962,
+    "ion_humid_iec": 8112095.92034962,
+    "ion_pedersen": 8118487.83647215
+   },
+   "err_pct": {
+    "peek": 4.646130789111142,
+    "ionization": 9.622917842562437,
+    "ion_humid_none": 9.622917842562437,
+    "ion_humid_iec": 9.622917842562437,
+    "ion_pedersen": 9.709295087461484
+   },
+   "xc_mm": 0.838536490652441,
+   "rc_mm": 0.4065,
+   "anomalous": false
+  },
+  {
+   "id": "peek_par_D0.1637",
+   "group": "peek_ac_parallel",
+   "polarity": 1,
+   "measured": 6400000.0,
+   "quantity": "E",
+   "abs_humidity": 0.0,
+   "rel_density": 0.9832299178265974,
+   "pred": {
+    "peek": 6357270.61921472,
+    "ionization": 6687559.432724376,
+    "ion_humid_none": 6687559.432724376,
+    "ion_humid_iec": 6687559.432724376,
+    "ion_pedersen": 6708980.497229762
+   },
+   "err_pct": {
+    "peek": -0.6676465747699986,
+    "ionization": 4.4931161363183785,
+    "ion_humid_none": 4.4931161363183785,
+    "ion_humid_iec": 4.4931161363183785,
+    "ion_pedersen": 4.827820269215037
+   },
+   "xc_mm": 1.2474471569079015,
+   "rc_mm": 0.8185000000000001,
+   "anomalous": false
+  },
+  {
+   "id": "peek_par_D0.166",
+   "group": "peek_ac_parallel",
+   "polarity": 1,
+   "measured": 6400000.0,
+   "quantity": "E",
+   "abs_humidity": 0.0,
+   "rel_density": 0.9832299178265974,
+   "pred": {
+    "peek": 6334265.071711081,
+    "ionization": 6663875.147857128,
+    "ion_humid_none": 6663875.147857128,
+    "ion_humid_iec": 6663875.147857128,
+    "ion_pedersen": 6684973.480547487
+   },
+   "err_pct": {
+    "peek": -1.027108254514358,
+    "ionization": 4.12304918526762,
+    "ion_humid_none": 4.12304918526762,
+    "ion_humid_iec": 4.12304918526762,
+    "ion_pedersen": 4.4527106335544815
+   },
+   "xc_mm": 1.2577487984685956,
+   "rc_mm": 0.83,
+   "anomalous": false
+  },
+  {
+   "id": "peek_par_D0.2043",
+   "group": "peek_ac_parallel",
+   "polarity": 1,
+   "measured": 5900000.0,
+   "quantity": "E",
+   "abs_humidity": 0.0,
+   "rel_density": 0.9832299178265974,
+   "pred": {
+    "peek": 6010256.327695881,
+    "ionization": 6329322.851819741,
+    "ion_humid_none": 6329322.851819741,
+    "ion_humid_iec": 6329322.851819741,
+    "ion_pedersen": 6344144.874358118
+   },
+   "err_pct": {
+    "peek": 1.8687513168793393,
+    "ionization": 7.2766585054193325,
+    "ion_humid_none": 7.2766585054193325,
+    "ion_humid_iec": 7.2766585054193325,
+    "ion_pedersen": 7.527879226408772
+   },
+   "xc_mm": 1.4223980347415315,
+   "rc_mm": 1.0215,
+   "anomalous": false
+  },
+  {
+   "id": "peek_par_D0.256",
+   "group": "peek_ac_parallel",
+   "polarity": 1,
+   "measured": 5700000.0,
+   "quantity": "E",
+   "abs_humidity": 0.0,
+   "rel_density": 0.9832299178265974,
+   "pred": {
+    "peek": 5694287.708693344,
+    "ionization": 6000487.118259988,
+    "ion_humid_none": 6000487.118259988,
+    "ion_humid_iec": 6000487.118259988,
+    "ion_pedersen": 6006341.946458416
+   },
+   "err_pct": {
+    "peek": -0.10021563695887463,
+    "ionization": 5.271703829122592,
+    "ion_humid_none": 5.271703829122592,
+    "ion_humid_iec": 5.271703829122592,
+    "ion_pedersen": 5.374420113305545
+   },
+   "xc_mm": 1.62267803704445,
+   "rc_mm": 1.28,
+   "anomalous": false
+  },
+  {
+   "id": "peek_par_D0.32",
+   "group": "peek_ac_parallel",
+   "polarity": 1,
+   "measured": 5400000.0,
+   "quantity": "E",
+   "abs_humidity": 0.0,
+   "rel_density": 0.9832299178265974,
+   "pred": {
+    "peek": 5414913.02741735,
+    "ionization": 5706490.034396241,
+    "ion_humid_none": 5706490.034396241,
+    "ion_humid_iec": 5706490.034396241,
+    "ion_pedersen": 5702436.0309632765
+   },
+   "err_pct": {
+    "peek": 0.27616717439536353,
+    "ionization": 5.675741377708174,
+    "ion_humid_none": 5.675741377708174,
+    "ion_humid_iec": 5.675741377708174,
+    "ion_pedersen": 5.600667240060677
+   },
+   "xc_mm": 1.8510673983527897,
+   "rc_mm": 1.6,
+   "anomalous": false
+  },
+  {
+   "id": "peek_par_D0.323",
+   "group": "peek_ac_parallel",
+   "polarity": 1,
+   "measured": 5050000.0,
+   "quantity": "E",
+   "abs_humidity": 0.0,
+   "rel_density": 0.9832299178265974,
+   "pred": {
+    "peek": 5403895.58847376,
+    "ionization": 5694815.930586247,
+    "ion_humid_none": 5694815.930586247,
+    "ion_humid_iec": 5694815.930586247,
+    "ion_pedersen": 5690338.970144527
+   },
+   "err_pct": {
+    "peek": 7.007833435123953,
+    "ionization": 12.76863228883657,
+    "ion_humid_none": 12.76863228883657,
+    "ion_humid_iec": 12.76863228883657,
+    "ion_pedersen": 12.679979606822316
+   },
+   "xc_mm": 1.856407600007205,
+   "rc_mm": 1.6150000000000002,
+   "anomalous": false
+  },
+  {
+   "id": "peek_par_D0.513",
+   "group": "peek_ac_parallel",
+   "polarity": 1,
+   "measured": 4900000.0,
+   "quantity": "E",
+   "abs_humidity": 0.0,
+   "rel_density": 0.9832299178265974,
+   "pred": {
+    "peek": 4917387.046465295,
+    "ionization": 5171016.009466344,
+    "ion_humid_none": 5171016.009466344,
+    "ion_humid_iec": 5171016.009466344,
+    "ion_pedersen": 5146195.930805693
+   },
+   "err_pct": {
+    "peek": 0.35483768296521156,
+    "ionization": 5.530938968700889,
+    "ion_humid_none": 5.530938968700889,
+    "ion_humid_iec": 5.530938968700889,
+    "ion_pedersen": 5.024406751136599
+   },
+   "xc_mm": 2.4487207074323347,
+   "rc_mm": 2.565,
+   "anomalous": false
+  },
+  {
+   "id": "peek_par_D0.518",
+   "group": "peek_ac_parallel",
+   "polarity": 1,
+   "measured": 4600000.0,
+   "quantity": "E",
+   "abs_humidity": 0.0,
+   "rel_density": 0.9832299178265974,
+   "pred": {
+    "peek": 4908343.092588693,
+    "ionization": 5161090.544074463,
+    "ion_humid_none": 5161090.544074463,
+    "ion_humid_iec": 5161090.544074463,
+    "ion_pedersen": 5135874.471853674
+   },
+   "err_pct": {
+    "peek": 6.703110708449846,
+    "ionization": 12.197620523357886,
+    "ion_humid_none": 12.197620523357886,
+    "ion_humid_iec": 12.197620523357886,
+    "ion_pedersen": 11.64944504029727
+   },
+   "xc_mm": 2.4551276279890453,
+   "rc_mm": 2.5900000000000003,
+   "anomalous": false
+  },
+  {
+   "id": "peek_par_D0.655",
+   "group": "peek_ac_parallel",
+   "polarity": 1,
+   "measured": 4400000.0,
+   "quantity": "E",
+   "abs_humidity": 0.0,
+   "rel_density": 0.9832299178265974,
+   "pred": {
+    "peek": 4702389.047847164,
+    "ionization": 4932645.18368513,
+    "ion_humid_none": 4932645.18368513,
+    "ion_humid_iec": 4932645.18368513,
+    "ion_pedersen": 4898430.04622932
+   },
+   "err_pct": {
+    "peek": 6.872478360162814,
+    "ionization": 12.105572356480238,
+    "ion_humid_none": 12.105572356480238,
+    "ion_humid_iec": 12.105572356480238,
+    "ion_pedersen": 11.327955596120901
+   },
+   "xc_mm": 2.8242835139746965,
+   "rc_mm": 3.2750000000000004,
+   "anomalous": false
+  },
+  {
+   "id": "peek_par_D0.826",
+   "group": "peek_ac_parallel",
+   "polarity": 1,
+   "measured": 4250000.0,
+   "quantity": "E",
+   "abs_humidity": 0.0,
+   "rel_density": 0.9832299178265974,
+   "pred": {
+    "peek": 4521223.657037264,
+    "ionization": 4727122.645427987,
+    "ion_humid_none": 4727122.645427987,
+    "ion_humid_iec": 4727122.645427987,
+    "ion_pedersen": 4685343.894276183
+   },
+   "err_pct": {
+    "peek": 6.381733106759146,
+    "ionization": 11.22641518654087,
+    "ion_humid_none": 11.22641518654087,
+    "ion_humid_iec": 11.22641518654087,
+    "ion_pedersen": 10.243385747674896
+   },
+   "xc_mm": 3.2492643313382548,
+   "rc_mm": 4.13,
+   "anomalous": false
+  },
+  {
+   "id": "peek_par_D0.928",
+   "group": "peek_ac_parallel",
+   "polarity": 1,
+   "measured": 4100000.0,
+   "quantity": "E",
+   "abs_humidity": 0.0,
+   "rel_density": 0.9832299178265974,
+   "pred": {
+    "peek": 4437904.448518865,
+    "ionization": 4630842.436996933,
+    "ion_humid_none": 4630842.436996933,
+    "ion_humid_iec": 4630842.436996933,
+    "ion_pedersen": 4585834.261474043
+   },
+   "err_pct": {
+    "peek": 8.241571915094264,
+    "ionization": 12.947376512120318,
+    "ion_humid_none": 12.947376512120318,
+    "ion_humid_iec": 12.947376512120318,
+    "ion_pedersen": 11.849616133513246
+   },
+   "xc_mm": 3.4804247413968903,
+   "rc_mm": 4.64,
+   "anomalous": false
+  },
+  {
+   "id": "luebbert_batch",
+   "group": "fitted_V0",
+   "polarity": 1,
+   "measured": 8000.0,
+   "quantity": "V",
+   "abs_humidity": 0.0,
+   "rel_density": 1.0,
+   "pred": {
+    "peek": 8736.928876856606,
+    "ionization": 9307.051555828368,
+    "ion_humid_none": 9307.051555828368,
+    "ion_humid_iec": 9307.051555828368,
+    "ion_pedersen": 8838.572061554914
+   },
+   "err_pct": {
+    "peek": 9.21161096070757,
+    "ionization": 16.338144447854596,
+    "ion_humid_none": 16.338144447854596,
+    "ion_humid_iec": 16.338144447854596,
+    "ion_pedersen": 10.48215076943643
+   },
+   "xc_mm": 0.40023582806393426,
+   "rc_mm": 0.1,
+   "anomalous": false
+  },
+  {
+   "id": "luebbert_cont",
+   "group": "fitted_V0",
+   "polarity": 1,
+   "measured": 7400.0,
+   "quantity": "V",
+   "abs_humidity": 0.0,
+   "rel_density": 1.0,
+   "pred": {
+    "peek": 16970.041566117387,
+    "ionization": 17799.064974751844,
+    "ion_humid_none": 17799.064974751844,
+    "ion_humid_iec": 17799.064974751844,
+    "ion_pedersen": 17845.776446263542
+   },
+   "err_pct": {
+    "peek": 129.32488602861335,
+    "ionization": 140.5279050642141,
+    "ion_humid_none": 140.5279050642141,
+    "ion_humid_iec": 140.5279050642141,
+    "ion_pedersen": 141.15914116572355
+   },
+   "xc_mm": 0.934116418757575,
+   "rc_mm": 0.5,
+   "anomalous": true
+  },
+  {
+   "id": "aitsaid_p",
+   "group": "fitted_V0",
+   "polarity": 1,
+   "measured": 11500.0,
+   "quantity": "V",
+   "abs_humidity": 7.664258457970779,
+   "rel_density": 1.0068693113515372,
+   "pred": {
+    "peek": 14620.380735923804,
+    "ionization": 15300.818729660254,
+    "ion_humid_none": 15325.788200523732,
+    "ion_humid_iec": 15559.107064286227,
+    "ion_pedersen": 15086.92670508029
+   },
+   "err_pct": {
+    "peek": 27.133745529772202,
+    "ionization": 33.0505976492196,
+    "ion_humid_none": 33.26772348281506,
+    "ion_humid_iec": 35.296583167706316,
+    "ion_pedersen": 31.190667000698173
+   },
+   "xc_mm": 0.5646433510632412,
+   "rc_mm": 0.2,
+   "anomalous": false
+  },
+  {
+   "id": "aitsaid_n",
+   "group": "fitted_V0",
+   "polarity": -1,
+   "measured": 11800.0,
+   "quantity": "V",
+   "abs_humidity": 7.664258457970779,
+   "rel_density": 1.0068693113515372,
+   "pred": {
+    "peek": 14620.380735923804,
+    "ionization": 15151.158017660062,
+    "ion_humid_none": 15175.588713849704,
+    "ion_humid_iec": 15406.62094979835,
+    "ion_pedersen": 15086.978488070632
+   },
+   "err_pct": {
+    "peek": 23.901531660371216,
+    "ionization": 28.399644217458153,
+    "ion_humid_none": 28.606684015675455,
+    "ion_humid_iec": 30.564584320324993,
+    "ion_pedersen": 27.85574989890366
+   },
+   "xc_mm": 0.5576134881638252,
+   "rc_mm": 0.2,
+   "anomalous": false
+  },
+  {
+   "id": "nouri_1W_rh10_p",
+   "group": "nouri_humidity",
+   "polarity": 1,
+   "measured": 12578.0,
+   "quantity": "V",
+   "abs_humidity": 1.9370001911918462,
+   "rel_density": 0.9802356619949151,
+   "pred": {
+    "peek": 8064.9892658290955,
+    "ionization": 8594.06725884812,
+    "ion_humid_none": 8598.21899636214,
+    "ion_humid_iec": 8632.20011434344,
+    "ion_pedersen": 8150.171705027322
+   },
+   "err_pct": {
+    "peek": -35.880193466138536,
+    "ionization": -31.673817309205603,
+    "ion_humid_none": -31.640809378580535,
+    "ion_humid_iec": -31.370646252636025,
+    "ion_pedersen": -35.202959890067405
+   },
+   "xc_mm": 0.40413587984911054,
+   "rc_mm": 0.1,
+   "anomalous": false
+  },
+  {
+   "id": "nouri_1W_rh20_p",
+   "group": "nouri_humidity",
+   "polarity": 1,
+   "measured": 12499.0,
+   "quantity": "V",
+   "abs_humidity": 3.8740003823836924,
+   "rel_density": 0.9802356619949151,
+   "pred": {
+    "peek": 8064.9892658290955,
+    "ionization": 8589.923653425614,
+    "ion_humid_none": 8598.21899636214,
+    "ion_humid_iec": 8666.181232324738,
+    "ion_pedersen": 8147.068467073396
+   },
+   "err_pct": {
+    "peek": -35.47492386727662,
+    "ionization": -31.275112781617615,
+    "ion_humid_none": -31.20874472868117,
+    "ion_humid_iec": -30.665003341669433,
+    "ion_pedersen": -34.818237722430624
+   },
+   "xc_mm": 0.40413587984911054,
+   "rc_mm": 0.1,
+   "anomalous": false
+  },
+  {
+   "id": "nouri_1W_rh30_p",
+   "group": "nouri_humidity",
+   "polarity": 1,
+   "measured": 12282.0,
+   "quantity": "V",
+   "abs_humidity": 5.811000573575538,
+   "rel_density": 0.9802356619949151,
+   "pred": {
+    "peek": 8064.9892658290955,
+    "ionization": 8585.784806272182,
+    "ion_humid_none": 8598.21899636214,
+    "ion_humid_iec": 8700.162350306038,
+    "ion_pedersen": 8143.969470792438
+   },
+   "err_pct": {
+    "peek": -34.33488629026954,
+    "ionization": -30.09457086572071,
+    "ion_humid_none": -29.99333173455349,
+    "ion_humid_iec": -29.16330931195214,
+    "ion_pedersen": -33.69182974440288
+   },
+   "xc_mm": 0.40413587984911054,
+   "rc_mm": 0.1,
+   "anomalous": false
+  },
+  {
+   "id": "nouri_1W_rh40_p",
+   "group": "nouri_humidity",
+   "polarity": 1,
+   "measured": 10937.0,
+   "quantity": "V",
+   "abs_humidity": 7.748000764767385,
+   "rel_density": 0.9802356619949151,
+   "pred": {
+    "peek": 8064.9892658290955,
+    "ionization": 8581.652469827244,
+    "ion_humid_none": 8598.21899636214,
+    "ion_humid_iec": 8734.143468287335,
+    "ion_pedersen": 8140.874703013362
+   },
+   "err_pct": {
+    "peek": -26.259584293415966,
+    "ionization": -21.535590474286877,
+    "ion_humid_none": -21.384118164376517,
+    "ion_humid_iec": -20.141323321867652,
+    "ion_pedersen": -25.5657428635516
+   },
+   "xc_mm": 0.40413587984911054,
+   "rc_mm": 0.1,
+   "anomalous": false
+  },
+  {
+   "id": "nouri_1W_rh50_p",
+   "group": "nouri_humidity",
+   "polarity": 1,
+   "measured": 9560.0,
+   "quantity": "V",
+   "abs_humidity": 9.68500095595923,
+   "rel_density": 0.9802356619949151,
+   "pred": {
+    "peek": 8064.9892658290955,
+    "ionization": 8577.526621286757,
+    "ion_humid_none": 8598.21899636214,
+    "ion_humid_iec": 8768.124586268632,
+    "ion_pedersen": 8137.784145992491
+   },
+   "err_pct": {
+    "peek": -15.638187595929963,
+    "ionization": -10.276918187377015,
+    "ion_humid_none": -10.060470749349996,
+    "ion_humid_iec": -8.283215624805106,
+    "ion_pedersen": -14.876734874555531
+   },
+   "xc_mm": 0.40413587984911054,
+   "rc_mm": 0.1,
+   "anomalous": false
+  },
+  {
+   "id": "nouri_1W_rh60_p",
+   "group": "nouri_humidity",
+   "polarity": 1,
+   "measured": 9538.0,
+   "quantity": "V",
+   "abs_humidity": 11.622001147151076,
+   "rel_density": 0.9802356619949151,
+   "pred": {
+    "peek": 8064.9892658290955,
+    "ionization": 8573.407262731509,
+    "ion_humid_none": 8598.21899636214,
+    "ion_humid_iec": 8802.10570424993,
+    "ion_pedersen": 8134.697798791199
+   },
+   "err_pct": {
+    "peek": -15.44360174219862,
+    "ionization": -10.113155140160316,
+    "ion_humid_none": -9.85301953908429,
+    "ion_humid_iec": -7.715394168065312,
+    "ion_pedersen": -14.712751113533248
+   },
+   "xc_mm": 0.40413587984911054,
+   "rc_mm": 0.1,
+   "anomalous": false
+  },
+  {
+   "id": "nouri_1W_rh70_p",
+   "group": "nouri_humidity",
+   "polarity": 1,
+   "measured": 9496.0,
+   "quantity": "V",
+   "abs_humidity": 13.559001338342918,
+   "rel_density": 0.9802356619949151,
+   "pred": {
+    "peek": 8064.9892658290955,
+    "ionization": 8569.295964901961,
+    "ion_humid_none": 8598.21899636214,
+    "ion_humid_iec": 8836.086822231224,
+    "ion_pedersen": 8131.61565514611
+   },
+   "err_pct": {
+    "peek": -15.069615987477933,
+    "ionization": -9.758888322430904,
+    "ion_humid_none": -9.454307114973249,
+    "ion_humid_iec": -6.949380557800929,
+    "ion_pedersen": -14.3679901522103
+   },
+   "xc_mm": 0.40332263595987095,
+   "rc_mm": 0.1,
+   "anomalous": false
+  },
+  {
+   "id": "nouri_1W_rh80_p",
+   "group": "nouri_humidity",
+   "polarity": 1,
+   "measured": 9195.0,
+   "quantity": "V",
+   "abs_humidity": 15.49600152953477,
+   "rel_density": 0.9802356619949151,
+   "pred": {
+    "peek": 8064.9892658290955,
+    "ionization": 8565.189384448213,
+    "ion_humid_none": 8598.21899636214,
+    "ion_humid_iec": 8870.067940212532,
+    "ion_pedersen": 8128.537709446446
+   },
+   "err_pct": {
+    "peek": -12.289404395550891,
+    "ionization": -6.849490109317968,
+    "ion_humid_none": -6.490277364196406,
+    "ion_humid_iec": -3.533790753534187,
+    "ion_pedersen": -11.598284834731423
+   },
+   "xc_mm": 0.40332263595987095,
+   "rc_mm": 0.1,
+   "anomalous": false
+  },
+  {
+   "id": "nouri_1W_rh90_p",
+   "group": "nouri_humidity",
+   "polarity": 1,
+   "measured": 8968.0,
+   "quantity": "V",
+   "abs_humidity": 17.433001720726615,
+   "rel_density": 0.9802356619949151,
+   "pred": {
+    "peek": 8064.9892658290955,
+    "ionization": 8561.089282047962,
+    "ion_humid_none": 8598.21899636214,
+    "ion_humid_iec": 8904.049058193832,
+    "ion_pedersen": 8125.463965834364
+   },
+   "err_pct": {
+    "peek": -10.069254395304466,
+    "ionization": -4.537363045852341,
+    "ion_humid_none": -4.123338577585411,
+    "ion_humid_iec": -0.7131014920402317,
+    "ion_pedersen": -9.394915635210035
+   },
+   "xc_mm": 0.40332263595987095,
+   "rc_mm": 0.1,
+   "anomalous": false
+  },
+  {
+   "id": "nouri_1W_rh99_p",
+   "group": "nouri_humidity",
+   "polarity": 1,
+   "measured": 7158.0,
+   "quantity": "V",
+   "abs_humidity": 19.176301892799277,
+   "rel_density": 0.9802356619949151,
+   "pred": {
+    "peek": 8064.9892658290955,
+    "ionization": 8557.404662824838,
+    "ion_humid_none": 8598.21899636214,
+    "ion_humid_iec": 8934.632064377001,
+    "ion_pedersen": 8122.701199628781
+   },
+   "err_pct": {
+    "peek": 12.670987228682531,
+    "ionization": 19.550218815658535,
+    "ion_humid_none": 20.120410678431693,
+    "ion_humid_iec": 24.820230013649084,
+    "ion_pedersen": 13.477245035328039
+   },
+   "xc_mm": 0.40332263595987095,
+   "rc_mm": 0.1,
+   "anomalous": false
+  },
+  {
+   "id": "nouri_1W_rh10_n",
+   "group": "nouri_humidity",
+   "polarity": -1,
+   "measured": 13322.0,
+   "quantity": "V",
+   "abs_humidity": 1.9370001911918462,
+   "rel_density": 0.9802356619949151,
+   "pred": {
+    "peek": 8064.9892658290955,
+    "ionization": 8517.654971995225,
+    "ion_humid_none": 8521.736988277371,
+    "ion_humid_iec": 8555.415840854492,
+    "ion_pedersen": 8150.202711110592
+   },
+   "err_pct": {
+    "peek": -39.4611224603731,
+    "ionization": -36.0632414652813,
+    "ion_humid_none": -36.032600298173165,
+    "ion_humid_iec": -35.77979401850705,
+    "ion_pedersen": -38.82147792290503
+   },
+   "xc_mm": 0.400082758054396,
+   "rc_mm": 0.1,
+   "anomalous": false
+  },
+  {
+   "id": "nouri_1W_rh20_n",
+   "group": "nouri_humidity",
+   "polarity": -1,
+   "measured": 12894.0,
+   "quantity": "V",
+   "abs_humidity": 3.8740003823836924,
+   "rel_density": 0.9802356619949151,
+   "pred": {
+    "peek": 8064.9892658290955,
+    "ionization": 8513.579426369113,
+    "ion_humid_none": 8521.736988277371,
+    "ion_humid_iec": 8589.094693431609,
+    "ion_pedersen": 8147.099465470425
+   },
+   "err_pct": {
+    "peek": -37.45161109175512,
+    "ionization": -33.97254981875978,
+    "ion_humid_none": -33.909283478537525,
+    "ion_humid_iec": -33.38688775064674,
+    "ion_pedersen": -36.81480172583819
+   },
+   "xc_mm": 0.400082758054396,
+   "rc_mm": 0.1,
+   "anomalous": false
+  },
+  {
+   "id": "nouri_1W_rh30_n",
+   "group": "nouri_humidity",
+   "polarity": -1,
+   "measured": 11850.0,
+   "quantity": "V",
+   "abs_humidity": 5.811000573575538,
+   "rel_density": 0.9802356619949151,
+   "pred": {
+    "peek": 8064.9892658290955,
+    "ionization": 8509.51034748575,
+    "ion_humid_none": 8521.736988277371,
+    "ion_humid_iec": 8622.773546008728,
+    "ion_pedersen": 8144.000463464705
+   },
+   "err_pct": {
+    "peek": -31.94101885376291,
+    "ionization": -28.189786097166667,
+    "ion_humid_none": -28.086607693861847,
+    "ion_humid_iec": -27.23397851469428,
+    "ion_pedersen": -31.274257692280973
+   },
+   "xc_mm": 0.400082758054396,
+   "rc_mm": 0.1,
+   "anomalous": false
+  },
+  {
+   "id": "nouri_1W_rh40_n",
+   "group": "nouri_humidity",
+   "polarity": -1,
+   "measured": 11116.0,
+   "quantity": "V",
+   "abs_humidity": 7.748000764767385,
+   "rel_density": 0.9802356619949151,
+   "pred": {
+    "peek": 8064.9892658290955,
+    "ionization": 8505.449025617518,
+    "ion_humid_none": 8521.736988277371,
+    "ion_humid_iec": 8656.452398585845,
+    "ion_pedersen": 8140.905692947298
+   },
+   "err_pct": {
+    "peek": -27.44701991877388,
+    "ionization": -23.48462553420729,
+    "ion_humid_none": -23.338098342233078,
+    "ion_humid_iec": -22.12619288785674,
+    "ion_pedersen": -26.76407257154284
+   },
+   "xc_mm": 0.3992760524352213,
+   "rc_mm": 0.1,
+   "anomalous": false
+  },
+  {
+   "id": "nouri_1W_rh50_n",
+   "group": "nouri_humidity",
+   "polarity": -1,
+   "measured": 10309.0,
+   "quantity": "V",
+   "abs_humidity": 9.68500095595923,
+   "rel_density": 0.9802356619949151,
+   "pred": {
+    "peek": 8064.9892658290955,
+    "ionization": 8501.392552994972,
+    "ion_humid_none": 8521.736988277371,
+    "ion_humid_iec": 8690.131251162964,
+    "ion_pedersen": 8137.815024924177
+   },
+   "err_pct": {
+    "peek": -21.767491843737556,
+    "ionization": -17.534265661121623,
+    "ion_humid_none": -17.336919310530885,
+    "ion_humid_iec": -15.703450856892387,
+    "ion_pedersen": -21.06106290693397
+   },
+   "xc_mm": 0.3992760524352213,
+   "rc_mm": 0.1,
+   "anomalous": false
+  },
+  {
+   "id": "nouri_1W_rh60_n",
+   "group": "nouri_humidity",
+   "polarity": -1,
+   "measured": 9517.0,
+   "quantity": "V",
+   "abs_humidity": 11.622001147151076,
+   "rel_density": 0.9802356619949151,
+   "pred": {
+    "peek": 8064.9892658290955,
+    "ionization": 8497.342525425825,
+    "ion_humid_none": 8521.736988277371,
+    "ion_humid_iec": 8723.81010374008,
+    "ion_pedersen": 8134.729004865927
+   },
+   "err_pct": {
+    "peek": -15.257021479152092,
+    "ionization": -10.714064038816588,
+    "ion_humid_none": -10.457738906405686,
+    "ion_humid_iec": -8.334453044656097,
+    "ion_pedersen": -14.524230273553357
+   },
+   "xc_mm": 0.3992760524352213,
+   "rc_mm": 0.1,
+   "anomalous": false
+  },
+  {
+   "id": "nouri_1W_rh70_n",
+   "group": "nouri_humidity",
+   "polarity": -1,
+   "measured": 9401.0,
+   "quantity": "V",
+   "abs_humidity": 13.559001338342918,
+   "rel_density": 0.9802356619949151,
+   "pred": {
+    "peek": 8064.9892658290955,
+    "ionization": 8493.298894674048,
+    "ion_humid_none": 8521.736988277371,
+    "ion_humid_iec": 8757.488956317193,
+    "ion_pedersen": 8131.646629797997
+   },
+   "err_pct": {
+    "peek": -14.211368303062489,
+    "ionization": -9.655367570747284,
+    "ion_humid_none": -9.35286684100233,
+    "ion_humid_iec": -6.845133961097832,
+    "ion_pedersen": -13.502322840144698
+   },
+   "xc_mm": 0.3992760524352213,
+   "rc_mm": 0.1,
+   "anomalous": false
+  },
+  {
+   "id": "nouri_1W_rh80_n",
+   "group": "nouri_humidity",
+   "polarity": -1,
+   "measured": 9343.0,
+   "quantity": "V",
+   "abs_humidity": 15.49600152953477,
+   "rel_density": 0.9802356619949151,
+   "pred": {
+    "peek": 8064.9892658290955,
+    "ionization": 8489.261696692965,
+    "ion_humid_none": 8521.736988277371,
+    "ion_humid_iec": 8791.16780889431,
+    "ion_pedersen": 8128.5686794414105
+   },
+   "err_pct": {
+    "peek": -13.678804818269342,
+    "ionization": -9.137732027261421,
+    "ion_humid_none": -8.790142478033063,
+    "ion_humid_iec": -5.906370449595313,
+    "ion_pedersen": -12.998301622161934
+   },
+   "xc_mm": 0.3992760524352213,
+   "rc_mm": 0.1,
+   "anomalous": false
+  },
+  {
+   "id": "nouri_1W_rh90_n",
+   "group": "nouri_humidity",
+   "polarity": -1,
+   "measured": 9216.0,
+   "quantity": "V",
+   "abs_humidity": 17.433001720726615,
+   "rel_density": 0.9802356619949151,
+   "pred": {
+    "peek": 8064.9892658290955,
+    "ionization": 8485.232198930842,
+    "ion_humid_none": 8521.736988277371,
+    "ion_humid_iec": 8824.846661471429,
+    "ion_pedersen": 8125.494934320509
+   },
+   "err_pct": {
+    "peek": -12.489265778764153,
+    "ionization": -7.929338119239995,
+    "ion_humid_none": -7.533235804281999,
+    "ion_humid_iec": -4.244285357297864,
+    "ion_pedersen": -11.832737257806977
+   },
+   "xc_mm": 0.3992760524352213,
+   "rc_mm": 0.1,
+   "anomalous": false
+  },
+  {
+   "id": "nouri_1W_rh99_n",
+   "group": "nouri_humidity",
+   "polarity": -1,
+   "measured": 8172.000000000001,
+   "quantity": "V",
+   "abs_humidity": 19.176301892799277,
+   "rel_density": 0.9802356619949151,
+   "pred": {
+    "peek": 8064.9892658290955,
+    "ionization": 8481.609768836952,
+    "ion_humid_none": 8521.736988277371,
+    "ion_humid_iec": 8855.157628790836,
+    "ion_pedersen": 8122.73216044984
+   },
+   "err_pct": {
+    "peek": -1.309480349619498,
+    "ionization": 3.788665795851088,
+    "ion_humid_none": 4.279698828651126,
+    "ion_humid_iec": 8.359736035130135,
+    "ion_pedersen": -0.6028859465266851
+   },
+   "xc_mm": 0.3984706481485671,
+   "rc_mm": 0.1,
+   "anomalous": false
+  },
+  {
+   "id": "fu_dry_rh7",
+   "group": "needle",
+   "polarity": -1,
+   "measured": 5200.0,
+   "quantity": "V",
+   "abs_humidity": 13.90132941411655,
+   "rel_density": 0.8542911263295935,
+   "pred": {
+    "peek": 5106.299366424038,
+    "ionization": 7165.460706807939,
+    "ion_humid_none": 7194.493351051219,
+    "ion_humid_iec": 7428.63606647502,
+    "ion_pedersen": 6601.140266366266
+   },
+   "err_pct": {
+    "peek": -1.8019352610761836,
+    "ionization": 37.797321284768046,
+    "ion_humid_none": 38.355641366369596,
+    "ion_humid_iec": 42.85838589375038,
+    "ion_pedersen": 26.945005122428185
+   },
+   "xc_mm": 0.3790020408500171,
+   "rc_mm": 0.15,
+   "anomalous": false
+  },
+  {
+   "id": "fu_wet_rh50",
+   "group": "needle",
+   "polarity": -1,
+   "measured": 4500.0,
+   "quantity": "V",
+   "abs_humidity": 99.29521010083248,
+   "rel_density": 0.8542911263295935,
+   "pred": {
+    "peek": 5106.299366424038,
+    "ionization": 6993.9499781895465,
+    "ion_humid_none": 7194.493351051219,
+    "ion_humid_iec": 8866.941318364083,
+    "ion_pedersen": 6480.859053167529
+   },
+   "err_pct": {
+    "peek": 13.473319253867523,
+    "ionization": 55.42111062643437,
+    "ion_humid_none": 59.87763002336043,
+    "ion_humid_iec": 97.04314040809072,
+    "ion_pedersen": 44.01909007038953
+   },
+   "xc_mm": 0.3731730183021606,
+   "rc_mm": 0.15,
+   "anomalous": false
+  },
+  {
+   "id": "fu_wet_rh90",
+   "group": "needle",
+   "polarity": -1,
+   "measured": 4500.0,
+   "quantity": "V",
+   "abs_humidity": 178.73137818149846,
+   "rel_density": 0.8542911263295935,
+   "pred": {
+    "peek": 5106.299366424038,
+    "ionization": 6844.417952814713,
+    "ion_humid_none": 7194.493351051219,
+    "ion_humid_iec": 10204.899692214376,
+    "ion_pedersen": 6374.7921323233895
+   },
+   "err_pct": {
+    "peek": 13.473319253867523,
+    "ionization": 52.09817672921585,
+    "ion_humid_none": 59.87763002336043,
+    "ion_humid_iec": 126.77554871587502,
+    "ion_pedersen": 41.66204738496421
+   },
+   "xc_mm": 0.3674082251924531,
+   "rc_mm": 0.15,
+   "anomalous": false
+  }
+ ],
+ "trends": {
+  "nouri_+1_rh10_to_90": {
+   "meas": -0.2870090634441088,
+   "peek": 0.0,
+   "ionization": -0.0038372956374299605,
+   "ion_humid_none": 0.0,
+   "ion_humid_iec": 0.03149242837856381,
+   "ion_pedersen": -0.0030315605716279004
+  },
+  "nouri_-1_rh10_to_90": {
+   "meas": -0.30821198018315565,
+   "peek": 0.0,
+   "ionization": -0.0038065375001669066,
+   "ion_humid_none": 0.0,
+   "ion_humid_iec": 0.031492428378563364,
+   "ion_pedersen": -0.0030315536515920227
+  },
+  "fu_dry_to_wet_rh50": {
+   "meas": -0.13461538461538458,
+   "peek": 0.0,
+   "ionization": -0.023935757327569807,
+   "ion_humid_none": 0.0,
+   "ion_humid_iec": 0.19361632997207212,
+   "ion_pedersen": -0.018221278195160617
+  },
+  "fu_dry_to_wet_rh90": {
+   "meas": -0.13461538461538458,
+   "peek": 0.0,
+   "ionization": -0.04480420270649188,
+   "ion_humid_none": 0.0,
+   "ion_humid_iec": 0.3737245438995813,
+   "ion_pedersen": -0.03428924775256659
+  }
+ },
+ "vi": {
+  "luebbert_batch": {
+   "mobility": 0.0001685720738948453,
+   "L_m": 1.0,
+   "n": 35,
+   "peek": {
+    "V_on_kV": 8.736928876856606,
+    "rms_pct": 22.050264872472876,
+    "mean_pct": -14.71847858000171,
+    "townsend_V0_kV": 9.191157371988627,
+    "err_at": {
+     "10": -34.84298845702043,
+     "12": -10.371231029508907,
+     "15": -2.1348967645697194,
+     "20": 2.07629455961827
+    }
+   },
+   "ionization": {
+    "V_on_kV": 9.30705155582837,
+    "rms_pct": 41.80223380510139,
+    "mean_pct": -32.65367265045305,
+    "townsend_V0_kV": 9.692744261905277,
+    "err_at": {
+     "10": -66.97058609135578,
+     "12": -28.939397458849363,
+     "15": -12.967021494581823,
+     "20": -4.1651754120794156
+    }
+   },
+   "measured_onset": {
+    "V_on_kV": 8.0,
+    "rms_pct": 11.158136279410511,
+    "mean_pct": 10.9080791924146,
+    "townsend_V0_kV": 8.547310141357363,
+    "err_at": {
+     "10": 11.82120540185318,
+     "12": 14.915622798312276,
+     "15": 12.192418063242092,
+     "20": 10.189758501393856
+    }
+   },
+   "measured_townsend_V0_kV": 8.6130462828132
+  },
+  "luebbert_cont": {
+   "mobility": 0.0001685720738948453,
+   "L_m": 0.362,
+   "n": 15,
+   "peek": {
+    "V_on_kV": 16.970041566117388,
+    "rms_pct": 100.0,
+    "mean_pct": -100.0,
+    "townsend_V0_kV": NaN,
+    "err_at": {
+     "12.5": -100.0
+    }
+   },
+   "ionization": {
+    "V_on_kV": 17.799064974751843,
+    "rms_pct": 100.0,
+    "mean_pct": -100.0,
+    "townsend_V0_kV": NaN,
+    "err_at": {
+     "12.5": -100.0
+    }
+   },
+   "measured_onset": {
+    "V_on_kV": 7.400000000000001,
+    "rms_pct": 10.206102572885339,
+    "mean_pct": 9.489136137795565,
+    "townsend_V0_kV": 7.595632785544918,
+    "err_at": {
+     "12.5": 7.682081940441199
+    }
+   },
+   "measured_townsend_V0_kV": 7.655873520958857
+  }
+ },
+ "stats": {
+  "all threshold": {
+   "peek": {
+    "n": 77,
+    "mean": 0.960334373619025,
+    "mae": 3.7553801867139116,
+    "rms": 5.803459946232507,
+    "max_abs": 24.47743325305518
+   },
+   "ionization": {
+    "n": 77,
+    "mean": 7.061332674099252,
+    "mae": 7.928413622997502,
+    "rms": 12.123806459789439,
+    "max_abs": 55.42111062643437
+   },
+   "ion_humid_none": {
+    "n": 77,
+    "mean": 7.227492320497593,
+    "mae": 8.094573269395843,
+    "rms": 12.865656467372231,
+    "max_abs": 59.87763002336043
+   },
+   "ion_humid_iec": {
+    "n": 77,
+    "mean": 8.637442627051174,
+    "mae": 9.504523575949424,
+    "rms": 20.203468158216243,
+    "max_abs": 126.77554871587502
+   },
+   "ion_pedersen": {
+    "n": 77,
+    "mean": 6.426460215533564,
+    "mae": 7.924203726319268,
+    "rms": 11.007087818645191,
+    "max_abs": 44.01909007038953
+   }
+  },
+  "peek_dc_radius": {
+   "peek": {
+    "n": 14,
+    "mean": -4.729140202351037,
+    "mae": 4.820526318507928,
+    "rms": 9.377619721919345,
+    "max_abs": 24.47743325305518
+   },
+   "ionization": {
+    "n": 14,
+    "mean": 0.02037099645794544,
+    "mae": 4.069539467684599,
+    "rms": 5.83000690153143,
+    "max_abs": 13.973048782903547
+   },
+   "ion_humid_none": {
+    "n": 14,
+    "mean": 0.02037099645794544,
+    "mae": 4.069539467684599,
+    "rms": 5.83000690153143,
+    "max_abs": 13.973048782903547
+   },
+   "ion_humid_iec": {
+    "n": 14,
+    "mean": 0.02037099645794544,
+    "mae": 4.069539467684599,
+    "rms": 5.83000690153143,
+    "max_abs": 13.973048782903547
+   },
+   "ion_pedersen": {
+    "n": 14,
+    "mean": -2.091794397596503,
+    "mae": 5.639040387523372,
+    "rms": 10.226919139338067,
+    "max_abs": 26.336626137824382
+   }
+  },
+  "peek_dc_density": {
+   "peek": {
+    "n": 17,
+    "mean": -0.872330079154056,
+    "mae": 2.483845498515766,
+    "rms": 3.597910604598265,
+    "max_abs": 9.072248281700798
+   },
+   "ionization": {
+    "n": 17,
+    "mean": 3.548697740930255,
+    "mae": 4.141455062576855,
+    "rms": 5.1864801739628446,
+    "max_abs": 14.336733194848234
+   },
+   "ion_humid_none": {
+    "n": 17,
+    "mean": 3.548697740930255,
+    "mae": 4.141455062576855,
+    "rms": 5.1864801739628446,
+    "max_abs": 14.336733194848234
+   },
+   "ion_humid_iec": {
+    "n": 17,
+    "mean": 3.548697740930255,
+    "mae": 4.141455062576855,
+    "rms": 5.1864801739628446,
+    "max_abs": 14.336733194848234
+   },
+   "ion_pedersen": {
+    "n": 17,
+    "mean": 4.051688527566463,
+    "mae": 4.469015782791224,
+    "rms": 5.092953488178744,
+    "max_abs": 12.576447278946903
+   }
+  },
+  "whitehead_dc_field": {
+   "peek": {
+    "n": 24,
+    "mean": 2.0719672328615384,
+    "mae": 2.7917339012471576,
+    "rms": 3.168336686984304,
+    "max_abs": 5.28380714285468
+   },
+   "ionization": {
+    "n": 24,
+    "mean": 6.558909405776828,
+    "mae": 6.558909405776828,
+    "rms": 7.184394323101889,
+    "max_abs": 10.24817421815139
+   },
+   "ion_humid_none": {
+    "n": 24,
+    "mean": 6.558909405776828,
+    "mae": 6.558909405776828,
+    "rms": 7.184394323101889,
+    "max_abs": 10.24817421815139
+   },
+   "ion_humid_iec": {
+    "n": 24,
+    "mean": 6.558909405776828,
+    "mae": 6.558909405776828,
+    "rms": 7.184394323101889,
+    "max_abs": 10.24817421815139
+   },
+   "ion_pedersen": {
+    "n": 24,
+    "mean": 7.399726743459728,
+    "mae": 7.399726743459728,
+    "rms": 7.789358152753357,
+    "max_abs": 10.207377731329583
+   }
+  },
+  "peek_ac_parallel": {
+   "peek": {
+    "n": 19,
+    "mean": 4.216389690098032,
+    "mae": 4.405333949702583,
+    "rms": 5.306015849204935,
+    "max_abs": 8.721845828818221
+   },
+   "ionization": {
+    "n": 19,
+    "mean": 9.49363820949235,
+    "mae": 9.49363820949235,
+    "rms": 10.083093007018288,
+    "max_abs": 15.993791640376608
+   },
+   "ion_humid_none": {
+    "n": 19,
+    "mean": 9.49363820949235,
+    "mae": 9.49363820949235,
+    "rms": 10.083093007018288,
+    "max_abs": 15.993791640376608
+   },
+   "ion_humid_iec": {
+    "n": 19,
+    "mean": 9.49363820949235,
+    "mae": 9.49363820949235,
+    "rms": 10.083093007018288,
+    "max_abs": 15.993791640376608
+   },
+   "ion_pedersen": {
+    "n": 19,
+    "mean": 8.685487830157383,
+    "mae": 8.685487830157383,
+    "rms": 9.084936081778906,
+    "max_abs": 12.679979606822316
+   }
+  },
+  "needle": {
+   "peek": {
+    "n": 3,
+    "mean": 8.381567748886289,
+    "mae": 9.582857922937075,
+    "rms": 11.050002022901538,
+    "max_abs": 13.473319253867523
+   },
+   "ionization": {
+    "n": 3,
+    "mean": 48.438869546806096,
+    "mae": 48.438869546806096,
+    "rms": 49.03861409773616,
+    "max_abs": 55.42111062643437
+   },
+   "ion_humid_none": {
+    "n": 3,
+    "mean": 52.703633804363484,
+    "mae": 52.703633804363484,
+    "rms": 53.67127220110224,
+    "max_abs": 59.87763002336043
+   },
+   "ion_humid_iec": {
+    "n": 3,
+    "mean": 88.8923583392387,
+    "mae": 88.8923583392387,
+    "rms": 95.43977524053801,
+    "max_abs": 126.77554871587502
+   },
+   "ion_pedersen": {
+    "n": 3,
+    "mean": 37.54204752592731,
+    "mae": 37.54204752592731,
+    "rms": 38.29464620535422,
+    "max_abs": 44.01909007038953
+   }
+  },
+  "fitted_V0": {
+   "peek": {
+    "n": 3,
+    "mean": 20.082296050283663,
+    "mae": 20.082296050283663,
+    "rms": 21.543577068178102,
+    "max_abs": 27.133745529772202
+   },
+   "ionization": {
+    "n": 3,
+    "mean": 25.929462104844117,
+    "mae": 25.929462104844117,
+    "rms": 26.868921083957243,
+    "max_abs": 33.0505976492196
+   },
+   "ion_humid_none": {
+    "n": 3,
+    "mean": 26.070850648781704,
+    "mae": 26.070850648781704,
+    "rms": 27.030962247644265,
+    "max_abs": 33.26772348281506
+   },
+   "ion_humid_iec": {
+    "n": 3,
+    "mean": 27.399770645295302,
+    "mae": 27.399770645295302,
+    "rms": 28.5597476762198,
+    "max_abs": 35.296583167706316
+   },
+   "ion_pedersen": {
+    "n": 3,
+    "mean": 23.176189223012756,
+    "mae": 23.176189223012756,
+    "rms": 24.89093539913617,
+    "max_abs": 31.190667000698173
+   }
+  },
+  "nouri_humidity": {
+   "peek": {
+    "n": 20,
+    "mean": -20.140143485107508,
+    "mae": 21.40724220797576,
+    "rms": 24.004347070560062,
+    "max_abs": 39.4611224603731
+   },
+   "ionization": {
+    "n": 20,
+    "mean": -15.472849597853081,
+    "mae": 17.806738059004044,
+    "rms": 20.713216588731807,
+    "max_abs": 36.0632414652813
+   },
+   "ion_humid_none": {
+    "n": 20,
+    "mean": -15.232290049867894,
+    "mae": 17.672301000576176,
+    "rms": 20.633826568216364,
+    "max_abs": 36.032600298173165
+   },
+   "ion_humid_iec": {
+    "n": 20,
+    "mean": -13.245787280841807,
+    "mae": 16.56378388571973,
+    "rms": 20.12205491704013,
+    "max_abs": 35.77979401850705
+   },
+   "ion_pedersen": {
+    "n": 20,
+    "mean": -19.44741762775298,
+    "mae": 20.795142131285786,
+    "rms": 23.4434913875867,
+    "max_abs": 38.82147792290503
+   }
+  },
+  "d.c. wires, r <= 1.2 mm, delta = 1 (StoneLab range)": {
+   "peek": {
+    "n": 30,
+    "mean": -0.11026458156353304,
+    "mae": 4.043872343057038,
+    "rms": 6.948838086799018,
+    "max_abs": 24.47743325305518
+   },
+   "ionization": {
+    "n": 30,
+    "mean": 4.833538750100488,
+    "mae": 6.649259649231652,
+    "rms": 7.471995410771191,
+    "max_abs": 13.973048782903547
+   },
+   "ion_humid_none": {
+    "n": 30,
+    "mean": 4.833538750100488,
+    "mae": 6.649259649231652,
+    "rms": 7.471995410771191,
+    "max_abs": 13.973048782903547
+   },
+   "ion_humid_iec": {
+    "n": 30,
+    "mean": 4.833538750100488,
+    "mae": 6.649259649231652,
+    "rms": 7.471995410771191,
+    "max_abs": 13.973048782903547
+   },
+   "ion_pedersen": {
+    "n": 30,
+    "mean": 4.504094407534525,
+    "mae": 8.015623852477676,
+    "rms": 9.783301744753572,
+    "max_abs": 26.336626137824382
+   }
+  },
+  "d.c. wires + density, polarity +1": {
+   "peek": {
+    "n": 27,
+    "mean": 0.4119338818062746,
+    "mae": 3.643598869958968,
+    "rms": 5.799125563086063,
+    "max_abs": 24.47743325305518
+   },
+   "ionization": {
+    "n": 27,
+    "mean": 5.649447328376796,
+    "mae": 6.631874343492643,
+    "rms": 7.535324013148511,
+    "max_abs": 14.336733194848234
+   },
+   "ion_humid_none": {
+    "n": 27,
+    "mean": 5.649447328376796,
+    "mae": 6.631874343492643,
+    "rms": 7.535324013148511,
+    "max_abs": 14.336733194848234
+   },
+   "ion_humid_iec": {
+    "n": 27,
+    "mean": 5.649447328376796,
+    "mae": 6.631874343492643,
+    "rms": 7.535324013148511,
+    "max_abs": 14.336733194848234
+   },
+   "ion_pedersen": {
+    "n": 27,
+    "mean": 4.978483698088871,
+    "mae": 6.9827912674666415,
+    "rms": 8.662396715067347,
+    "max_abs": 26.336626137824382
+   }
+  },
+  "d.c. wires + density, polarity -1": {
+   "peek": {
+    "n": 28,
+    "mean": -1.5154491213794985,
+    "mae": 2.7977566455328087,
+    "rms": 5.291959146360447,
+    "max_abs": 24.47743325305518
+   },
+   "ionization": {
+    "n": 28,
+    "mean": 2.3389929792391406,
+    "mae": 3.7761252527047655,
+    "rms": 4.776509245894319,
+    "max_abs": 13.973048782903547
+   },
+   "ion_humid_none": {
+    "n": 28,
+    "mean": 2.3389929792391406,
+    "mae": 3.7761252527047655,
+    "rms": 4.776509245894319,
+    "max_abs": 13.973048782903547
+   },
+   "ion_humid_iec": {
+    "n": 28,
+    "mean": 2.3389929792391406,
+    "mae": 3.7761252527047655,
+    "rms": 4.776509245894319,
+    "max_abs": 13.973048782903547
+   },
+   "ion_pedersen": {
+    "n": 28,
+    "mean": 2.9559987641754573,
+    "mae": 5.142068262650434,
+    "rms": 6.905958828506418,
+    "max_abs": 26.336315536322886
+   }
+  },
+  "all fitted V0": {
+   "peek": {
+    "n": 23,
+    "mean": -14.893738328317355,
+    "mae": 21.234423143928968,
+    "rms": 23.697872500689662,
+    "max_abs": 39.4611224603731
+   },
+   "ionization": {
+    "n": 23,
+    "mean": -10.072548071414317,
+    "mae": 18.866223804113616,
+    "rms": 21.61577884795197,
+    "max_abs": 36.0632414652813
+   },
+   "ion_humid_none": {
+    "n": 23,
+    "mean": -9.844923871783163,
+    "mae": 18.7677639981682,
+    "rms": 21.576068402228046,
+    "max_abs": 36.032600298173165
+   },
+   "ion_humid_iec": {
+    "n": 23,
+    "mean": -7.944192768736965,
+    "mae": 17.97717346305567,
+    "rms": 21.412023688121554,
+    "max_abs": 35.77979401850705
+   },
+   "ion_pedersen": {
+    "n": 23,
+    "mean": -13.887816734174843,
+    "mae": 21.10571349107626,
+    "rms": 23.637315528380437,
+    "max_abs": 38.82147792290503
+   }
+  }
+ }
+}

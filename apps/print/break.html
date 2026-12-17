@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="claude:viewport-fit-sides" content="cover" /><title>Break the Print</title>
+<style>
+/* App: controls on top, specimens pulled side by side, results on the right, load curves and the search under them. */
+:root { color-scheme:dark; --bg:#0e0905; --soft:#181108; --text:#f0e8d2; --muted:#a8966f; --accent:#c49428; --line:#33271a; --bad:#e0745a; --s0:#3987e5; --s1:#d95926; --s2:#199e70; --s3:#c98500; --gl:max(16px,env(safe-area-inset-left,0px)); --gr:max(16px,env(safe-area-inset-right,0px)) }
+* { box-sizing:border-box } [hidden] { display:none!important } html,body { margin:0; height:100% }
+body { background:var(--bg); color:var(--text); font:15px/1.45 Georgia,"Times New Roman",serif; display:grid; grid-template:auto minmax(300px,1fr) 236px auto / minmax(0,1fr) 400px; min-height:100% }
+header { grid-column:1/3; display:flex; flex-wrap:wrap; gap:9px 18px; align-items:center; padding-block:11px; padding-left:var(--gl); padding-right:var(--gr); border-bottom:1px solid var(--line) }
+h1 { font-size:19px; font-weight:400; margin:0 } h2 { font-size:15px; font-weight:400; color:var(--accent); margin:0 0 6px }
+label { color:var(--muted); font-size:13px; display:flex; gap:7px; align-items:center; white-space:nowrap } output { color:var(--text); font-variant-numeric:tabular-nums }
+select,button { background:var(--soft); color:var(--text); border:1px solid var(--line); border-radius:4px; font:inherit; font-size:14px; padding:4px 9px; cursor:pointer } button:hover,select:hover { border-color:var(--accent) } button.go { border-color:var(--accent) }
+:focus-visible { outline:2px solid var(--accent); outline-offset:2px } input[type=range] { width:100px; accent-color:var(--accent) }
+#stage { position:relative; min-width:0; min-height:0 } canvas { position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none } #poster { position:absolute; inset:0; width:100%; height:100%; object-fit:contain }
+#cells { position:absolute; inset:0; display:grid; pointer-events:none } .cell { border:1px solid var(--line); padding:7px 10px; font-size:13.5px; line-height:1.3 } .cell small { color:var(--muted); display:block } .cell b { font-weight:400; display:block; font-size:19px; font-variant-numeric:tabular-nums; margin-top:3px } .cell b.broke { color:var(--bad) }
+.chip { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:6px }
+#key { position:absolute; left:10px; bottom:9px; background:#0e0905e0; border:1px solid var(--line); border-radius:4px; padding:5px 9px; font-size:12.5px; color:var(--muted); pointer-events:none; max-width:calc(100% - 20px) } #key i { display:inline-block; height:8px; width:120px; margin:0 7px; vertical-align:middle; background:linear-gradient(90deg,#4d525e,#9e7833,#faedc7) } #key u { display:inline-block; width:10px; height:10px; margin:0 5px 0 10px; border-radius:2px; text-decoration:none }
+aside { grid-row:2/4; grid-column:2; border-left:1px solid var(--line); overflow:auto; min-height:0; padding-block:13px; padding-left:var(--gl); padding-right:var(--gr) } aside p { margin:0 0 12px; color:var(--muted); font-size:13.5px }
+.row { display:grid; grid-template-columns:1fr auto; gap:1px 10px; padding:7px 0 3px } .row span { font-variant-numeric:tabular-nums } .row small { grid-column:1/3; color:var(--muted); font-size:12.5px } .bar { grid-column:1/3; height:9px; background:var(--soft); position:relative } .bar i { position:absolute; top:1px; bottom:1px; background:#6b5524 } .bar u { position:absolute; top:-2px; bottom:-2px; width:2px; background:var(--text) }
+#charts { display:grid; grid-template-columns:1fr 1fr; border-top:1px solid var(--line); min-width:0 } .chart { position:relative; padding:7px 12px 4px; min-width:0 } .chart + .chart { border-left:1px solid var(--line) } .chart h3 { font-size:13px; font-weight:400; margin:0; color:var(--muted) } svg { display:block; width:100%; height:196px; font-family:inherit } svg text { fill:var(--muted); font-size:11px } .dot { cursor:pointer }
+#tip { position:fixed; z-index:20; background:#1d150bf5; border:1px solid var(--line); border-radius:4px; padding:5px 9px; font-size:12.5px; pointer-events:none; max-width:280px }
+footer { grid-column:1/3; border-top:1px solid var(--line); padding-block:8px; padding-left:var(--gl); padding-right:var(--gr); font-size:13px; color:var(--muted) } .warn { color:var(--bad) }
+@media (max-width:900px) { .cell { font-size:12px; padding:5px 7px } .cell b { font-size:16px } .cell small { font-size:10.5px } body { height:auto; grid-template:auto 66vh auto auto auto / minmax(0,1fr) } header,footer,aside { grid-column:1 } aside { grid-row:auto; min-height:auto; overflow:visible; border-left:0; border-top:1px solid var(--line) } #charts { grid-template-columns:minmax(0,1fr) } .chart + .chart { border-left:0; border-top:1px solid var(--line) } header label { flex-wrap:wrap } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Break the Print</h1>
+  <label for="part">Part <select id="part"></select></label>
+  <button id="go" class="go">Pull</button><button id="reset">Start over</button>
+  <label for="cut">Cut <select id="cut"><option value="-1">None</option><option value="1" selected>Front to back</option><option value="0">Side to side</option><option value="2">Top down</option></select></label>
+  <input id="cutAt" type="range" min="0" max="1" step="0.005" value="0.5" aria-label="Where to cut" />
+  <label for="colour">Colour <select id="colour"><option>How close it came to breaking</option><option>What broke</option><option>Bead direction</option></select></label>
+  <label for="exag">Exaggerate <input id="exag" type="range" min="1" max="12" step="0.5" value="3" /><output id="exagV"></output></label>
+  <label for="weld">Weld strength <input id="weld" type="range" min="0.2" max="1" step="0.05" value="0.6" /><output id="weldV"></output></label>
+</header>
+<div id="stage"><canvas id="canvas"></canvas><img id="poster" src="/break-poster.jpg" alt="Four printed hooks, cut open, after breaking" hidden /><div id="cells"></div><div id="key"></div></div>
+<aside><h2>How much each print holds</h2><p id="lead"></p><div id="table"></div>
+<div id="best"></div>
+<h2 style="margin-top:16px">How far to trust it</h2>
+<p>On published ABS pull tests, predicted before their strengths were read, this model put all 12 clearly different pairs in order (counting plastic alone: 6). Simple laminate theory did as well on those plain bars. Absolute strengths were 18–62% too low, because how well beads weld changes with how tightly they are packed. So read the order, not the newtons. No hook has been tested.</p>
+<p>Weld strength here is a share of solid plastic, the same everywhere in a print. Halving the cell size moved hook loads by 7% typically, 19% for one in ten and 48% at worst (sparse infill under a single skin), so nothing closer than 15% is called, and hooks must clear that on both grids. Brittle fracture only: no plastic flow, creep, heat history or supports. Plastic is generic PLA (3 GPa, 55 MPa).</p></aside>
+<div id="charts"><div class="chart"><h3 id="curveT">Load against pull</h3><svg id="curve" role="img" aria-label="Load against pull distance for each print"></svg></div><div class="chart" id="searchBox"><h3>Search: load held against plastic used. Click a dot to print it and break it.</h3><svg id="search" role="img" aria-label="Load held against plastic used for every candidate"></svg></div></div>
+<footer id="status">Starting…</footer><div id="tip" hidden></div>
+<script type="module" src="/src/break/main.ts"></script>
+</body></html>

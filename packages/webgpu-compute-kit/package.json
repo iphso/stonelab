@@ -1,0 +1,65 @@
+{
+  "name": "webgpu-compute-kit",
+  "version": "0.0.1",
+  "license": "Apache-2.0",
+  "description": "Graph-agnostic WebGPU compute plumbing: device setup, static-shape buffer pooling with multi-frame pipelining, a WGSL pipeline cache/dispatcher, and GPU timestamp profiling.",
+  "type": "module",
+  "main": "dist/index.js",
+  "module": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    },
+    "./bench-stats": {
+      "import": "./dist/bench-stats.js",
+      "types": "./dist/bench-stats.d.ts"
+    },
+    "./testing": {
+      "import": "./dist/testing.js",
+      "types": "./dist/testing.d.ts"
+    },
+    "./bench-runner": {
+      "import": "./bench/runner.mjs"
+    },
+    "./node-gpu": {
+      "import": "./bench/node-gpu.mjs",
+      "types": "./bench/node-gpu.d.mts"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "vite build && tsc -p tsconfig.build.json",
+    "test": "npm run typecheck && vitest run",
+    "bench:poisson": "vite-node bench/poisson-bench.ts --",
+    "test:gpu": "vitest run --config vitest.gpu.config.ts",
+    "bench:quant": "vite-node bench/quant-bench.ts --",
+    "determinism:chrome": "node bench/determinism-chrome.mjs",
+    "prepare": "test -f dist/index.js || npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "@webgpu/types": "latest",
+    "puppeteer-core": "^23.11.1",
+    "typescript": "^5.6.3",
+    "vite": "^5.4.10",
+    "vitest": "^2.1.4",
+    "webgpu": "^0.3.10"
+  },
+  "dependencies": {
+    "fflate": "^0.8.2"
+  },
+  "peerDependencies": {
+    "puppeteer-core": ">=22",
+    "webgpu": ">=0.3.10"
+  },
+  "peerDependenciesMeta": {
+    "puppeteer-core": {
+      "optional": true
+    },
+    "webgpu": {
+      "optional": true
+    }
+  }
+}

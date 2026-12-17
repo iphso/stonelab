@@ -1,0 +1,80 @@
+{
+  "source": "M. S. El-Morsi, 'Optimization of Direct-Contact Spray Coolers', PhD thesis, University of Wisconsin-Madison, 2002. validation/literature/elmorsi_2002.pdf",
+  "page_convention": "pdf_page = page index in the PDF file (1-based); printed_page = number printed on the page (= pdf_page - 21 in chapters 3-5).",
+  "apparatus": {
+    "orientation": {"value": "horizontal (circular duct, slightly inclined downwards in the water flow direction for drainage); air and water counterflow along the axis, gravity TRANSVERSE to the axis", "src": "Sec. 3.1, pdf 57-58 / printed 36-37; Fig. 3-2"},
+    "duct_diameter_m": {"value": 0.20, "src": "Sec. 3.1 and 3.1.2, pdf 57-59 / printed 36-38"},
+    "test_section_length_m": {"value": 3.48, "src": "Sec. 3.1, pdf 58 / printed 37"},
+    "spray_chamber_length_m": {"value": 1.52, "src": "Sec. 3.1.2, pdf 59 / printed 38; Fig. 3-2"},
+    "inlet_zone_length_m": {"value": 0.82, "src": "Sec. 3.1.1, pdf 58 / printed 37; Fig. 3-2"},
+    "exit_zone": {"value": "0.82 m at 0.20 m dia (exit dry-bulb thermopile, 18 TCs) then 0.33 m at 0.15 m dia (wet bulb, vane anemometer)", "src": "Sec. 3.1.3, pdf 60 / printed 39"},
+    "nozzle_position": {"value": "on the axis at the exit-side end of the 1.52 m spray chamber, spraying upstream (against the air); a screen/drift eliminator ~0.05 m downstream of it; water drains through a port ~1.19 m upstream of the nozzle (0.33 m from the chamber inlet)", "src": "Sec. 3.1.2, pdf 59 / printed 38; Fig. 3-2, pdf 58 / printed 37"},
+    "screens": {"value": "flow straighteners at both ends of the inlet zone and a screen downstream of the nozzle; the measured dp spans the test section and includes them", "src": "Sec. 3.1.1-3.1.2, Fig. 3-2"},
+    "insulated": {"value": true, "src": "Sec. 3.6.4.1, pdf 81 / printed 60"},
+    "pressure_basis_kPa": {"value": 101.325, "src": "Eq. 3.2 text, pdf 75 / printed 54: psychrometrics evaluated at 101.325 kPa"},
+    "air_mass_flow_formula": {"value": "m_air = V_cfm * 0.00047 * rho_air_out (exit dry/wet bulb, 101.325 kPa)", "src": "Eq. 3.2, pdf 75 / printed 54"},
+    "water_mass_flow_formula": {"value": "m_water = V_gpm * 0.000063 * rho_water", "src": "Eq. 3.1, pdf 75 / printed 54"}
+  },
+  "nozzle": {
+    "model": {"value": "Spraying Systems Quick FullJet QLH-SS-25 tip on QJJL body, full cone", "src": "Sec. 3.1.2, pdf 59 / printed 38"},
+    "orifice_diameter_mm": {"value": 4.8, "src": "Sec. 3.1.2, pdf 59 / printed 38 (4.75 mm 'jet diameter' in Sec. 4.7, pdf 135 / printed 114)"},
+    "catalog_capacity": {"pressure_kPa": [34.5, 48.3, 68.9, 137, 206, 275, 423, 551, 689, 1034],
+                          "capacity_l_min": [6.81, 7.9, 9.5, 13.2, 15.9, 18.2, 22.0, 25.4, 28.0, 33.7],
+                          "src": "Table 3-1, pdf 60 / printed 39"},
+    "catalog_spray_angle_deg": {"pressure_kPa": [48.3, 137, 551], "full_angle_deg": [64, 67, 61], "src": "Table 3-1 continued, pdf 60 / printed 39"},
+    "measured_cone_angle_deg": {"pressure_kPa": [30, 50, 70, 115, 172], "full_angle_deg": [60, 64, 69, 68.5, 72],
+                                 "src": "Fig. 4-29, pdf 136 / printed 115 -- DIGITIZED from the plot by eye (+-1 deg, +-5 kPa); no tabulated values in the thesis"}
+  },
+  "drop_size_table_4_4": {
+    "src": "Table 4-4 'Summary of experimental results' (photographic, ImageJ), pdf 133 / printed 112",
+    "columns": ["flow_l_s", "injection_pressure_kPa", "void_fraction", "D10_mm", "D20_mm", "D32_mm"],
+    "rows": [
+      [0.1008, 38.0, 0.961, 0.8, 1.413, 3.567],
+      [0.1401, 71.12, 0.946, 0.6741, 0.9959, 2.797],
+      [0.1723, 105.5, 0.931, 0.6268, 0.8898, 2.374],
+      [0.1958, 136.3, 0.931, 0.6178, 0.877, 2.33]
+    ],
+    "uncertainty_mm": {"D10": [0.029, 0.043, 0.028, 0.028], "D20": [0.052, 0.061, 0.048, 0.040], "D32": [0.439, 0.272, 0.213, 0.235]},
+    "full_distribution": "NOT tabulated: the thesis gives only the D10/D20/D32 means (Fig. 4-5 is an illustrative histogram, not a measured QLH-SS-25 distribution)."
+  },
+  "runs": [
+    {"id": "T3-5_run1", "src": "Table 3-5, pdf 78 / printed 57", "regime": "evaporative cooling (water above inlet dew point)",
+     "inlet_air": {"T_db_C": 27.34, "T_dp_C": 9.1, "unc": {"T_db": 0.05, "T_dp": 0.2}},
+     "air_flow_cfm": 181.2, "water_flow_gpm": 1.301, "water_in_C": 14.83,
+     "measured": {"T_db_out_C": 22.32, "T_wb_out_C": 16.39, "water_out_C": 14.83, "Q_air_W": 14.54, "Q_water_W": 7.03, "SHR": 0.50, "effectiveness": 0.40,
+                  "dp_Pa": 58.0, "dp_src": "Fig. 3-13, pdf 80 / printed 59 -- DIGITIZED (+-0.5 Pa); across the whole test section incl. screens/straighteners"},
+     "note": "Table 3-5 air-side 'Rate of energy transfer' is labelled [W]; the water-side Q_water=7 W is consistent with 0.08 kg/s * 4.19 * (14.83-14.83) ~ 0 within resolution -- near-adiabatic run."},
+    {"id": "T3-5_run2", "src": "Table 3-5, pdf 78 / printed 57", "regime": "evaporative cooling",
+     "inlet_air": {"T_db_C": 27.36, "T_dp_C": 9.1, "unc": {"T_db": 0.05, "T_dp": 0.2}},
+     "air_flow_cfm": 152.3, "water_flow_gpm": 1.844, "water_in_C": 14.57,
+     "measured": {"T_db_out_C": 18.28, "T_wb_out_C": 16.0, "water_out_C": 14.72, "Q_air_W": 107.6, "Q_water_W": 77.01, "SHR": 0.53, "effectiveness": 0.71,
+                  "dp_Pa": 60.0, "dp_src": "Fig. 3-13, pdf 80 / printed 59 -- DIGITIZED"}},
+    {"id": "T3-5_run3", "src": "Table 3-5, pdf 78 / printed 57", "regime": "evaporative cooling",
+     "inlet_air": {"T_db_C": 26.35, "T_dp_C": 8.5, "unc": {"T_db": 0.05, "T_dp": 0.2}},
+     "air_flow_cfm": 123.2, "water_flow_gpm": 2.423, "water_in_C": 14.7,
+     "measured": {"T_db_out_C": 16.02, "T_wb_out_C": 15.38, "water_out_C": 14.84, "Q_air_W": 85.55, "Q_water_W": 90.67, "SHR": 0.52, "effectiveness": 0.89,
+                  "dp_Pa": 65.0, "dp_src": "Fig. 3-13, pdf 80 / printed 59 -- DIGITIZED"}},
+    {"id": "T3-5_run4", "src": "Table 3-5, pdf 78 / printed 57", "regime": "evaporative cooling",
+     "inlet_air": {"T_db_C": 24.79, "T_dp_C": 8.9, "unc": {"T_db": 0.05, "T_dp": 0.2}},
+     "air_flow_cfm": 107.1, "water_flow_gpm": 2.746, "water_in_C": 14.07,
+     "measured": {"T_db_out_C": 15.03, "T_wb_out_C": 14.6, "water_out_C": 14.29, "Q_air_W": 136.4, "Q_water_W": 159.8, "SHR": 0.56, "effectiveness": 0.91,
+                  "dp_Pa": 66.0, "dp_src": "Fig. 3-13, pdf 80 / printed 59 -- DIGITIZED"}},
+    {"id": "T3-6_cool_dehum", "src": "Table 3-6, pdf 86 / printed 65 (text Sec. 3.6.5, pdf 85 / printed 64)", "regime": "cooling and dehumidification (water at 0.58 C, below inlet dew point 17 C)",
+     "inlet_air": {"T_db_C": 30.52, "T_dp_C": 17.0, "unc": {"T_db": 0.05, "T_dp": 0.2}},
+     "air_flow_cfm": 193.1, "water_flow_gpm": 1.96, "water_in_C": 0.58,
+     "measured": {"T_db_out_C": 18.56, "T_wb_out_C": 17.21, "water_out_C": 3.37, "Q_air_W": 1419.0, "Q_water_W": 1460.0, "SHR": 0.92, "effectiveness": 0.4,
+                  "latent_fraction": 0.075, "latent_src": "Sec. 3.6.5 text, pdf 85 / printed 64",
+                  "dp_Pa": null, "dp_src": "not reported for this run"},
+     "note": "Table 3-6 labels the exit wet bulb 'Exit Wet-point'; Q unc +-0.05 kW (air), +-0.04 kW (water)."}
+  ],
+  "elmorsi_model": {
+    "src": "Table 5-7 'Summary of the model validation experiment', pdf 176 / printed 155; model setup Sec. 5.2 (FLUENT 2-D, k-epsilon, 100 injections, single drop size), pdf 148-154 / printed 127-133",
+    "run": "T3-6_cool_dehum",
+    "droplet_diameter_mm": 1.168,
+    "droplet_diameter_note": "single size; equals D20 of Table 4-4 interpolated to 0.1237 l/s (1.96 gpm)",
+    "reflect_wall": {"T_db_out_C": 10.26, "water_out_C": 5.10, "effectiveness": 0.68},
+    "escape_wall": {"T_db_out_C": 25.96, "water_out_C": 1.88, "effectiveness": 0.15},
+    "experiment_as_listed": {"T_db_out_C": 18.56, "water_out_C": 3.37, "effectiveness": 0.4},
+    "author_claim": "the experiment is ~ the arithmetic mean of the reflect and escape bounds (pdf 176 / printed 155); no outlet humidity or dp predicted"
+  }
+}

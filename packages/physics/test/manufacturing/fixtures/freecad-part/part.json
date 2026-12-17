@@ -1,0 +1,91 @@
+{
+ "ops": [
+  {
+   "name": "FACE",
+   "tool": "T1 D10 3fl",
+   "commands": 39,
+   "cycleTime": "00:00:43",
+   "base": [
+    [
+     "Face2"
+    ]
+   ]
+  },
+  {
+   "name": "ADAPTIVE",
+   "tool": "T1 D10 3fl",
+   "commands": 1267,
+   "cycleTime": "00:00:25",
+   "base": [
+    [
+     "Face21"
+    ]
+   ]
+  },
+  {
+   "name": "POCKET",
+   "tool": "T2 D6 3fl",
+   "commands": 31,
+   "cycleTime": "00:00:28",
+   "base": [
+    [
+     "Face22"
+    ]
+   ]
+  },
+  {
+   "name": "HELIX",
+   "tool": "T2 D6 3fl",
+   "commands": 40,
+   "cycleTime": "00:00:44",
+   "base": [
+    [
+     "Face20"
+    ]
+   ]
+  },
+  {
+   "name": "PROFILE",
+   "tool": "T1 D10 3fl",
+   "commands": 39,
+   "cycleTime": "00:00:51",
+   "base": []
+  },
+  {
+   "name": "SURFACE",
+   "tool": "T2 D6 3fl",
+   "commands": 515,
+   "cycleTime": "00:03:00",
+   "base": [
+    [
+     "Face3"
+    ]
+   ]
+  }
+ ],
+ "stock": [
+  -3.0,
+  -3.0,
+  0.0,
+  83.0,
+  63.0,
+  21.5
+ ],
+ "tools": {
+  "T1 D10 3fl": {
+   "D": 10.0,
+   "flutes": 3,
+   "rpm": 8000.0
+  },
+  "T2 D6 3fl": {
+   "D": 6.0,
+   "flutes": 3,
+   "rpm": 10000.0
+  }
+ },
+ "freecad": [
+  "26",
+  "3",
+  "0"
+ ]
+}

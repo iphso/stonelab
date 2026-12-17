@@ -1,0 +1,43 @@
+{
+  "name": "@stonelab/app-fire",
+  "license": "Apache-2.0",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Real-time 3D fire in the browser: combustion, buoyancy, vorticity and turbulence on an open MAC grid in WebGPU compute, blackbody volume rendering. Part of Crucible.",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "npm run typecheck && vitest run",
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "physics": "vite-node scripts/physics-check.ts --",
+    "snapshot": "vite-node scripts/snapshot.ts --",
+    "film": "vite-node scripts/film.ts --",
+    "profile": "vite-node scripts/profile.ts --",
+    "trace": "vite-node scripts/scene-trace.ts --",
+    "validate": "vite-node scripts/validate.ts --",
+    "app-check": "node scripts/app-check.mjs",
+    "build:artifact": "node scripts/build-artifact.mjs",
+    "flipbook": "vite-node scripts/flipbook.ts --",
+    "window-trace": "vite-node scripts/window-trace.ts --",
+    "embed-check": "vite-node scripts/embed-check.ts --",
+    "host-fire": "vite-node scripts/host-fire.ts --",
+    "compile-count": "vite-node scripts/compile-count.ts",
+    "build-cost": "vite-node scripts/build-cost.ts"
+  },
+  "dependencies": {
+    "@stonelab/physics": "*",
+    "@stonelab/render": "*",
+    "webgpu-compute-kit": "*"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "@webgpu/types": "latest",
+    "puppeteer-core": "^23.11.1",
+    "typescript": "^5.6.3",
+    "vite": "^5.4.10",
+    "vite-node": "^2.1.4",
+    "vitest": "^2.1.4",
+    "webgpu": "^0.3.10"
+  }
+}

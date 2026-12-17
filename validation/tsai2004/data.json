@@ -1,0 +1,22 @@
+{
+ "source": {
+  "citation": "Tsai, C.-J.; Lin, J.-S.; Aggarwal, S. G.; Chen, D.-R. Thermophoretic Deposition of Particles in Laminar and Turbulent Tube Flows. Aerosol Sci. Technol. 2004, 38(2), 131-139.",
+  "doi": "10.1080/02786820490251358",
+  "retrieved_from": "open copy, National Yang Ming Chiao Tung University institutional repository: https://ir.lib.nycu.edu.tw/bitstreams/a2773a7a-3547-419f-a6cc-44c4516d6ba9/download",
+  "data_extraction": "efficiencies read by eye from the rendered Figs. 4a,b and 5a-c (neutral particles, 'experiment' points); +-0.3 % reading error on top of the paper's ~+-20 % error bars. Conditions verbatim from Table 2 and the figure legends.",
+  "related": ["Romay, Takagaki, Pui & Liu 1998, J. Aerosol Sci. 29:943, doi 10.1016/S0021-8502(98)00004-4 (same method, paywalled; its 1-D formula is the turbulent reference line, as printed in Tsai 2004 Table 1)",
+              "Lin & Tsai 2003, J. Aerosol Sci. 34:569, doi 10.1016/S0021-8502(03)00023-5 (laminar fit eta = 0.783 beta^0.94, beta = Pr Kth (Te-Tw)/Tw)"]
+ },
+ "conditions": {
+  "tube_ID_m": 0.0043, "cooled_length_m": 1.18, "conditioning_length_m": 1.56, "material": "stainless steel",
+  "T_wall_K": 296.0, "carrier": "dry air, 1 atm", "particles": "NaCl, DMA-classified, charge-neutralised (electrical condenser)",
+  "src": "Table 2; Sec. 2"
+ },
+ "cases": [
+  {"figure": "Fig. 4a", "Re": 1340, "flow_L_min": 4, "T_e_K": 343, "dp_um": [0.04, 0.1, 0.2, 0.35, 0.5], "eta_pct": [5.7, 5.4, 5.2, 5.0, 5.0]},
+  {"figure": "Fig. 4b", "Re": 1340, "flow_L_min": 4, "T_e_K": 373, "dp_um": [0.04, 0.1, 0.2, 0.35, 0.5], "eta_pct": [8.7, 8.2, 7.9, 7.6, 7.3]},
+  {"figure": "Fig. 5a", "Re": 6580, "flow_L_min": 20, "T_e_K": 343, "dp_um": [0.04, 0.1, 0.2, 0.35, 0.5], "eta_pct": [5.6, 5.0, 4.6, 4.4, 4.3]},
+  {"figure": "Fig. 5b", "Re": 10200, "flow_L_min": 32, "T_e_K": 343, "dp_um": [0.04, 0.1, 0.2, 0.35, 0.5], "eta_pct": [5.8, 5.6, 5.2, 4.9, 4.7]},
+  {"figure": "Fig. 5c", "Re": 10200, "flow_L_min": 32, "T_e_K": 398, "dp_um": [0.04, 0.1, 0.2, 0.35, 0.5], "eta_pct": [12.3, 11.8, 11.1, 10.8, 10.3]}
+ ]
+}

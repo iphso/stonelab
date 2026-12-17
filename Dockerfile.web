@@ -1,0 +1,20 @@
+# The browser side: @stonelab/physics, @stonelab/render and the demo apps (Node 20).
+#
+# The compute kits are npm workspaces in packages/; webgpu-compute-kit builds its dist/ in
+# its `prepare` script during npm ci.
+FROM node:20-bookworm-slim
+
+WORKDIR /workspace
+COPY package.json package-lock.json ./
+COPY packages/webgpu-compute-kit/ packages/webgpu-compute-kit/
+COPY packages/wasm-compute-kit/package.json packages/wasm-compute-kit/
+COPY packages/physics/package.json packages/physics/
+COPY packages/render/package.json packages/render/
+COPY apps/fire/package.json apps/fire/
+COPY apps/water/package.json apps/water/
+COPY apps/heat/package.json apps/heat/
+RUN npm ci
+
+COPY packages/ packages/
+COPY apps/ apps/
+CMD ["npm", "test"]

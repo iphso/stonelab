@@ -1,0 +1,524 @@
+{
+ "source": {
+  "citation": "Fu, H.; Xu, W.; Liu, Z.; Yan, K. Fog Droplet Collection by Corona Discharge in a Needle-Cylinder Electrostatic Precipitator with a Water Cooling System. Separations 2022, 9, 169.",
+  "doi": "10.3390/separations9070169",
+  "license": "CC BY 4.0",
+  "files": [
+   "validation/literature/fu2022_separations_9_169.pdf",
+   "validation/literature/fu2022_separations_9_169.htm"
+  ],
+  "retrieved_from": "web.archive.org snapshot of www.mdpi.com/2297-8739/9/7/169/pdf?version=1657099810 (mdpi.com returns 403 to scripted clients; Europe PMC/Unpaywall list no copy)"
+ },
+ "geometry": {
+  "table1_tube_side_mm": {
+   "ID": 104,
+   "OD": 108,
+   "wall": 2,
+   "length": 1100,
+   "src": "Table 1"
+  },
+  "table1_shell_side_mm": {
+   "ID": 129,
+   "OD": 133,
+   "wall": 2,
+   "length": 950,
+   "src": "Table 1 (water jacket = cooled length)"
+  },
+  "electrode": {
+   "support_tube_diameter_mm": 8,
+   "support_length_mm": 950,
+   "n_needles": 86,
+   "needle_diameter_mm": 1.2,
+   "needle_length_mm": 10,
+   "same_direction_pitch_mm": 42,
+   "tip_curvature_um": 150,
+   "arrangement": "cross-needle (needles in four directions, Fig. 4 photo), stainless",
+   "src": "Sec. 2.1, Figs. 4-5"
+  },
+  "derived": {
+   "tip_radius_from_axis_mm": 14,
+   "tip_to_wall_gap_mm": 38,
+   "active_length_mm_est": 903,
+   "note": "derived here, not stated; the paper calls 42 mm 'the same as the discharge gap', whereas 52 - 4 - 10 = 38 mm tip to wall"
+  },
+  "flow": "vertical tube, wet air in at the bottom, out at the top; condensate drained at the bottom; cooling water in at the bottom of the jacket, out at the top (Fig. 2)",
+  "power_supply": "negative DC 0-60 kV, current resolution 1 uA (Sec. 2.1)"
+ },
+ "fig6_VI": {
+  "conditions": "inlet 70 C, 0.72 m/s, negative polarity, RH (at 70 C) 7/50/90 %",
+  "curves": {
+   "7": {
+    "V_kV": [
+     -0.0,
+     -5.2,
+     -8.0,
+     -10.0,
+     -12.0,
+     -14.0,
+     -16.0,
+     -18.0
+    ],
+    "I_mA": [
+     0.0,
+     0.0,
+     0.1644,
+     0.3978,
+     0.7303,
+     1.1644,
+     1.6832,
+     2.3059
+    ]
+   },
+   "50": {
+    "V_kV": [
+     -0.0,
+     -4.5,
+     -8.0,
+     -12.0,
+     -16.0,
+     -20.0,
+     -22.0
+    ],
+    "I_mA": [
+     0.0,
+     0.0,
+     0.1197,
+     0.503,
+     1.1064,
+     1.9044,
+     2.4026
+    ]
+   },
+   "90": {
+    "V_kV": [
+     -0.0,
+     -4.5,
+     -8.0,
+     -12.0,
+     -16.0,
+     -20.0,
+     -22.0,
+     -24.0
+    ],
+    "I_mA": [
+     0.0,
+     0.0,
+     0.087,
+     0.4062,
+     0.9105,
+     1.6457,
+     2.0568,
+     2.5695
+    ]
+   }
+  },
+  "src": "Fig. 6 vector polylines (page 5 of the PDF)",
+  "text_check": "Sec. 3.1: at -16 kV 1683/1107/910 uA at RH 7/50/90 % -- matches the polylines"
+ },
+ "onset_breakdown": {
+  "onset_wet_kV": 4.5,
+  "onset_dry_kV": 5.2,
+  "breakdown_kV": {
+   "7": 20,
+   "50": 24,
+   "90": 26
+  },
+  "last_plotted_kV": {
+   "7": 18,
+   "50": 22,
+   "90": 24
+  },
+  "src": "Sec. 3.1 text ('corona voltage about 4.5 kV in wet air, 0.7 kV lower than in dry air'; 'breakdown voltage about 20, 24 and 26 kV'); Fig. 6 first non-zero point: -5.2 kV at RH 7 %, -8 kV (first point after -4.5 kV) at 50/90 %"
+ },
+ "fig7_collection": {
+  "conditions": "inlet 70 C, RH 67 %, cooling water ~20 C; 0 kV = cooled wall only",
+  "V_kV": [
+   0,
+   -12,
+   -16,
+   -20,
+   -22
+  ],
+  "N_kg_h": {
+   "0.72": [
+    1.96,
+    3.13,
+    3.2,
+    3.34,
+    3.31
+   ],
+   "1.08": [
+    1.71,
+    2.4,
+    2.69,
+    3.04,
+    2.81
+   ],
+   "1.38": [
+    1.43,
+    1.75,
+    1.89,
+    2.34,
+    2.31
+   ],
+   "1.54": [
+    1.26,
+    1.57,
+    1.71,
+    1.86,
+    1.96
+   ]
+  },
+  "src": "Fig. 7a-d bar labels",
+  "text_check": "Sec. 3.2: +60/40/22/25 % at -12 kV vs 0 kV (= labels); text quotes 3.16 -> 3.37 kg/h for -12 -> -20 kV at 0.72 m/s where the bars read 3.13 -> 3.34"
+ },
+ "fig8_outlet_T": {
+  "conditions": "0.72 m/s, RH 67 %, cooling water ~20 C",
+  "curves": {
+   "80": {
+    "V_kV": [
+     -0.0,
+     -4.5,
+     -8.0,
+     -12.0,
+     -16.0,
+     -20.0,
+     -22.0
+    ],
+    "T_out_C": [
+     60.12,
+     60.12,
+     59.51,
+     58.18,
+     56.6,
+     55.23,
+     54.52
+    ]
+   },
+   "70": {
+    "V_kV": [
+     -0.0,
+     -4.5,
+     -8.0,
+     -12.0,
+     -16.0,
+     -20.0,
+     -22.0
+    ],
+    "T_out_C": [
+     55.01,
+     55.01,
+     54.89,
+     53.66,
+     52.55,
+     51.72,
+     51.04
+    ]
+   }
+  },
+  "src": "Fig. 8 vector polylines (page 8)",
+  "text_check": "Sec. 3.3 says the outlet temperature drop (0 -> -22 kV) was 5.88 C (70 C inlet) and 3.97 C (80 C); the plotted lines give 3.97 C for 70 C and 5.59 C for 80 C"
+ },
+ "fig9_inlet_T": {
+  "conditions": "0.72 m/s, RH 67 %",
+  "V_kV": [
+   0,
+   -8,
+   -12,
+   -16,
+   -20,
+   -22
+  ],
+  "N_kg_h": {
+   "70": [
+    1.96,
+    2.56,
+    3.13,
+    3.2,
+    3.34,
+    3.31
+   ],
+   "80": [
+    1.64,
+    2.26,
+    2.78,
+    3.08,
+    3.33,
+    3.46
+   ]
+  },
+  "src": "Fig. 9 bar labels"
+ },
+ "fig10_energy_eff_inlet_T": {
+  "V_kV": [
+   -12,
+   -16,
+   -20,
+   -22
+  ],
+  "eta_kg_kWh": {
+   "70": [
+    659,
+    225,
+    108,
+    76.1
+   ],
+   "80": [
+    565,
+    210,
+    100,
+    76.4
+   ]
+  },
+  "src": "Fig. 10 bar labels"
+ },
+ "fig11_particles": {
+  "conditions": "1.22 m/s, inlet 70 C, RH 67 %, cooling water ~20 C at 100 L/h; moxa smoke 30 nm-10 um",
+  "V_kV": [
+   0,
+   -8,
+   -12,
+   -16,
+   -20,
+   -22
+  ],
+  "N_kg_h": {
+   "without": [
+    1.44,
+    1.58,
+    1.68,
+    1.93,
+    2.17,
+    2.38
+   ],
+   "with": [
+    1.51,
+    1.7,
+    1.79,
+    2.02,
+    2.26,
+    2.44
+   ]
+  },
+  "src": "Fig. 11 bar labels (rotated)"
+ },
+ "fig13_energy_eff": {
+  "V_kV": [
+   -12,
+   -16,
+   -20,
+   -22
+  ],
+  "eta_kg_kWh": {
+   "0.72": [
+    659,
+    225,
+    108,
+    76.1
+   ],
+   "1.08": [
+    427,
+    157,
+    80.2,
+    53.6
+   ],
+   "1.38": [
+    351,
+    122,
+    68.9,
+    48.1
+   ],
+   "1.54": [
+    253,
+    94.2,
+    47.7,
+    36.3
+   ]
+  },
+  "src": "Fig. 13 bar labels",
+  "text_check": "Sec. 3.5 quotes 645/219/102 kg/kWh at 0.72 m/s where the bars read 659/225/108"
+ },
+ "table2_economics": {
+  "V_kV": [
+   -12,
+   -16,
+   -20
+  ],
+  "eta_kg_kWh": [
+   659,
+   225,
+   108
+  ],
+  "water_CNY_t": 4.1,
+  "income_CNY_kWh": [
+   2.7,
+   0.92,
+   0.44
+  ],
+  "power_CNY_kWh": 0.5,
+  "net_CNY_kWh": [
+   2.2,
+   0.42,
+   -0.06
+  ],
+  "src": "Table 2 (Sec. 3.5 text quotes 2.64 / 2.14 CNY at -12 kV)"
+ },
+ "derived_current_during_collection": {
+  "by_velocity": {
+   "0.72": {
+    "V_kV": [
+     -12,
+     -16,
+     -20,
+     -22
+    ],
+    "I_mA": [
+     0.3958,
+     0.8889,
+     1.5463,
+     1.9771
+    ],
+    "note": "I = N / (eta * |U|) from Eq. 3 with N = Fig. 7 total collection (kg/h), eta (kg/kWh) = Fig. 13; Fig. 9/10 at 0.72 m/s give the same eta with the same N, which confirms eta uses the total N, not the increment over 0 kV."
+   },
+   "1.08": {
+    "V_kV": [
+     -12,
+     -16,
+     -20,
+     -22
+    ],
+    "I_mA": [
+     0.4684,
+     1.0709,
+     1.8953,
+     2.383
+    ],
+    "note": "I = N / (eta * |U|) from Eq. 3 with N = Fig. 7 total collection (kg/h), eta (kg/kWh) = Fig. 13; Fig. 9/10 at 0.72 m/s give the same eta with the same N, which confirms eta uses the total N, not the increment over 0 kV."
+   },
+   "1.38": {
+    "V_kV": [
+     -12,
+     -16,
+     -20,
+     -22
+    ],
+    "I_mA": [
+     0.4155,
+     0.9682,
+     1.6981,
+     2.183
+    ],
+    "note": "I = N / (eta * |U|) from Eq. 3 with N = Fig. 7 total collection (kg/h), eta (kg/kWh) = Fig. 13; Fig. 9/10 at 0.72 m/s give the same eta with the same N, which confirms eta uses the total N, not the increment over 0 kV."
+   },
+   "1.54": {
+    "V_kV": [
+     -12,
+     -16,
+     -20,
+     -22
+    ],
+    "I_mA": [
+     0.5171,
+     1.1346,
+     1.9497,
+     2.4543
+    ],
+    "note": "I = N / (eta * |U|) from Eq. 3 with N = Fig. 7 total collection (kg/h), eta (kg/kWh) = Fig. 13; Fig. 9/10 at 0.72 m/s give the same eta with the same N, which confirms eta uses the total N, not the increment over 0 kV."
+   }
+  },
+  "conditions": "RH 67 %, 70 C inlet, fog present"
+ },
+ "conditions_misc": {
+  "cooling_water_C": 20,
+  "cooling_water_L_h": {
+   "value": 100,
+   "stated_only_for": "Sec. 3.4 runs"
+  },
+  "inlet_RH_pct": 67,
+  "inlet_T_C": [
+   70,
+   80
+  ],
+  "velocities_m_s": [
+   0.72,
+   1.08,
+   1.38,
+   1.54
+  ],
+  "velocity_definition": "not stated; taken as the bulk velocity in the 104 mm tube"
+ },
+ "not_reported": [
+  "inlet liquid (fog) loading",
+  "fog droplet size distribution",
+  "how the fog/steam is metered",
+  "wall or cooling-water outlet temperatures",
+  "RH at the outlet (measured but not reported)",
+  "currents during the collection runs (only derivable from Eq. 3)",
+  "measurement uncertainty / repeats",
+  "whether Fig. 6 was taken with the cooling on"
+ ],
+ "mass_balance_derived": {
+  "by_velocity": {
+   "0.72": {
+    "vapor_in_kg_h": 2.93,
+    "condensable_if_saturated_at_Tout_0kV_kg_h": 0.868,
+    "measured_0kV_kg_h": 1.96,
+    "measured_max_kg_h": 3.34,
+    "min_inlet_liquid_kg_h": 2.472,
+    "min_inlet_liquid_g_m3": 112.3
+   },
+   "1.08": {
+    "vapor_in_kg_h": 4.395,
+    "condensable_if_saturated_at_Tout_0kV_kg_h": 1.302,
+    "measured_0kV_kg_h": 1.71,
+    "measured_max_kg_h": 3.04,
+    "min_inlet_liquid_kg_h": 1.738,
+    "min_inlet_liquid_g_m3": 52.6
+   },
+   "1.38": {
+    "vapor_in_kg_h": 5.616,
+    "condensable_if_saturated_at_Tout_0kV_kg_h": 1.664,
+    "measured_0kV_kg_h": 1.43,
+    "measured_max_kg_h": 2.34,
+    "min_inlet_liquid_kg_h": 0.676,
+    "min_inlet_liquid_g_m3": 16.0
+   },
+   "1.54": {
+    "vapor_in_kg_h": 6.267,
+    "condensable_if_saturated_at_Tout_0kV_kg_h": 1.856,
+    "measured_0kV_kg_h": 1.26,
+    "measured_max_kg_h": 1.96,
+    "min_inlet_liquid_kg_h": 0.104,
+    "min_inlet_liquid_g_m3": 2.2
+   }
+  },
+  "inventory": {
+   "0.72": {
+    "Q_m3_h": 22.018694059515227,
+    "dry_air_kg_h": 17.939490075113454,
+    "H_g_per_kg": 163.32044797573877,
+    "vapor_kg_h": 2.929885555523849
+   },
+   "1.08": {
+    "Q_m3_h": 33.02804108927284,
+    "dry_air_kg_h": 26.90923511267018,
+    "H_g_per_kg": 163.32044797573877,
+    "vapor_kg_h": 4.394828333285774
+   },
+   "1.38": {
+    "Q_m3_h": 42.20249694740418,
+    "dry_air_kg_h": 34.38402264396744,
+    "H_g_per_kg": 163.32044797573877,
+    "vapor_kg_h": 5.615613981420709
+   },
+   "1.54": {
+    "Q_m3_h": 47.0955400717409,
+    "dry_air_kg_h": 38.37057599399266,
+    "H_g_per_kg": 163.32044797573877,
+    "vapor_kg_h": 6.266699660426009
+   }
+  },
+  "T_out_0kV_C": 55.01,
+  "note": "Vapor carried by the stated inlet state (70 C, RH 67 %) vs collected water. Even if the gas left saturated at the measured 0 kV outlet temperature, the wall can condense at most 'condensable...'; everything collected beyond that must have entered as liquid. At 0.72 m/s the collection at -20 kV exceeds the whole inlet vapor flow. The inlet liquid loading is therefore large (order 100 g/m^3 at 0.72 m/s) and unreported. Only the 0.72 m/s outlet temperature is measured (Fig. 8); it is used for every velocity, and since faster flow leaves warmer, the minimum liquid at higher velocity is a lower bound."
+ }
+}

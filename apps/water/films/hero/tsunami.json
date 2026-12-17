@@ -1,0 +1,17 @@
+{
+  "scene": "tsunami",
+  "detail": 3.25,
+  "narrowBand": 0,
+  "preroll": 0.4,
+  "timeline": {
+    "defaults": {
+      "simSpeed": 0.45
+    },
+    "shots": [
+      {
+        "id": "tsunami",
+        "duration": 9
+      }
+    ]
+  }
+}

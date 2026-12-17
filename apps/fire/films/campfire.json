@@ -1,0 +1,21 @@
+{
+  "scene": "campfire",
+  "res": 96,
+  "preroll": 6,
+  "timeline": {
+    "fade": 1.0,
+    "defaults": { "simSpeed": 1, "exposure": 1, "bloom": 0.05, "temporal": 0.4, "vignette": 0.3, "grain": 0.12 },
+    "shots": [
+      { "id": "wide", "duration": 5,
+        "camera": [
+          { "at": 0, "target": [1, 0.55, 1], "az": 20, "el": 8, "dist": 4.2, "fov": 38 },
+          { "at": 5, "target": [1, 0.6, 1], "az": 55, "el": 10, "dist": 3.4, "fov": 38 } ] },
+      { "id": "close", "duration": 5,
+        "camera": [ { "at": 5, "target": [1, 0.35, 1], "az": 80, "el": 4, "dist": 1.7, "fov": 34, "ease": true } ],
+        "params": { "simSpeed": [[0, 1], [2, 0.4]], "bloom": 0.07 } },
+      { "id": "rise", "duration": 4,
+        "camera": [ { "at": 4, "target": [1, 1.2, 1], "az": 100, "el": -6, "dist": 2.6, "fov": 42 } ],
+        "params": { "simSpeed": [[0, 0.4], [2, 1]] } }
+    ]
+  }
+}

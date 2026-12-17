@@ -1,0 +1,115 @@
+{"case": "hd2_c", "iters": 8000, "converged": false, "rmsPct": 16.2}
+  r/D 0.00: exp 0.1223 OpenFOAM 0.1354 (+10.7%)
+  r/D 0.32: exp 0.1175 OpenFOAM 0.1311 (+11.5%)
+  r/D 0.64: exp 0.1095 OpenFOAM 0.1245 (+13.7%)
+  r/D 0.78: exp 0.0942 OpenFOAM 0.1193 (+26.7%)
+  r/D 0.88: exp 0.0912 OpenFOAM 0.1154 (+26.5%)
+  r/D 0.94: exp 0.0868 OpenFOAM 0.1133 (+30.5%)
+  r/D 1.05: exp 0.0806 OpenFOAM 0.1100 (+36.4%)
+  r/D 1.26: exp 0.0775 OpenFOAM 0.1055 (+36.1%)
+  r/D 1.52: exp 0.0806 OpenFOAM 0.1010 (+25.3%)
+  r/D 1.69: exp 0.0865 OpenFOAM 0.0976 (+12.9%)
+  r/D 1.84: exp 0.0910 OpenFOAM 0.0944 (+3.7%)
+  r/D 1.94: exp 0.0941 OpenFOAM 0.0921 (-2.1%)
+  r/D 2.15: exp 0.0907 OpenFOAM 0.0871 (-3.9%)
+  r/D 2.36: exp 0.0866 OpenFOAM 0.0821 (-5.2%)
+  r/D 2.51: exp 0.0807 OpenFOAM 0.0786 (-2.6%)
+  r/D 2.67: exp 0.0774 OpenFOAM 0.0749 (-3.2%)
+  r/D 2.83: exp 0.0733 OpenFOAM 0.0714 (-2.6%)
+  r/D 3.15: exp 0.0654 OpenFOAM 0.0650 (-0.7%)
+  r/D 3.47: exp 0.0589 OpenFOAM 0.0593 (+0.7%)
+  r/D 3.79: exp 0.0541 OpenFOAM 0.0544 (+0.6%)
+  r/D 4.10: exp 0.0498 OpenFOAM 0.0503 (+1.0%)
+  r/D 4.41: exp 0.0460 OpenFOAM 0.0467 (+1.5%)
+  r/D 4.73: exp 0.0425 OpenFOAM 0.0434 (+2.2%)
+  r/D 5.05: exp 0.0397 OpenFOAM 0.0406 (+2.2%)
+  profile r/D 0.5: RMS(U/Ub) 0.175; wall-jet peak exp 0.732 at y/D 0.013, OpenFOAM 0.792 at 0.016
+  profile r/D 1: RMS(U/Ub) 0.080; wall-jet peak exp 1.089 at y/D 0.019, OpenFOAM 1.051 at 0.020
+  profile r/D 1.5: RMS(U/Ub) 0.097; wall-jet peak exp 0.961 at y/D 0.026, OpenFOAM 0.913 at 0.020
+  profile r/D 2: RMS(U/Ub) 0.067; wall-jet peak exp 0.789 at y/D 0.026, OpenFOAM 0.738 at 0.024
+  profile r/D 2.5: RMS(U/Ub) 0.047; wall-jet peak exp 0.594 at y/D 0.030, OpenFOAM 0.581 at 0.030
+  profile r/D 3: RMS(U/Ub) 0.053; wall-jet peak exp 0.463 at y/D 0.049, OpenFOAM 0.489 at 0.030
+  probe r/D 0 y/D 1.5: |U|/Ub 1.205 k/Ub^2 2.35e-03 nut/nu 43.7
+  probe r/D 0 y/D 1: |U|/Ub 1.183 k/Ub^2 2.32e-03 nut/nu 44.3
+  probe r/D 0 y/D 0.5: |U|/Ub 1.028 k/Ub^2 2.47e-03 nut/nu 13.5
+  probe r/D 0 y/D 0.2: |U|/Ub 0.583 k/Ub^2 3.20e-03 nut/nu 6.0
+  probe r/D 0 y/D 0.05: |U|/Ub 0.146 k/Ub^2 5.31e-03 nut/nu 6.7
+  probe r/D 0.5 y/D 0.05: |U|/Ub 0.769 k/Ub^2 8.65e-03 nut/nu 12.5
+  probe r/D 1 y/D 0.03: |U|/Ub 1.034 k/Ub^2 1.75e-02 nut/nu 34.9
+  probe r/D 1.5 y/D 0.03: |U|/Ub 0.901 k/Ub^2 2.16e-02 nut/nu 32.6
+  probe r/D 2 y/D 0.03: |U|/Ub 0.733 k/Ub^2 1.90e-02 nut/nu 28.0
+  probe r/D 3 y/D 0.04: |U|/Ub 0.488 k/Ub^2 1.00e-02 nut/nu 23.4
+{"case": "hd2_f", "iters": 8000, "converged": false, "rmsPct": 16.1}
+  r/D 0.00: exp 0.1223 OpenFOAM 0.1380 (+12.8%)
+  r/D 0.32: exp 0.1175 OpenFOAM 0.1332 (+13.4%)
+  r/D 0.64: exp 0.1095 OpenFOAM 0.1264 (+15.4%)
+  r/D 0.78: exp 0.0942 OpenFOAM 0.1200 (+27.4%)
+  r/D 0.88: exp 0.0912 OpenFOAM 0.1151 (+26.2%)
+  r/D 0.94: exp 0.0868 OpenFOAM 0.1124 (+29.5%)
+  r/D 1.05: exp 0.0806 OpenFOAM 0.1084 (+34.5%)
+  r/D 1.26: exp 0.0775 OpenFOAM 0.1040 (+34.2%)
+  r/D 1.52: exp 0.0806 OpenFOAM 0.1012 (+25.6%)
+  r/D 1.69: exp 0.0865 OpenFOAM 0.0992 (+14.6%)
+  r/D 1.84: exp 0.0910 OpenFOAM 0.0967 (+6.3%)
+  r/D 1.94: exp 0.0941 OpenFOAM 0.0947 (+0.7%)
+  r/D 2.15: exp 0.0907 OpenFOAM 0.0900 (-0.8%)
+  r/D 2.36: exp 0.0866 OpenFOAM 0.0849 (-2.0%)
+  r/D 2.51: exp 0.0807 OpenFOAM 0.0812 (+0.7%)
+  r/D 2.67: exp 0.0774 OpenFOAM 0.0774 (-0.0%)
+  r/D 2.83: exp 0.0733 OpenFOAM 0.0737 (+0.5%)
+  r/D 3.15: exp 0.0654 OpenFOAM 0.0669 (+2.3%)
+  r/D 3.47: exp 0.0589 OpenFOAM 0.0609 (+3.4%)
+  r/D 3.79: exp 0.0541 OpenFOAM 0.0558 (+3.1%)
+  r/D 4.10: exp 0.0498 OpenFOAM 0.0514 (+3.3%)
+  r/D 4.41: exp 0.0460 OpenFOAM 0.0477 (+3.6%)
+  r/D 4.73: exp 0.0425 OpenFOAM 0.0443 (+4.2%)
+  r/D 5.05: exp 0.0397 OpenFOAM 0.0413 (+4.0%)
+  profile r/D 0.5: RMS(U/Ub) 0.172; wall-jet peak exp 0.732 at y/D 0.013, OpenFOAM 0.785 at 0.016
+  profile r/D 1: RMS(U/Ub) 0.076; wall-jet peak exp 1.089 at y/D 0.019, OpenFOAM 1.070 at 0.018
+  profile r/D 1.5: RMS(U/Ub) 0.089; wall-jet peak exp 0.961 at y/D 0.026, OpenFOAM 0.924 at 0.020
+  profile r/D 2: RMS(U/Ub) 0.065; wall-jet peak exp 0.789 at y/D 0.026, OpenFOAM 0.740 at 0.022
+  profile r/D 2.5: RMS(U/Ub) 0.053; wall-jet peak exp 0.594 at y/D 0.030, OpenFOAM 0.606 at 0.028
+  profile r/D 3: RMS(U/Ub) 0.057; wall-jet peak exp 0.463 at y/D 0.049, OpenFOAM 0.498 at 0.031
+  probe r/D 0 y/D 1.5: |U|/Ub 1.205 k/Ub^2 2.35e-03 nut/nu 43.6
+  probe r/D 0 y/D 1: |U|/Ub 1.184 k/Ub^2 2.31e-03 nut/nu 44.3
+  probe r/D 0 y/D 0.5: |U|/Ub 1.019 k/Ub^2 2.46e-03 nut/nu 12.7
+  probe r/D 0 y/D 0.2: |U|/Ub 0.573 k/Ub^2 3.17e-03 nut/nu 5.9
+  probe r/D 0 y/D 0.05: |U|/Ub 0.152 k/Ub^2 5.20e-03 nut/nu 6.6
+  probe r/D 0.5 y/D 0.05: |U|/Ub 0.758 k/Ub^2 6.80e-03 nut/nu 9.8
+  probe r/D 1 y/D 0.03: |U|/Ub 1.052 k/Ub^2 1.40e-02 nut/nu 31.5
+  probe r/D 1.5 y/D 0.03: |U|/Ub 0.909 k/Ub^2 2.11e-02 nut/nu 33.0
+  probe r/D 2 y/D 0.03: |U|/Ub 0.734 k/Ub^2 1.94e-02 nut/nu 29.0
+  probe r/D 3 y/D 0.04: |U|/Ub 0.496 k/Ub^2 1.05e-02 nut/nu 25.2
+{"case": "hd6_f", "iters": 8000, "converged": false, "rmsPct": 28.9}
+  r/D 0.00: exp 0.1284 OpenFOAM 0.1792 (+39.6%)
+  r/D 0.32: exp 0.1240 OpenFOAM 0.1669 (+34.6%)
+  r/D 0.62: exp 0.1062 OpenFOAM 0.1497 (+41.0%)
+  r/D 0.94: exp 0.0906 OpenFOAM 0.1323 (+46.1%)
+  r/D 1.27: exp 0.0764 OpenFOAM 0.1163 (+52.3%)
+  r/D 1.57: exp 0.0699 OpenFOAM 0.1036 (+48.2%)
+  r/D 1.88: exp 0.0685 OpenFOAM 0.0925 (+35.0%)
+  r/D 2.20: exp 0.0656 OpenFOAM 0.0831 (+26.7%)
+  r/D 2.53: exp 0.0637 OpenFOAM 0.0751 (+17.9%)
+  r/D 2.84: exp 0.0615 OpenFOAM 0.0687 (+11.7%)
+  r/D 3.15: exp 0.0581 OpenFOAM 0.0632 (+8.9%)
+  r/D 3.48: exp 0.0539 OpenFOAM 0.0580 (+7.6%)
+  r/D 3.80: exp 0.0500 OpenFOAM 0.0536 (+7.3%)
+  r/D 4.09: exp 0.0476 OpenFOAM 0.0500 (+5.1%)
+  r/D 4.42: exp 0.0454 OpenFOAM 0.0464 (+2.1%)
+  r/D 4.74: exp 0.0428 OpenFOAM 0.0433 (+1.1%)
+  r/D 5.05: exp 0.0403 OpenFOAM 0.0406 (+0.7%)
+  profile r/D 0.5: RMS(U/Ub) 0.342; wall-jet peak exp 0.794 at y/D 0.018, OpenFOAM 0.507 at 0.019
+  profile r/D 1: RMS(U/Ub) 0.163; wall-jet peak exp 0.870 at y/D 0.021, OpenFOAM 0.623 at 0.022
+  profile r/D 1.5: RMS(U/Ub) 0.135; wall-jet peak exp 0.803 at y/D 0.027, OpenFOAM 0.587 at 0.028
+  profile r/D 2: RMS(U/Ub) 0.134; wall-jet peak exp 0.699 at y/D 0.036, OpenFOAM 0.508 at 0.033
+  profile r/D 3: RMS(U/Ub) 0.080; wall-jet peak exp 0.480 at y/D 0.058, OpenFOAM 0.378 at 0.044
+  probe r/D 0 y/D 1.5: |U|/Ub 1.086 k/Ub^2 1.23e-02 nut/nu 108.1
+  probe r/D 0 y/D 1: |U|/Ub 0.978 k/Ub^2 2.09e-02 nut/nu 170.3
+  probe r/D 0 y/D 0.5: |U|/Ub 0.770 k/Ub^2 2.77e-02 nut/nu 177.0
+  probe r/D 0 y/D 0.2: |U|/Ub 0.454 k/Ub^2 3.44e-02 nut/nu 86.5
+  probe r/D 0 y/D 0.05: |U|/Ub 0.135 k/Ub^2 4.88e-02 nut/nu 75.3
+  probe r/D 0.5 y/D 0.05: |U|/Ub 0.492 k/Ub^2 4.65e-02 nut/nu 122.6
+  probe r/D 1 y/D 0.03: |U|/Ub 0.620 k/Ub^2 3.10e-02 nut/nu 57.4
+  probe r/D 1.5 y/D 0.03: |U|/Ub 0.587 k/Ub^2 2.14e-02 nut/nu 40.4
+  probe r/D 2 y/D 0.03: |U|/Ub 0.507 k/Ub^2 1.45e-02 nut/nu 29.1
+  probe r/D 3 y/D 0.04: |U|/Ub 0.378 k/Ub^2 8.74e-03 nut/nu 29.1

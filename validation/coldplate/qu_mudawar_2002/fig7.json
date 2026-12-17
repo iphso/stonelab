@@ -1,0 +1,25 @@
+{
+  "source": "W. Qu, I. Mudawar, Experimental and numerical study of pressure drop and heat transfer in a single-phase micro-channel heat sink, Int. J. Heat Mass Transfer 45 (2002) 2549-2565, Fig. 7 (experimental points only)",
+  "url": "https://engineering.purdue.edu/mudawar/files/articles-all/2002/2002_1.pdf",
+  "quantity": "thermocouple temperature T_th, degC, at x = 5, 16.588, 28.176, 39.764 mm along the thermocouple line (3.175 mm below the heat sink top surface)",
+  "conditions": "deionized water, T_in = 15 degC, q_eff = power / (1.0 x 4.48 cm^2); Re = rho u_in d_h / mu_in",
+  "method": "Digitized 2026-11-24 from the PDF's embedded 600-ppi figure image (pdfimages, image 7) with validation/coldplate/digitize/{ticks,markers,bbox}.py: axes calibrated on the major tick marks (x ticks within 0.5 px of uniform spacing; marker x positions recovered within 0.04 mm of the published thermocouple positions); filled markers isolated by a 9x9 erosion; value = symbol bounding-box centre (triangles: erosion core +/- h/6, h = 19 px, because several triangles touch the predicted curves).",
+  "uncertainty_degC": {
+    "thermocouple_paper": 0.3,
+    "digitizing": 0.4,
+    "note": "Digitizing: pixel quantization ~0.2 C (panel a) / 0.25 C (panel b) plus the centroid-vs-box ambiguity of triangle symbols (0.6-0.8 C full difference, half taken). Thermocouple position (0.33 mm bead in a 0.36 mm hole) adds about q/k_Cu x 0.2 mm ~ 0.3-0.6 C in the vertical copper gradient; not included here."
+  },
+  "series": [
+    { "qEff_Wcm2": 100, "Re": 226,  "T_degC": [57.03, 66.70, 78.39, 87.30] },
+    { "qEff_Wcm2": 100, "Re": 890,  "T_degC": [39.14, 44.12, 49.39, 54.37] },
+    { "qEff_Wcm2": 100, "Re": 1454, "T_degC": [34.77, 38.70, 43.01, 47.03] },
+    { "qEff_Wcm2": 200, "Re": 442,  "T_degC": [73.39, 87.81, 102.60, 113.82] },
+    { "qEff_Wcm2": 200, "Re": 864,  "T_degC": [59.76, 70.60, 82.43, 90.44] },
+    { "qEff_Wcm2": 200, "Re": 1220, "T_degC": [55.48, 65.22, 74.09, 81.24] }
+  ],
+  "commands": [
+    "pdfimages -png 2002_1.pdf img",
+    "python3 -I markers.py img-007.png 237.5 3.0817e-5 770.5 0.19157 45 768 240 1694 45,335,240,1080 | python3 -I bbox.py img-007.png 237.5 3.0817e-5 770.5 0.19157",
+    "python3 -I markers.py img-007.png 2058.3 3.0753e-5 768.1 0.24648 45 765 2062 3517 45,335,2062,2900 | python3 -I bbox.py img-007.png 2058.3 3.0753e-5 768.1 0.24648  (drop the detection at x = 36.9 mm: a text glyph)"
+  ]
+}

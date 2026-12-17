@@ -1,0 +1,61 @@
+{
+  "scene": "fireball",
+  "res": 96,
+  "preroll": 4.5,
+  "timeline": {
+    "fade": 0.8,
+    "defaults": {
+      "simSpeed": 1,
+      "exposure": 1,
+      "bloom": 0.06,
+      "temporal": 0.3,
+      "vignette": 0.3,
+      "grain": 0.12
+    },
+    "shots": [
+      {
+        "id": "burst",
+        "duration": 3.6,
+        "camera": [
+          {
+            "at": 0,
+            "target": [
+              1,
+              0.8,
+              1
+            ],
+            "az": 30,
+            "el": 2,
+            "dist": 5.0,
+            "fov": 40
+          },
+          {
+            "at": 3.6,
+            "target": [
+              1,
+              1.6,
+              1
+            ],
+            "az": 42,
+            "el": -3,
+            "dist": 5.8,
+            "fov": 42,
+            "ease": true
+          }
+        ],
+        "params": {
+          "simSpeed": [
+            [
+              0,
+              1
+            ],
+            [
+              0.4,
+              0.3
+            ]
+          ]
+        }
+      }
+    ]
+  }
+}

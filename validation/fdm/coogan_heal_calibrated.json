@@ -1,0 +1,10 @@
+{
+ "material": "HIPS",
+ "tRef": 0.0005730868396442724,
+ "Tref": 200,
+ "sInf": 19.428923091019385,
+ "hconv": 10,
+ "side": true,
+ "heldOutRelRms": 0.09919213635588453,
+ "source": "Coogan & Kazmer 2020, doi 10.17632/z3yfkxvkz5.2; packages/physics/scripts/coogan-healing.test.ts"
+}

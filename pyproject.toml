@@ -1,0 +1,61 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "stonelab"
+version = "0.1.0"
+description = "GPU-first physics simulation tools for thermal, stress, strain, and materials workflows."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Apache-2.0" }
+dependencies = [
+  "numpy>=1.24",
+]
+
+[project.scripts]
+stonelab-visualizer = "stonelab.visualize.heat3d_volume:main"
+stonelab-benchmark-thermal3d = "stonelab.benchmarks.thermal3d:main"
+stonelab-generate-references = "stonelab.references:main"
+stonelab-replicate-references = "stonelab.replication:main"
+stonelab-export-heatpack = "stonelab.export_heatpack:main"
+stonelab-em = "stonelab.em.cli:main"
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8",
+  "jsonschema>=4",
+  "scipy>=1.10",
+  "wasmtime>=20",
+]
+# EM drivers: meshing for Palace, HDF5 for openEMS dumps, Bessel zeros for cylinder references.
+# The solvers themselves (Meep, openEMS, Palace) come from conda or a source build, not pip. gmsh publishes
+# no Linux ARM wheel (Docker on Apple silicon); there the Palace mesh tests skip.
+em = [
+  "gmsh>=4.11; sys_platform != 'linux' or platform_machine == 'x86_64'",
+  "h5py>=3",
+  "scipy>=1.10",
+]
+# grid solves go through wasm-compute-kit (packages/wasm-compute-kit/python): its native library if
+# built, else its checked-in kernels.wasm under wasmtime -- the same bits, no Rust toolchain needed
+ehd = [
+  "scipy>=1.10",
+  "wasmtime>=20",
+]
+gpu-warp = [
+  "warp-lang>=1.0",
+]
+torch = [
+  "torch>=2.0",
+]
+jax = [
+  "jax>=0.4",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"

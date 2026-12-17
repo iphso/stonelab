@@ -1,0 +1,9 @@
+services:
+  test:
+    build: .
+    volumes:
+      - ./src:/workspace/src
+      - ./test:/workspace/test
+      - ./tsconfig.json:/workspace/tsconfig.json
+      - ./vitest.config.ts:/workspace/vitest.config.ts
+    command: npm run test

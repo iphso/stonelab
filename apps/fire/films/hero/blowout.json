@@ -1,0 +1,264 @@
+{
+ "scene": "roomBlast",
+ "res": 320,
+ "preroll": 0,
+ "render": "pathtrace",
+ "look": {
+  "gamma": 1.0,
+  "smokeDensity": 18,
+  "smokeAlbedo": 0.2,
+  "flameBase": 1.0,
+  "sootEmission": 1.5,
+  "detail": 0.35,
+  "sunIntensity": 0.3,
+  "sunDirection": [
+   0.85,
+   0.22,
+   0.15
+  ],
+  "skyColors": {
+   "zenith": [
+    0.0099,
+    0.0165,
+    0.0413
+   ],
+   "horizon": [
+    0.055,
+    0.0413,
+    0.0413
+   ],
+   "sun": [
+    1.4,
+    0.62,
+    0.3
+   ],
+   "ground": [
+    0.16,
+    0.15,
+    0.14
+   ]
+  },
+  "intensity": 6
+ },
+ "pathtrace": {
+  "samples": 64,
+  "aperture": 0.0,
+  "focus": 24,
+  "groundAlbedo": [
+   0.12,
+   0.115,
+   0.11
+  ],
+  "fog": 0.004,
+  "fireLight": 3,
+  "fireShadow": 0.3,
+  "dustHeight": 0,
+  "building": {
+   "at": [
+    -0.05,
+    7
+   ],
+   "yaw": 0,
+   "paint": [
+    0.05,
+    0.13,
+    0.09
+   ],
+   "seed": 3,
+   "dirt": 0.7,
+   "speed": 14,
+   "blast": {
+    "storey": 1,
+    "bays": [
+     3,
+     4,
+     5
+    ],
+    "light": 0.3,
+    "sweep": 0.1,
+    "masonry": {
+     "aprons": [
+      3,
+      4,
+      5
+     ],
+     "piers": [
+      4
+     ],
+     "speed": 6,
+     "chunk": 12,
+     "seed": 1
+    },
+    "shock": {
+     "reach": 12,
+     "speed": 12
+    }
+   }
+  },
+  "containers": [
+   {
+    "at": [
+     -3.5,
+     13.5
+    ],
+    "yaw": 2,
+    "length": 20,
+    "color": [
+     0.22,
+     0.035,
+     0.025
+    ],
+    "seed": 1,
+    "rust": 0.6,
+    "dirt": 0.6,
+    "fade": 0.6
+   },
+   {
+    "at": [
+     -3.5,
+     13.4
+    ],
+    "yaw": -1,
+    "length": 20,
+    "color": [
+     0.025,
+     0.07,
+     0.12
+    ],
+    "seed": 2,
+    "rust": 0.45,
+    "dirt": 0.6,
+    "fade": 0.45,
+    "lift": 2.591
+   }
+  ],
+  "props": [
+   {
+    "at": [
+     -34,
+     -18
+    ],
+    "size": [
+     22,
+     13,
+     16
+    ],
+    "yaw": 8,
+    "albedo": [
+     0.05,
+     0.045,
+     0.045
+    ]
+   },
+   {
+    "at": [
+     -12,
+     -40
+    ],
+    "size": [
+     30,
+     9,
+     12
+    ],
+    "yaw": -4,
+    "albedo": [
+     0.045,
+     0.045,
+     0.05
+    ],
+    "ribs": 0.5
+   },
+   {
+    "at": [
+     40,
+     -45
+    ],
+    "size": [
+     18,
+     22,
+     18
+    ],
+    "yaw": 15,
+    "albedo": [
+     0.05,
+     0.045,
+     0.04
+    ]
+   }
+  ],
+  "dustAlbedo": [
+   0.7,
+   0.62,
+   0.54
+  ]
+ },
+ "timeline": {
+  "fade": 0.3,
+  "defaults": {
+   "simSpeed": 0.25,
+   "exposure": 2.2,
+   "bloom": 0.1,
+   "temporal": 0,
+   "vignette": 0.3,
+   "grain": 0.02,
+   "autoExposure": 0
+  },
+  "shots": [
+   {
+    "id": "blowout",
+    "duration": 8,
+    "camera": [
+     {
+      "at": 0,
+      "target": [
+       13,
+       6.5,
+       7
+      ],
+      "az": 38,
+      "el": -10,
+      "dist": 27,
+      "fov": 40
+     },
+     {
+      "at": 8,
+      "target": [
+       13,
+       8,
+       7
+      ],
+      "az": 42,
+      "el": -9,
+      "dist": 24.5,
+      "fov": 40,
+      "ease": true
+     }
+    ],
+    "params": {
+     "simSpeed": [
+      [
+       0,
+       0.6
+      ],
+      [
+       1.0,
+       0.7
+      ],
+      [
+       1.6,
+       0.2
+      ],
+      [
+       5,
+       0.2
+      ],
+      [
+       8,
+       0.6
+      ]
+     ]
+    }
+   }
+  ]
+ }
+}

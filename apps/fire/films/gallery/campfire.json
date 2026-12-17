@@ -1,0 +1,25 @@
+{
+  "scene": "campfire",
+  "preroll": 8,
+  "res": 192,
+  "view": {
+    "orbit": 4,
+    "zoom": 0.85,
+    "lift": -0.3
+  },
+  "timeline": {
+    "defaults": {
+      "simSpeed": 1,
+      "bloom": 0.05,
+      "temporal": 0.4,
+      "vignette": 0.3,
+      "grain": 0.05
+    },
+    "shots": [
+      {
+        "id": "campfire",
+        "duration": 8
+      }
+    ]
+  }
+}

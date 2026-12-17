@@ -1,0 +1,57 @@
+{
+  "name": "@stonelab/physics",
+  "license": "Apache-2.0",
+  "version": "0.1.0",
+  "private": true,
+  "description": "StoneLab's live solvers in WebGPU compute: fire (combustion on an open MAC grid), liquid (ST-FLIP), heat, EM (FDTD) -- plus the stack they share: grids, advection, the step scheduler, domains, fields, and the surface map a host world reads. No rendering; see @stonelab/render.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./fire": "./src/fire/index.ts",
+    "./liquid": "./src/liquid/index.ts",
+    "./heat": "./src/heat/index.ts",
+    "./em": "./src/em/index.ts",
+    "./grid": "./src/grid/index.ts",
+    "./stack": "./src/stack/index.ts",
+    "./rigid": "./src/rigid/index.ts",
+    "./ehd": "./src/ehd/index.ts",
+    "./solver3d": "./src/solver3d/index.ts",
+    "./neutron": "./src/neutron/index.ts",
+    "./thermal": "./src/thermal/index.ts",
+    "./blanket-thermal": "./src/blanket-thermal/index.ts",
+    "./flow": "./src/flow/index.ts",
+    "./mhd": "./src/mhd/index.ts",
+    "./electrochem": "./src/electrochem/index.ts",
+    "./numeric": "./src/numeric/index.ts",
+    "./magnetics": "./src/magnetics/index.ts",
+    "./atomic": "./src/atomic/index.ts",
+    "./plasma": "./src/plasma/index.ts",
+    "./edge": "./src/edge/index.ts",
+    "./stencil": "./src/stencil/index.ts",
+    "./twofluid": "./src/twofluid/index.ts",
+    "./scripts/*": "./scripts/*.ts",
+    "./test/*": "./test/*.ts",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.numeric.json && tsc --noEmit -p tsconfig.scripts.json",
+    "test": "npm run typecheck && vitest run",
+    "test:gpu": "vitest run --config vitest.gpu.config.ts",
+    "test:gpu3d": "vitest run --config vitest.gpu3d.config.ts",
+    "test:gpu:solid": "vitest run --config vitest.solid.gpu.config.ts",
+    "test:gpu:manufacturing": "vitest run --config vitest.manufacturing.gpu.config.ts",
+    "test:gpu:coldplate": "vitest run --config vitest.coldplate.gpu.config.ts",
+    "solver3d": "vite-node scripts/solver3d-run.ts --"
+  },
+  "dependencies": {
+    "fflate": "^0.8.2",
+    "wasm-compute-kit": "*",
+    "webgpu-compute-kit": "*"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "@webgpu/types": "latest",
+    "typescript": "^5.6.3",
+    "vitest": "^2.1.4"
+  }
+}

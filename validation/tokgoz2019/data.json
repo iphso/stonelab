@@ -1,0 +1,101 @@
+{
+  "source": {
+    "citation": "Tokgoz, T. (2019). Investigation of the effect of geometrical parameters of pressure swirl atomizer on the hollow cone spray. MSc thesis, Middle East Technical University, Ankara. Supervisor A. Ulas.",
+    "file": "validation/literature/s2_f522.pdf",
+    "page_convention": "'pdf_page' = page index in the PDF file; 'printed_page' = number printed on the page"
+  },
+  "fluid": "water into ambient air (atmospheric back-pressure)",
+  "instruments": {
+    "drop_size_velocity": "TSI 2-component PDPA (Ar-ion 514.5/488 nm); 216 points on 10 mm grid, first axial line x=20 mm (denser region gave no signal)",
+    "pdpa_size_uncertainty": "<5% (monosize droplet generator check, 54-245 um; Table 2.5, printed p.44, pdf p.66)",
+    "pdpa_velocity_uncertainty": "<5% (Table 2.6, printed p.46, pdf p.68)",
+    "cone_angle": "high-speed shadowgraphy 20 kfps, Sobel edges; uncertainty <+-3 deg",
+    "breakup_length_uncertainty_mm": 0.5,
+    "pressure_transducer_error": "0.5%"
+  },
+  "atomizers": {
+    "ref": "Table 2.1, printed p.31, pdf p.53",
+    "common": {"Ds_mm": 9.0, "Ls_mm": 10.4, "Dtp_mm": 1.7, "note": "baseline = RD-0110 inner oxidizer swirl element; A-4/A-5 keep total port area of A-1 (so Dtp is NOT 1.7 mm for them despite the table)"},
+    "A-1": {"Do_mm": 5.4, "Lo_mm": 10.2, "Ntp": 6, "baseline": true},
+    "A-2": {"Do_mm": 4.1, "Lo_mm": 10.2, "Ntp": 6},
+    "A-3": {"Do_mm": 6.8, "Lo_mm": 10.2, "Ntp": 6},
+    "A-4": {"Do_mm": 5.4, "Lo_mm": 10.2, "Ntp": 4},
+    "A-5": {"Do_mm": 5.4, "Lo_mm": 10.2, "Ntp": 2},
+    "A-6": {"Do_mm": 5.4, "Lo_mm": 8.1, "Ntp": 6},
+    "A-7": {"Do_mm": 5.4, "Lo_mm": 13.5, "Ntp": 6}
+  },
+  "flow_rates_kg_s": {"Q1": 0.100, "Q2": 0.173, "Q3": 0.240, "L_min_equiv": {"Q1": 6.0, "Q2": 10.4, "Q3": 14.4}, "ref": "Sec 2.5, printed p.47, pdf p.69"},
+  "pressure_drop_bar": {
+    "ref": "Tables 4.9-4.11, printed pp.101-102, pdf pp.123-124; includes a constant reservoir loss",
+    "A-2": [3.80, 10.50, 19.40],
+    "A-1": [2.42, 5.72, 10.34],
+    "A-3": [1.86, 3.84, 6.80],
+    "A-6": [2.30, 5.25, 9.83],
+    "A-7": [2.41, 5.48, 10.01],
+    "A-5": [2.40, 5.80, 10.87],
+    "A-4": [2.51, 6.08, 11.63],
+    "order": ["Q1", "Q2", "Q3"],
+    "derived_A1": {"flow_number_m2": [6.4e-6, 7.2e-6, 7.5e-6], "Cd_on_orifice_area": [0.20, 0.22, 0.23], "note": "derived here, FN = mdot/sqrt(rho*dP)"}
+  },
+  "spray_cone_angle_deg_full": {
+    "ref": "Tables 4.2-4.4, printed pp.65-66, pdf pp.87-88; uncertainty <+-3 deg",
+    "A-2": [74.3, 76.4, 75.9],
+    "A-1": [83.0, 81.1, 85.8],
+    "A-3": [85.8, 87.6, 87.6],
+    "A-5": [77.1, 82.3, 85.4],
+    "A-4": [81.2, 83.5, 85.1],
+    "A-6": [81.2, 82.1, 84.4],
+    "A-7": [79.1, 80.2, 82.1],
+    "order": ["Q1", "Q2", "Q3"],
+    "A1_image_count_check": {"100": 83.0, "250": 83.2, "500": 83.1, "ref": "Table 4.1"},
+    "A1_VOF_CFD": {"values": [83.3, 84.0, 84.4], "ref": "Table 5.1 / 6.1, printed pp.110-111; max deviation 3.6%"}
+  },
+  "breakup_length_mm": {
+    "ref": "Tables 4.6-4.8, printed p.68, pdf p.90",
+    "A-2": [49.8, 29.6, 18.4],
+    "A-1": [60.5, 49.3, 35.4],
+    "A-3": [73.1, 56.9, 50.2],
+    "A-5": [58.3, 52.5, 33.6],
+    "A-4": [57.4, 46.2, 37.8],
+    "A-6": [62.3, 49.3, 36.8],
+    "A-7": [62.9, 47.9, 35.9],
+    "order": ["Q1", "Q2", "Q3"]
+  },
+  "max_mean_drop_velocity_m_s": {
+    "ref": "Sec 4.2.1-4.2.3 text, printed pp.71-91; Table 4.5 printed p.67. x=axial, y=radial; maxima on the sheet (from x=20 mm)",
+    "A-2": {"axial": [15.70, 28.70, 35.67], "radial": [9.56, 17.97, 21.14]},
+    "A-1": {"axial": [10.49, 18.70, 24.88], "radial": [8.64, 15.54, 20.52], "radial_over_axial": [0.824, 0.831, 0.825]},
+    "A-3": {"axial": [7.79, 13.43, 19.00], "radial": [7.39, 12.15, 15.16]},
+    "A-6": {"axial": [10.65, 18.28, 25.17], "radial": [9.12, 15.28, 20.74]},
+    "A-7": {"axial": [10.17, 17.67, 24.45], "radial": [8.92, 14.90, 20.65]},
+    "A-5": {"axial": [10.36, 17.96, 25.12], "radial": [8.57, 14.89, 19.96]},
+    "A-4": {"axial": [11.17, 18.70, 26.80], "radial": [8.28, 14.71, 20.51]},
+    "order": ["Q1", "Q2", "Q3"],
+    "A1_centre_recirculation_Q2": {"x40_y0_axial": -11.6, "x40_y0_radial": -0.2, "x40_y40_axial": 13.8, "x40_y40_radial": 11.3, "ref": "Figs 4.1-4.2, printed pp.69-70"},
+    "derived_A1_velocity_coefficient": {"values": [0.62, 0.72, 0.71], "note": "derived here: |V|max / sqrt(2 dP / rho). StoneLab NOZZLE_CD = 0.85"}
+  },
+  "smd_um": {
+    "tabulated": {"A1_Q2_x40_y0": 56, "A1_Q2_x40_y40": 198, "ref": "Fig 4.3 text, printed p.70, pdf p.92"},
+    "digitized_A1_profiles": {
+      "ref": "Fig 4.23, printed p.100, pdf p.122; read by eye from rendered figure, +-10 um; radial y in mm",
+      "unverified": true,
+      "x40mm": {"sheet_peak": {"Q1": [230, 240], "Q2": [200, 200], "Q3": [190, 145]}, "core_|y|<20": {"Q1": [25, 30], "Q2": [35, 60], "Q3": [40, 85]}, "spray_extent_|y|_mm": 55},
+      "x80mm": {"sheet_peak": {"Q1": [150, 145], "Q2": [170, 145], "Q3": [175, 125]}, "core_|y|<20": [20, 50], "spray_extent_|y|_mm": 95},
+      "x120mm": {"sheet_peak": {"Q1": [145, 140], "Q2": [170, 145], "Q3": [175, 140]}, "core_|y|<20": [30, 80], "spray_extent_|y|_mm": 135},
+      "note": "peak pairs are [+y side, -y side]. Point SMDs, not a flux-weighted global SMD. Mass sits on the sheet, so the global SMD is near the sheet value (~150-200 um)"
+    },
+    "trends": "SMD rises with Do and falls with flow (near-field only; trend fades by x=120 mm); Lo has no effect; fewer ports -> irregular SMD field with big drops near axis (Sec 4.2, Ch 7)",
+    "other_figures_not_digitized": "Figs 4.4-4.21 (contours and profiles for all atomizers, Q1-Q3), Appendix A"
+  },
+  "correlations": {
+    "validated_in_thesis": "none. Table 1.1 (printed p.20, pdf p.42) lists Radcliffe, Jasuja, Ballester, Lefebvre-Wang, Couto, Xiao & Huang without testing them against the PDPA data. The only error quoted is Xiao & Huang's own (<+-20% vs Malvern, water and Jet A-1, 18 atomizers; Fig 1.19, ref [21]). Table 1.1 prints the Lefebvre-Wang second term exponent as 0.25; the original has 0.75.",
+    "our_check_vs_A1": {
+      "method": "computed here with water at 20 C, rho_A=1.2, measured dP; film thickness t = 3.66 (Do mdot mu/(rho dP))^0.25; cone 83 deg",
+      "Radcliffe_um": [378, 307, 263],
+      "Jasuja_um": [292, 228, 190],
+      "Lefebvre_Wang_um": [210, 157, 127],
+      "measured_sheet_SMD_um_approx": [190, 185, 170],
+      "verdict": "Lefebvre-Wang within ~+-25%; Jasuja +20-50% high; Radcliffe ~1.5-2x high. Mass-flux-weighted SMD not available, so treat as indicative"
+    }
+  }
+}

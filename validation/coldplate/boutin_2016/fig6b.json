@@ -1,0 +1,10 @@
+{
+  "source": "G. Boutin, G. Biotteau, M. Wei, Y. Fan, L. Luo, N. Lefevre, Experimental measurement of flow distribution in a parallel mini-channel fluidic network using PIV technique, HEFAT 2016, Fig. 6(b)",
+  "url": "https://repository.up.ac.za/bitstreams/b2f04f56-7ee3-4abf-af41-24f09f75846e/download",
+  "quantity": "flow-rate ratio sigma_k = m_k / mean(m), channels k = 1 (facing the inlet tube) .. 15",
+  "conditions": "water, Q_in = 1.8 L/min, inlet-tube Re 8500 (turbulent), mean channel Re 1000; authors' CFD: Fluent, standard k-epsilon",
+  "method": "Digitized 2026-11-29 from page 5 rendered at 600 dpi. y axis: linear fit to the axis line (0) and the 1, 2, 3, 5 tick marks (residuals < 0.012). Filled (PIV) squares located by 11x11 erosion (channels 1, 3, 5-9, 12-14); channels 2, 4, 11, 15 partly hidden behind the open CFD squares (centre from the visible part, +-0.05); channel 10 fully hidden (taken equal to the CFD square, +-0.05). Channel 6 sits on the axis; the paper's text gives the minimum, 0.04. Open CFD squares read by hand at the symbol centre (+-0.03). Sum check: mean of the PIV values 1.02.",
+  "uncertainty": { "piv_paper": "up to 13.1% (error bars)", "digitizing": 0.03, "hidden_markers": { "2": 0.05, "4": 0.05, "10": 0.05, "11": 0.05, "15": 0.05 } },
+  "piv": [4.00, 2.64, 0.83, 0.35, 0.105, 0.04, 0.07, 0.14, 0.30, 0.57, 0.80, 1.00, 1.27, 1.53, 1.67],
+  "authors_cfd": [3.62, 2.58, 0.62, 0.26, 0.25, 0.24, 0.27, 0.33, 0.44, 0.57, 0.73, 0.92, 1.13, 1.37, 1.62]
+}

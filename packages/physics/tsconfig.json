@@ -1,0 +1,61 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": [
+      "ES2022",
+      "DOM"
+    ],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "types": [
+      "@webgpu/types",
+      "node"
+    ],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true
+  },
+  "include": [
+    "src",
+    "test"
+  ],
+  "exclude": [
+    "src/ehd",
+    "src/neutron",
+    "src/spray",
+    "src/thermal",
+    "src/blanket-thermal",
+    "src/flow",
+    "src/mhd",
+    "src/electrochem",
+    "test/ehd",
+    "test/neutron",
+    "test/spray",
+    "test/thermal",
+    "test/blanket-thermal",
+    "test/flow",
+    "test/mhd",
+    "test/electrochem",
+    "src/numeric",
+    "src/magnetics",
+    "src/atomic",
+    "src/plasma",
+    "src/edge",
+    "src/neutrals",
+    "test/numeric",
+    "test/magnetics",
+    "test/atomic",
+    "test/plasma",
+    "test/edge",
+    "test/neutrals",
+    "src/coldplate",
+    "test/coldplate",
+    "src/manufacturing",
+    "src/solid",
+    "test/solid",
+    "test/manufacturing"
+  ]
+}

@@ -1,0 +1,17 @@
+[package]
+name = "wck-ik"
+version = "0.1.0"
+edition = "2021"
+description = "Whole-body differential IK for wasm-compute-kit: weighted tasks + elastic (always-feasible, L1-relaxed) inequality constraints, one small dense QP per step, warm-started across frames. The method of frax.ik / ElastiQP, built for game skeletons."
+
+[dependencies]
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+debug = false

@@ -1,0 +1,24 @@
+{
+  "name": "@stonelab/app-coldplate",
+  "license": "Apache-2.0",
+  "version": "0.0.1",
+  "description": "Cold Plate Lab: conjugate heat transfer for liquid cold plates in the browser (parametric plates or imported meshes), on the validated @stonelab/physics coldplate solver.",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "npm run typecheck",
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@stonelab/physics": "*",
+    "webgpu-compute-kit": "*"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.3",
+    "vite": "^5.4.10",
+    "@webgpu/types": "latest",
+    "@types/node": "^20.14.0"
+  },
+  "private": true
+}

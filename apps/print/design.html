@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="claude:viewport-fit-sides" content="cover" /><title>Design, Print, Break</title>
+<style>
+/* App: controls on top, specimens pulled side by side, results on the right, load curves and the search under them. */
+:root { color-scheme:dark; --bg:#0e0905; --soft:#181108; --text:#f0e8d2; --muted:#a8966f; --accent:#c49428; --line:#33271a; --bad:#e0745a; --s0:#3987e5; --s1:#d95926; --s2:#199e70; --s3:#c98500; --gl:max(16px,env(safe-area-inset-left,0px)); --gr:max(16px,env(safe-area-inset-right,0px)) }
+* { box-sizing:border-box } [hidden] { display:none!important } html,body { margin:0; height:100% }
+body { background:var(--bg); color:var(--text); font:15px/1.45 Georgia,"Times New Roman",serif; display:grid; grid-template:auto minmax(300px,1fr) 236px auto / minmax(0,1fr) 410px; min-height:100% }
+header { grid-column:1/3; display:flex; flex-wrap:wrap; gap:9px 18px; align-items:center; padding-block:11px; padding-left:var(--gl); padding-right:var(--gr); border-bottom:1px solid var(--line) }
+h1 { font-size:19px; font-weight:400; margin:0 } h2 { font-size:15px; font-weight:400; color:var(--accent); margin:0 0 6px }
+label { color:var(--muted); font-size:13px; display:flex; gap:7px; align-items:center; white-space:nowrap } output { color:var(--text); font-variant-numeric:tabular-nums }
+select,button { background:var(--soft); color:var(--text); border:1px solid var(--line); border-radius:4px; font:inherit; font-size:14px; padding:4px 9px; cursor:pointer } button:hover,select:hover { border-color:var(--accent) } button.go { border-color:var(--accent) } :disabled { opacity:.45; cursor:default }
+:focus-visible { outline:2px solid var(--accent); outline-offset:2px } input[type=range] { width:100px; accent-color:var(--accent) }
+#stage { position:relative; min-width:0; min-height:0 } canvas { position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none } #poster { position:absolute; inset:0; width:100%; height:100%; object-fit:contain }
+#cells { position:absolute; inset:0; display:grid; pointer-events:none } .cell { border:1px solid var(--line); padding:7px 10px; font-size:13.5px; line-height:1.3 } .cell small { color:var(--muted); display:block } .cell b { font-weight:400; display:block; font-size:19px; font-variant-numeric:tabular-nums; margin-top:3px } .cell b.broke { color:var(--bad) }
+.chip { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:6px }
+#key { position:absolute; left:10px; bottom:9px; background:#0e0905e0; border:1px solid var(--line); border-radius:4px; padding:5px 9px; font-size:12.5px; color:var(--muted); pointer-events:none; max-width:calc(100% - 20px) } #hint { position:absolute; right:10px; bottom:9px; font-size:12.5px; color:var(--muted); pointer-events:none } @media (max-width:900px) { #hint { display:none } } #key i { display:inline-block; height:8px; width:120px; margin:0 7px; vertical-align:middle; background:linear-gradient(90deg,#4d525e,#9e7833,#faedc7) } #key u { display:inline-block; width:10px; height:10px; margin:0 5px 0 10px; border-radius:2px; text-decoration:none }
+aside { grid-row:2/4; grid-column:2; border-left:1px solid var(--line); overflow:auto; min-height:0; padding-block:13px; padding-left:var(--gl); padding-right:var(--gr) } aside p { margin:0 0 12px; color:var(--muted); font-size:13.5px }
+.row { display:grid; grid-template-columns:1fr auto; gap:1px 10px; padding:7px 0 3px } .row span { font-variant-numeric:tabular-nums } .row small { grid-column:1/3; color:var(--muted); font-size:12.5px } .bar { grid-column:1/3; height:9px; background:var(--soft); position:relative } .bar i { position:absolute; top:1px; bottom:1px; background:#6b5524 } .bar u { position:absolute; top:-2px; bottom:-2px; width:2px; background:var(--text) }
+#charts { display:grid; grid-template-columns:1fr 1fr; border-top:1px solid var(--line); min-width:0 } .chart { position:relative; padding:7px 12px 4px; min-width:0 } .chart + .chart { border-left:1px solid var(--line) } .chart h3 { font-size:13px; font-weight:400; margin:0; color:var(--muted) } svg { display:block; width:100%; height:196px; font-family:inherit } svg text { fill:var(--muted); font-size:11px } .dot { cursor:pointer }
+#tip { position:fixed; z-index:20; background:#1d150bf5; border:1px solid var(--line); border-radius:4px; padding:5px 9px; font-size:12.5px; pointer-events:none; max-width:280px }
+footer { grid-column:1/3; border-top:1px solid var(--line); padding-block:8px; padding-left:var(--gl); padding-right:var(--gr); font-size:13px; color:var(--muted) } .warn { color:var(--bad) }
+@media (max-width:900px) { .cell { font-size:12px; padding:5px 7px } .cell b { font-size:16px } .cell small { font-size:10.5px } body { height:auto; grid-template:auto 66vh auto auto auto / minmax(0,1fr) } header,footer,aside { grid-column:1 } aside { grid-row:auto; min-height:auto; overflow:visible; border-left:0; border-top:1px solid var(--line) } #charts { grid-template-columns:minmax(0,1fr) } .chart + .chart { border-left:0; border-top:1px solid var(--line) } header label { flex-wrap:wrap } }
+#own { display:flex; flex-wrap:wrap; gap:9px 18px; align-items:center; width:100% } #saved { max-height:230px; overflow:auto; margin-bottom:14px } button.run { display:block; width:100%; text-align:left; margin-bottom:5px; font-size:13.5px } button.copy { font-size:12px; padding:2px 8px; margin:-1px 0 9px } button.run small { display:block; color:var(--muted); font-size:12px } .cell.on { box-shadow:inset 0 2px 0 var(--accent) } .steps { display:flex; flex-wrap:wrap; gap:4px 14px; font-size:13px; color:var(--muted); margin:0 0 10px } .steps b { font-weight:400; color:var(--text) } #liveBox { border:1px solid var(--line); border-radius:4px; padding:9px 11px; margin:0 0 14px } #liveBox p { margin:6px 0 0 }
+</style>
+</head>
+<body>
+<header>
+  <h1>Design, Print, Break</h1>
+  <label for="case">Bracket <select id="case"></select></label>
+  <button id="go" class="go">Break them</button><button id="reset">Start over</button>
+  <label for="force">Force <select id="force"><option value="asked">As designed for</option><option value="down">Straight down</option><option value="up">Straight up</option><option value="left">Left</option><option value="right">Right</option><option value="toward">Toward you</option><option value="away">Away from you</option><option value="dragged">Dragged</option></select></label>
+  <button id="place">Move it</button>
+  <label for="feet">Feet <select id="feet"><option value="rest">Standing</option><option value="bolt">Bolted</option></select></label>
+  <label for="cut">Cut <select id="cut"><option value="-1">None</option><option value="2" selected>Through the thickness</option><option value="1">Out from the wall</option><option value="0">Along the wall</option></select></label>
+  <input id="cutAt" type="range" min="0" max="1" step="0.005" value="0.5" aria-label="Where to cut" />
+  <label for="colour">Colour <select id="colour"><option>How close it came to breaking</option><option>What broke</option><option>Bead direction</option><option>Which bond is working hardest</option></select></label>
+  <label for="exag">Exaggerate <input id="exag" type="range" min="1" max="12" step="0.5" value="2.5" /><output id="exagV"></output></label>
+  <label for="weld">Weld strength <input id="weld" type="range" min="0.3" max="0.9" step="0.05" value="0.6" /><output id="weldV"></output></label>
+  <div id="own" hidden><label for="oOn">Stands on <select id="oOn"><option value="floor">A floor</option><option value="wall">A wall</option></select></label><label for="oH">Height <select id="oH"><option value="30">30 mm</option><option value="40">40 mm</option><option value="50">50 mm</option><option value="60">60 mm</option></select></label><label for="oT">Thickness <select id="oT"><option value="10">10 mm</option><option value="15">15 mm</option><option value="20">20 mm</option></select></label><label for="oA">First foot <input id="oA" type="range" min="7.5" max="72.5" step="1.25" /><output id="oAV"></output></label><label for="oB">Second foot <input id="oB" type="range" min="27.5" max="92.5" step="1.25" /><output id="oBV"></output></label><label for="oG">Plastic <input id="oG" type="range" min="10" max="30" step="1" /><output id="oGV"></output></label></div>
+</header>
+<div id="stage"><canvas id="canvas"></canvas><img id="poster" src="/design-poster.jpg" alt="Three printed brackets of equal weight, after breaking" hidden /><div id="cells"></div><div id="hint">Drag the red arrow to aim the force.</div><div id="key"></div></div>
+<aside>
+<div id="liveBox"><p id="note" style="margin:0 0 9px;color:var(--text)"></p><button id="live" class="go">Design one here</button><p id="liveText">Grows a shape from nothing on your GPU for the force set here, prints it, breaks it, moves plastic to where it broke, and goes again. About half a minute to grow and 20 seconds a round on a fast desktop GPU.</p></div>
+<h2>Saved runs</h2><p id="savedT">Looking for saved runs…</p><div id="saved"></div>
+<div id="tableBox"><h2 style="margin-top:16px">Same plastic, how much it holds</h2><p id="lead"></p><div id="table"></div>
+<h2 style="margin-top:16px">What it shows</h2><div id="says"></div></div>
+<h2 style="margin-top:16px">How far to trust it</h2>
+<p>Nothing here has been printed. The break model put published ABS test bars in the right order but its newtons were 18–62% low, and simple laminate theory ordered those bars as well. Read the order, not the newtons. One weld strength everywhere, no heat, no plastic stretching; crushing is a plain limit at 70 MPa. The mounts and the pin's bushing cannot break. Standing feet turn and one slides, with no friction, and they cannot lift. Broken pieces do not touch each other, so nothing jams or piles up.</p>
+<p>A shape chosen because it scored best is partly lucky. So rounds are scored over three weld strengths, the pick is re-run on a grid with cells half as wide, and nothing closer than 15% on both grids at every weld strength is called.</p>
+<p>Shapes are rounded to fit this page and when a run is saved, so a break here can differ from its stored number: about 1% on the bridge, 1–2% on the shelf, 9% on the sideways winner, and up to 10% on a saved run opened again.</p>
+<p>The optimizer never sees the load a print held, only where it cracked. Its solver, the slicer and the break model are separate programs. Box and mount positions are a standard symmetric bracket at half size, with new loads; shapes are grown here with the usual stiffness objective, not copied from elsewhere. The asymmetric case is left out because the optimizer abandoned one of its two mounts.</p></aside>
+<div id="charts"><div class="chart"><h3 id="curveT">Load against pull</h3><svg id="curve" role="img" aria-label="Load against pull distance for each bracket"></svg></div><div class="chart"><h3 id="roundsT">The loop, round by round. Click a dot to print and break that round.</h3><svg id="rounds" role="img" aria-label="Load held by each round of the loop"></svg></div></div>
+<footer id="status">Starting…</footer><div id="tip" hidden></div>
+<script type="module" src="/src/design/main.ts"></script>
+</body></html>

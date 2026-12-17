@@ -1,0 +1,132 @@
+services:
+  visualizer:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./artifacts:/app/artifacts
+    command: >
+      sh -c "stonelab-visualizer
+      --output artifacts/heat3d_cases.html
+      --size ${STONELAB_SIZE:-32}
+      --steps ${STONELAB_STEPS:-96}
+      --sample-every ${STONELAB_SAMPLE_EVERY:-8}
+      --ambient-temperature ${STONELAB_AMBIENT_TEMP:-22}
+      --source-strength ${STONELAB_SOURCE_STRENGTH:-10}
+      --scenario ${STONELAB_SCENARIO:-all}
+      && python -m stonelab.viewer_server --directory artifacts --file heat3d_cases.html"
+
+  visualizer-cuda:
+    build:
+      context: .
+      dockerfile: Dockerfile.cuda
+    gpus: all
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./artifacts:/app/artifacts
+    command: >
+      sh -c "stonelab-visualizer
+      --output artifacts/heat3d_cases.html
+      --size ${STONELAB_SIZE:-128}
+      --steps ${STONELAB_STEPS:-360}
+      --sample-every ${STONELAB_SAMPLE_EVERY:-8}
+      --backend torch
+      --device cuda
+      --render-stride ${STONELAB_RENDER_STRIDE:-1}
+      --scenario ${STONELAB_SCENARIO:-all}
+      --ambient-temperature ${STONELAB_AMBIENT_TEMP:-22}
+      --source-strength ${STONELAB_SOURCE_STRENGTH:-10}
+      && python -m stonelab.viewer_server --directory artifacts --file heat3d_cases.html"
+
+  test:
+    build: .
+    command: pytest
+
+  benchmark:
+    build: .
+    volumes:
+      - ./artifacts:/app/artifacts
+    command: >
+      sh -c "stonelab-benchmark-thermal3d
+      --size ${STONELAB_BENCH_SIZE:-96}
+      --steps ${STONELAB_BENCH_STEPS:-100}
+      --dtype ${STONELAB_BENCH_DTYPE:-float32}
+      --backend ${STONELAB_BENCH_BACKEND:-numpy}
+      --device ${STONELAB_BENCH_DEVICE:-auto}
+      --output artifacts/thermal3d_benchmark.json"
+
+  references:
+    build: .
+    volumes:
+      - ./artifacts:/app/artifacts
+    command: stonelab-generate-references --output-dir artifacts/reference_suite
+
+  replicate-cuda:
+    build:
+      context: .
+      dockerfile: Dockerfile.cuda
+    gpus: all
+    volumes:
+      - ./artifacts:/app/artifacts
+    command: >
+      stonelab-replicate-references
+      --reference-dir artifacts/reference_suite
+      --backend torch
+      --device cuda
+
+  benchmark-cuda:
+    build:
+      context: .
+      dockerfile: Dockerfile.cuda
+    gpus: all
+    volumes:
+      - ./artifacts:/app/artifacts
+    command: >
+      sh -c "stonelab-benchmark-thermal3d
+      --size ${STONELAB_BENCH_SIZE:-96}
+      --steps ${STONELAB_BENCH_STEPS:-100}
+      --dtype ${STONELAB_BENCH_DTYPE:-float32}
+      --backend torch
+      --device cuda
+      --output artifacts/thermal3d_benchmark_cuda.json"
+
+  # ---- the browser side (Dockerfile.web): @stonelab/physics, @stonelab/render, apps/ ----
+  # docker compose run --rm test-web     typecheck + unit tests, every package and app
+  # docker compose up fire               fire sandbox  -> http://localhost:5195
+  # docker compose up water              liquid tanks  -> http://localhost:5174
+  # docker compose up heat               heat (Ember)  -> http://localhost:5175
+  test-web: &web
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+    volumes:
+      - ./packages/physics/src:/workspace/packages/physics/src
+      - ./packages/physics/test:/workspace/packages/physics/test
+      - ./packages/render/src:/workspace/packages/render/src
+      - ./packages/render/test:/workspace/packages/render/test
+      - ./apps/fire/src:/workspace/apps/fire/src
+      - ./apps/fire/test:/workspace/apps/fire/test
+      - ./apps/fire/index.html:/workspace/apps/fire/index.html
+      - ./apps/water/src:/workspace/apps/water/src
+      - ./apps/water/test:/workspace/apps/water/test
+      - ./apps/heat/src:/workspace/apps/heat/src
+      - ./apps/heat/index.html:/workspace/apps/heat/index.html
+      - ./apps/heat/microwave.html:/workspace/apps/heat/microwave.html
+      - ./apps/heat/slab.html:/workspace/apps/heat/slab.html
+    command: npm test
+
+  fire:
+    <<: *web
+    ports: ["5195:5173"]
+    command: npm run dev -w @stonelab/app-fire
+
+  water:
+    <<: *web
+    ports: ["5174:5173"]
+    command: npm run dev -w @stonelab/app-water
+
+  heat:
+    <<: *web
+    ports: ["5175:5173"]
+    command: npm run dev -w @stonelab/app-heat

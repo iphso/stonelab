@@ -1,0 +1,22 @@
+{
+  "scene": "windy",
+  "preroll": 5,
+  "res": 192,
+  "view": {
+    "orbit": 4,
+    "zoom": 0.75,
+    "lift": -0.45
+  },
+  "timeline": {
+    "defaults": {
+      "simSpeed": 1,
+      "grain": 0.05
+    },
+    "shots": [
+      {
+        "id": "windy",
+        "duration": 8
+      }
+    ]
+  }
+}

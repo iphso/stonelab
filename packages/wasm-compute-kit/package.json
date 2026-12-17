@@ -1,0 +1,29 @@
+{
+  "name": "wasm-compute-kit",
+  "version": "0.0.1",
+  "license": "Apache-2.0",
+  "description": "CPU compute in WebAssembly (SIMD) for what WebGPU is the wrong tool for: direct sparse solvers, small dense blocks, branchy loops. Rust kernels, a TS heap/loader, every kernel verified bitwise against a plain-TS reference. Sibling of webgpu-compute-kit.",
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./collide": "./src/collide/index.ts",
+    "./ik": "./src/ik/index.ts"
+  },
+  "scripts": {
+    "build:wasm": "scripts/build.sh",
+    "typecheck": "tsc --noEmit",
+    "test": "tsc --noEmit && vitest run",
+    "bench": "node --experimental-strip-types bench/front.ts",
+    "build:collide": "scripts/build-collide.sh",
+    "bench:collide": "node --experimental-strip-types bench/collide.ts",
+    "build:ik": "scripts/build-ik.sh",
+    "bench:ik": "npx vite-node bench/ik.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "typescript": "^5.6.3",
+    "vitest": "^2.1.4"
+  }
+}

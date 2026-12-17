@@ -1,0 +1,7 @@
+{"case": "sst32", "iters": 6000, "Cf": 0.0058963, "CfDns": 0.0067112, "errCf": -12.14, "Uc": 1.2368, "UcDns": 1.2699, "bisectorRms": 0.0522, "secMax": 2.8e-14, "diag": 5.67e-17}
+{"case": "sst64", "iters": 6000, "Cf": 0.0062793, "CfDns": 0.0067112, "errCf": -6.44, "Uc": 1.2402, "UcDns": 1.2699, "bisectorRms": 0.0516, "secMax": 6.23e-14, "diag": 1.46e-16}
+{"case": "sst128", "iters": 10000, "Cf": 0.0064536, "CfDns": 0.0067112, "errCf": -3.84, "Uc": 1.242, "UcDns": 1.2699, "bisectorRms": 0.0513, "secMax": 1.35e-13, "diag": 5.14e-17}
+{"case": "ShihQuadraticKE", "iters": 2644, "Cf": 0.005748, "CfDns": 0.0067112, "errCf": -14.35, "Uc": 1.1959, "UcDns": 1.2699, "bisectorRms": 0.0403, "secMax": 0.00312, "diag": 0.000793}
+{"case": "LienCubicKE", "iters": 2547, "Cf": 0.0056603, "CfDns": 0.0067112, "errCf": -15.66, "Uc": 1.1917, "UcDns": 1.2699, "bisectorRms": 0.0417, "secMax": 0.0115, "diag": -0.000324}
+{"case": "LRR2", "iters": 6000, "Cf": 0.006142, "CfDns": 0.0067112, "errCf": -8.48, "Uc": 1.1679, "UcDns": 1.2699, "bisectorRms": 0.1381, "secMax": 0.0773, "diag": 0.0347}
+{"case": "SSG2", "iters": 6000, "Cf": 0.0054593, "CfDns": 0.0067112, "errCf": -18.65, "Uc": 1.1845, "UcDns": 1.2699, "bisectorRms": 0.0917, "secMax": 0.0635, "diag": 0.0422}

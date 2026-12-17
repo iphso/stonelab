@@ -1,0 +1,11 @@
+// The exhaust drivers that run the coupled edge model: typechecked like the library (they were not checked at all
+// before 2026-11-24, and a stale call into the library is a silent wrong run, not a compile error).
+{
+  "extends": "./tsconfig.numeric.json",
+  "include": [
+    "scripts/exhaust/edge-sol2d.ts",
+    "scripts/exhaust/mastu-sol2d.ts",
+    "scripts/neutron/*.ts",
+  ],
+  "exclude": []
+}

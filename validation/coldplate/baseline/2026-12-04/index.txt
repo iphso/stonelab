@@ -1,0 +1,45 @@
+== tsc: npx tsc --noEmit -p .
+   exit 0 in 3 s
+== tests_cpu: npx vitest run test/stencil test/coldplate
+   exit 0 in 60 s
+== tests_gpu: npx vitest run --config vitest.coldplate.gpu.config.ts
+   exit 0 in 246 s
+== bfs_120x20: npx vite-node run_bfs.ts 120 20
+   exit 0 in 7 s
+== bfs_240x40: npx vite-node run_bfs.ts 240 40
+   exit 0 in 37 s
+== bfs_480x80: npx vite-node run_bfs.ts 480 80
+   exit 0 in 435 s
+== q06_re196: npx vite-node run_q06.ts 196 25 1
+   exit 0 in 124 s
+== q06_re1021: npx vite-node run_q06.ts 1021 25 1
+   exit 0 in 94 s
+== qm2002: npx vite-node run_qm.ts 1 2
+   exit 0 in 469 s
+== boutin_0.18: npx vite-node run_boutin.ts 0.18 6 2
+   exit 0 in 79 s
+== boutin_1.8_s1: URANS_AVG=150 npx vite-node run_boutin_turb.ts sst 1 2e-4
+   exit 0 in 236 s
+== boutin_1.8_s1.5: URANS_AVG=150 npx vite-node run_boutin_turb.ts sst 1.5 2e-4
+   exit 0 in 435 s
+== chan_ny60: ITERS=2500 npx vite-node run_channel.ts 20000 60 1.08 240 400
+   exit 0 in 434 s
+== chan_ny12: ITERS=2500 npx vite-node run_channel.ts 20000 12 1.0 240 300
+   exit 0 in 340 s
+== chan_ny6: ITERS=2500 npx vite-node run_channel.ts 20000 6 1.0 240 300
+   exit 0 in 238 s
+== chan_ny4: ITERS=2500 npx vite-node run_channel.ts 20000 4 1.0 240 300
+   exit 0 in 203 s
+== plate_lam_0.3: npx vite-node run_plate.ts Z,U,I 0.3
+   exit 0 in 83 s
+== plate_lam_1: npx vite-node run_plate.ts Z,U,I 1
+   exit 0 in 350 s
+== plate_sst_U0.3: TURB=1 SSTDT=2e-3 npx vite-node run_plate.ts U 0.3
+   exit 0 in 175 s
+== plate_sst_U1: TURB=1 SSTAVG=300 npx vite-node run_plate.ts U 1
+   exit 0 in 1385 s
+== import_plate: npx vite-node run_import.ts plate 0.3 0.5
+   exit 0 in 170 s
+== import_pipe: npx vite-node run_import.ts pipe 8,16,32
+   exit 0 in 15 s
+done

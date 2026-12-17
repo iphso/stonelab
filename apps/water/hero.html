@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tide — hero (embeddable) test page</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #0e0905; color: #f0e8d2; font: 12px/1.4 ui-monospace, Menlo, monospace; }
+      canvas { display: block; width: 100%; height: 100%; }
+      #status { position: fixed; right: 10px; bottom: 8px; z-index: 2; padding: 4px 8px; background: rgba(0, 0, 0, 0.55); white-space: pre; }
+      #help { position: fixed; left: 10px; top: 8px; z-index: 2; padding: 4px 8px; background: rgba(0, 0, 0, 0.55); color: #9e8c6a; }
+    </style>
+  </head>
+  <body>
+    <canvas id="hero"></canvas>
+    <div id="help">?scene=dambreak&look=studio&speed=0.5&detail=1&closeness=0.4,1&whitewater=1&replay=1&orbit=1 · R: replay · D: drop</div>
+    <div id="status"></div>
+    <script type="module" src="/src/hero-page.ts"></script>
+  </body>
+</html>

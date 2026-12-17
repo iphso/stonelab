@@ -1,0 +1,91 @@
+services:
+  build-wasm:
+    build: { context: ., dockerfile: Dockerfile.wasm }
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    environment:
+      CARGO_HOME: /workspace/.cargo-home
+      CARGO_TARGET_DIR: /workspace/target
+      RUSTFLAGS: "-C target-feature=+simd128"
+    volumes:
+      - ./kernels:/workspace/kernels
+      - ./target:/workspace/target
+      - ./.cargo-home:/workspace/.cargo-home
+    command: cargo build --release --target wasm32-unknown-unknown --manifest-path kernels/Cargo.toml
+  build-native:
+    build: { context: ., dockerfile: Dockerfile.native }
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    environment: { CARGO_HOME: /workspace/.cargo-home, CARGO_TARGET_DIR: /workspace/target/native }
+    volumes:
+      - ./kernels:/workspace/kernels
+      - ./target:/workspace/target
+      - ./.cargo-home:/workspace/.cargo-home
+    command: cargo build --release --manifest-path kernels/Cargo.toml
+  test-native:
+    build: { context: ., dockerfile: Dockerfile.wasm }
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    environment: { CARGO_HOME: /workspace/.cargo-home, CARGO_TARGET_DIR: /workspace/target }
+    volumes:
+      - ./kernels:/workspace/kernels
+      - ./target:/workspace/target
+      - ./.cargo-home:/workspace/.cargo-home
+    command: cargo test --release --manifest-path kernels/Cargo.toml
+  collide-wasm:
+    build: { context: ., dockerfile: Dockerfile.wasm }
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    environment:
+      CARGO_HOME: /workspace/.cargo-home
+      CARGO_TARGET_DIR: /workspace/target/collide
+      RUSTFLAGS: "-C target-feature=+simd128"
+    volumes:
+      - ./collide:/workspace/collide
+      - ./target:/workspace/target
+      - ./.cargo-home:/workspace/.cargo-home
+    command: cargo build --release --target wasm32-unknown-unknown --manifest-path collide/Cargo.toml
+  collide-test:
+    build: { context: ., dockerfile: Dockerfile.wasm }
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    environment: { CARGO_HOME: /workspace/.cargo-home, CARGO_TARGET_DIR: /workspace/target/collide-native }
+    volumes:
+      - ./collide:/workspace/collide
+      - ./target:/workspace/target
+      - ./.cargo-home:/workspace/.cargo-home
+    command: cargo test --release --manifest-path collide/Cargo.toml
+  collide-run:
+    build: { context: ., dockerfile: Dockerfile.wasm }
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    environment: { CARGO_HOME: /workspace/.cargo-home, CARGO_TARGET_DIR: /workspace/target/collide-native }
+    volumes:
+      - ./collide:/workspace/collide
+      - ./target:/workspace/target
+      - ./.cargo-home:/workspace/.cargo-home
+    entrypoint: ["cargo", "run", "--release", "--manifest-path", "collide/Cargo.toml", "--example"]
+  ik-wasm:
+    build: { context: ., dockerfile: Dockerfile.wasm }
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    environment:
+      CARGO_HOME: /workspace/.cargo-home
+      CARGO_TARGET_DIR: /workspace/target/ik
+      RUSTFLAGS: "-C target-feature=+simd128"
+    volumes:
+      - ./ik:/workspace/ik
+      - ./target:/workspace/target
+      - ./.cargo-home:/workspace/.cargo-home
+    command: cargo build --release --target wasm32-unknown-unknown --manifest-path ik/Cargo.toml
+  ik-test:
+    build: { context: ., dockerfile: Dockerfile.wasm }
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    environment: { CARGO_HOME: /workspace/.cargo-home, CARGO_TARGET_DIR: /workspace/target/ik-native }
+    volumes:
+      - ./ik:/workspace/ik
+      - ./target:/workspace/target
+      - ./.cargo-home:/workspace/.cargo-home
+    command: cargo test --release --manifest-path ik/Cargo.toml
+  ik-run:
+    build: { context: ., dockerfile: Dockerfile.wasm }
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    environment: { CARGO_HOME: /workspace/.cargo-home, CARGO_TARGET_DIR: /workspace/target/ik-native }
+    volumes:
+      - ./ik:/workspace/ik
+      - ./target:/workspace/target
+      - ./.cargo-home:/workspace/.cargo-home
+    entrypoint: ["cargo", "run", "--release", "--manifest-path", "ik/Cargo.toml", "--example"]

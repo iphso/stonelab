@@ -1,0 +1,26 @@
+{
+  "name": "@stonelab/app-heat",
+  "license": "Apache-2.0",
+  "version": "0.0.1",
+  "description": "Real-time WebGPU heat-diffusion solver for the browser -- steps StoneLab's conservative heat equation live, on the GPU, instead of playing back precomputed frames.",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "npm run typecheck && vitest run",
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@stonelab/physics": "*",
+    "@stonelab/render": "*",
+    "webgpu-compute-kit": "*"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.3",
+    "vite": "^5.4.10",
+    "@webgpu/types": "latest",
+    "@types/node": "^20.14.0",
+    "vitest": "^2.1.4"
+  },
+  "private": true
+}

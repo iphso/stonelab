@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Milling oracle: pocket</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE clinical engineering record; the finding first, caveats plain.
+   IDEA a machinist's setup sheet: the pocket from above with the tool's load painted on its path.
+   PICTURE the machined pocket's height map with the cutter path coloured by peak tool force, linked to the force trace.
+   COLOUR AND TYPE deep sea ground, sky and signal pink accents; Hanken Grotesk.
+   LAYOUT strip 1 title + figures, strip 2 pocket map | force trace, strip 3 table, wear, notes. */
+:root{color-scheme:light dark;--bg:light-dark(#f4f8fb,#0a2540);--ink:light-dark(#0a2540,#eef6fc);--mut:light-dark(#4b6478,#9fb8cc);--line:light-dark(#c9d7e2,#1f3d5c);--card:light-dark(#ffffff,#0f2e4d);--s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--hot:#ff5c8a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1240px;margin:auto}
+h1{font-weight:300;font-size:clamp(30px,4.4vw,48px);line-height:1.05;text-wrap:balance;margin:0 0 12px}
+h2{font-size:20px;font-weight:600;margin:0 0 8px}
+p{max-width:70ch;margin:0 0 10px}.mut{color:var(--mut)}
+.figs{display:flex;flex-wrap:wrap;gap:12px 36px;margin-top:18px}.figs b{display:block;font-size:clamp(26px,3vw,36px);font-weight:300;line-height:1.1}.figs span{font-size:14px;color:var(--mut)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.tabs button{font:inherit;min-height:44px;padding:0 18px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:22px;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs button:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:20px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.fig{position:relative;min-height:340px}.fig>svg,.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;color:var(--mut);margin-top:6px}.legend i{display:inline-block;width:16px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.ramp{height:8px;border-radius:4px;background:linear-gradient(90deg,#cce3fd,#6aabf1,#2370cd,#0e3d7e,#ff5c8a);margin:6px 0 2px}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 9px;border-radius:6px;white-space:nowrap;display:none;z-index:2}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}th{font-weight:600;color:var(--mut);font-size:14px}
+tr.sel td{background:light-dark(#e6f1fb,#143a60)}
+.scroll{overflow-x:auto}
+.wear{display:grid;grid-template-columns:5.6em minmax(0,1fr) minmax(0,1fr);gap:3px 10px;font-size:13px;align-items:center}.wear div.b{height:10px;border-radius:0 4px 4px 0}
+.wgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}@media(max-width:860px){.wgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}.wgrid .card{position:relative;padding:10px}.wgrid svg{width:100%;height:170px;display:block}.wgrid h3{font-size:14px;font-weight:600;margin:0 0 4px}
+#wtbl td:first-child{white-space:normal}#lifefig svg{width:100%;height:360px;display:block}
+.nist{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}@media(max-width:860px){.nist{grid-template-columns:minmax(0,1fr)}}.nist .card{position:relative}.nist svg{width:100%;height:240px;display:block}
+ul{padding-left:20px;max-width:75ch}li{margin:4px 0}
+@media(max-width:600px){table{font-size:13px}}
+</style></head><body>
+<section class="band">
+<h1 id="title">Loading the pocket…</h1>
+<p class="mut" id="lede">A 40 × 30 × 9 mm pocket in AISI 1045, 10 mm three-flute carbide, cut three ways, each evaluated from its G-code and then re-fed by the scheduler.</p>
+<div class="figs" id="figs"></div>
+</section>
+<section class="band" style="padding-top:0">
+<div class="tabs" id="tabs"></div>
+<div class="grid">
+ <div class="card"><h2>Peak tool force along the path</h2><div class="fig" id="mapfig"><canvas id="map"></canvas><div class="tip" id="mtip"></div></div>
+  <div class="ramp"></div><div class="legend" style="justify-content:space-between;margin:0"><span>0 N</span><span id="rampmax"></span></div>
+  <p class="mut" style="font-size:14px;margin-top:8px">Original program. Grey: the finished pocket's floor and walls.</p></div>
+ <div class="card"><h2>Peak force over the cycle</h2><div class="fig" id="ffig"><svg id="force"></svg><div class="tip" id="ftip"></div></div>
+  <div class="legend"><span><i style="background:var(--s1)"></i>Original feeds</span><span><i style="background:var(--s2)"></i>Scheduled feeds</span><span><i style="background:repeating-linear-gradient(90deg,#ff5c8a 0 4px,transparent 4px 7px);height:2px"></i>Rough force limit</span></div></div>
+</div>
+</section>
+<section class="band" style="padding-top:0">
+<h2>All six programs</h2>
+<div class="scroll card"><table id="tbl"><thead><tr><th>Program</th><th>Cycle s</th><th>Peak force N</th><th>Finish force N</th><th>Finish deflection µm</th><th>Breakage margin</th><th>Tool life used</th></tr></thead><tbody></tbody></table></div>
+</section>
+<section class="band" style="padding-top:0">
+<div class="grid">
+<div class="card"><h2>Where the flute wears</h2><p class="mut" style="font-size:14px">Fraction of one tool life (to 0.3 mm flank wear) used at each height above the tip; bar length is relative to this strategy's maximum.</p><div class="wear" id="wear"></div></div>
+<div class="card"><h2>What to believe</h2><ul>
+<li><b>Checked against exact solutions:</b> removed volume (slot and all three pockets within 1 %), engaged arc and mean forces against Altintas' closed form for slotting and side cuts at 1, 2.5 and 5 mm radial depth (within 5 %), planner timing.</li>
+<li><b>Forces checked against measurements in aluminium</b> (below), not in this steel. Cutting coefficients for 1045 are still estimates; the wear law is checked against measured wear in other steel and cast iron (below), but its speed exponent is not. Absolute newtons and lives here are not predictions. Rankings and where the load sits are the claim.</li>
+<li>The scheduler only rewrites F words; every scheduled program shown was re-evaluated from its new G-code.</li>
+<li>In the corners the finishing pass cannot reach its 350 N (~25 µm) limit by feed alone: the edge-rubbing force of 9 mm of engaged flute is about that size. That calls for a corner pre-clean or a smaller stock allowance, not slower feed.</li>
+<li>Ball and bull-nose cutters, ramps and plunges are modelled and checked only against an exact identity (mean power equals the cutting coefficient times the removal rate, within 1 % for slots, ramps and plunges), not against measured forces. The end face's own wear is not modelled.</li>
+<li>Not modelled: chatter and machine dynamics, runout, thermal softening, built-up edge, wear feeding back into force (measured below, not yet modelled).</li>
+</ul></div>
+</div>
+</section>
+<section class="band" style="padding-top:0">
+<h2>A real CAM program: FreeCAD</h2>
+<p class="mut">An 80 × 60 × 20 mm aluminium part, programmed headless in FreeCAD 26.3's CAM workbench and posted for LinuxCNC. One job, six operation types, two tools: facing, adaptive clearing, outside profile (10 mm cutter); offset pocket round an island, helical bore, 3D surface on a chamfer (6 mm cutter; in the third tab, a 6 mm ball cutter). The evaluator reads the posted G-code as-is. The part is our own design, so the machined result can be checked against it exactly.</p>
+<div class="tabs" id="fctabs"></div>
+<div class="grid">
+ <div class="card"><h2>Machined part against the design</h2><div class="fig" id="fcfig"><canvas id="fcmap"></canvas><div class="tip" id="fctip"></div></div>
+  <div class="legend"><span><i style="background:#ff5c8a;height:10px;width:10px"></i>Cut into the part (gouge; ringed if over 0.1 mm)</span><span><i style="background:var(--s1);height:10px;width:10px"></i>Material left (proud of the design)</span><span><i style="background:#9aa7b3;height:10px;width:10px"></i>Within 0.02 mm, shaded by height</span></div></div>
+ <div class="card"><h2>Per operation</h2><div class="scroll"><table id="fctbl"><thead><tr><th>Operation</th><th>FreeCAD est. s</th><th>Ours s</th><th>Peak N</th><th>Defl. µm</th><th>Plunges</th><th>Re-fed s</th></tr></thead><tbody></tbody></table></div>
+  <p class="mut" style="font-size:14px;margin-top:8px" id="fcsum"></p></div>
+</div>
+<div class="card" style="margin-top:20px"><h2>What the evaluator found in FreeCAD's program</h2><ul id="fcfind"></ul></div>
+</section>
+<section class="band" style="padding-top:0">
+<h2>Checked against measured cutting forces</h2>
+<p class="mut">NIST/ORNL dataset mds2-3121: a Kistler dynamometer under a 6061-T6 aluminium block, 12.7 mm three-flute end mill, 6.35 mm deep, down milling. The force model was fitted on the six 2500 rpm, 3.2 mm-wide cuts only, then asked to predict cuts at twice the speed and twice the width. Dots are measured mean horizontal force; lines are predictions.</p>
+<div class="nist" id="nist"></div>
+<div class="legend"><span><i style="background:var(--ink);width:8px;height:8px;border-radius:50%"></i>Measured</span><span><i style="background:var(--s1)"></i>Fitted coefficients</span><span><i style="background:repeating-linear-gradient(90deg,var(--s2) 0 4px,transparent 4px 7px);height:2px"></i>Textbook coefficients (Al 7050), nothing fitted</span></div>
+<div class="scroll card" style="margin-top:14px"><table><thead><tr><th>Cuts</th><th>rms error, textbook</th><th>rms error, fitted</th><th>Peak force error, fitted</th></tr></thead><tbody>
+<tr><td>2500 rpm, 3.2 mm wide (the fit data)</td><td>28 %</td><td>1.7 %</td><td>10 %</td></tr>
+<tr><td>6.35 mm wide, held out</td><td>13 %</td><td>12 %</td><td>3 %</td></tr>
+<tr><td>5000 rpm, held out</td><td>17 %</td><td>9 %</td><td>10 %*</td></tr>
+</tbody></table><p class="mut" style="font-size:13px;margin:8px 0 0">* The dynamometer resonates at 1.3–1.6 kHz, which 5000 rpm excites, so measured peaks there are partly the sensor. Means are unaffected. Pass 12 in the archive duplicates pass 11 and is left out. Fitted helix angle 40° (undocumented), from the shape of the force over one tooth pass.</p></div>
+</section>
+<section class="band" style="padding-top:0">
+<h2>Checked against measured tool wear</h2>
+<p class="mut" id="wlede">NASA Ames / UC Berkeley milling set: a face mill with six coated-carbide inserts at 200 m/min, cutting cast iron and steel at two depths (0.75, 1.5 mm) and two feeds (0.25, 0.5 mm/rev). Each of the eight conditions was run twice with fresh inserts, and flank wear was measured between runs until it passed the usual 0.3 mm limit.</p>
+<div class="figs" id="wfigs"></div>
+<div class="grid" style="margin-top:18px">
+ <div class="card"><h2>Tool life, predicted with that condition held out</h2><div class="fig" id="lifefig" style="min-height:360px"><svg id="life"></svg><div class="tip" id="ltip"></div></div>
+  <div class="legend"><span><i style="background:var(--s1);width:10px;height:10px;border-radius:50%"></i>Load law (new)</span><span><i style="background:transparent;border:2px solid var(--s2);width:10px;height:10px;border-radius:50%"></i>Chip-thickness Taylor law (old)</span><span><i style="background:var(--line);height:10px"></i>±14 %: two runs of the same condition</span></div></div>
+ <div class="card"><h2>Held-out error</h2><div class="scroll"><table id="wtbl"><thead><tr><th>Wear law</th><th>Constants</th><th>rms error</th></tr></thead><tbody></tbody></table></div>
+  <ul id="wfind" style="margin-top:12px;font-size:15px"></ul></div>
+</div>
+<h2 style="margin-top:22px">Flank wear over time, per condition</h2>
+<p class="mut" style="font-size:14px">Dots: measured, filled and hollow for the two runs. Line: predicted from the life the load law gives with this condition held out, through one shared wear curve. Dashed: the 0.3 mm limit.</p>
+<div class="wgrid" id="wgrid"></div>
+<div class="legend"><span><i style="background:var(--ink);width:8px;height:8px;border-radius:50%"></i>Run 1</span><span><i style="background:transparent;border:2px solid var(--ink);width:8px;height:8px;border-radius:50%"></i>Run 2</span><span><i style="background:var(--s1)"></i>Load law</span><span><i style="background:repeating-linear-gradient(90deg,var(--s2) 0 4px,transparent 4px 7px);height:2px"></i>Old law</span></div>
+</section>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let D=null,cur="offset";
+const ramp=[[204,227,253],[106,171,241],[35,112,205],[14,61,126],[255,92,138]];
+const col=v=>{v=Math.max(0,Math.min(1,v))*(ramp.length-1);const i=Math.min(ramp.length-2,Math.floor(v)),t=v-i,a=ramp[i],b=ramp[i+1];return`rgb(${a.map((x,k)=>Math.round(x+(b[k]-x)*t)).join(",")})`};
+const run=(s,feeds)=>D.runs.find(r=>r.label===(feeds?s+"+feeds":s));
+const fmt=(x,d=0)=>x.toLocaleString("en-US",{maximumFractionDigits:d,minimumFractionDigits:d});
+function head(){
+  const r=D.runs, base=r.filter(x=>!x.label.includes("+")), opt=r.filter(x=>x.label.includes("+"));
+  const avg=a=>a.reduce((p,q)=>p+q,0)/a.length;
+  const tRed=avg(base.map((b,i)=>1-opt[i].cycleTime/b.cycleTime)), fRed=avg(base.map((b,i)=>b.maxForce/opt[i].maxForce));
+  $("title").textContent=`The corner finish, not the roughing, sets the tool's peak load; rescheduling feeds cuts it ${fmt(fRed,1)}× and the cycle by ${fmt(100*tRed)} %`;
+  const best=opt.reduce((a,b)=>a.cycleTime<b.cycleTime?a:b);
+  $("figs").innerHTML=[[fmt(base[0].maxForce)+" N","peak force in every original program, at a finish corner"],[fmt(best.cycleTime)+" s","fastest scheduled program ("+esc(best.strategy)+")"],[fmt(Math.max(...opt.map(o=>o.maxForce)))+" N","worst peak force after scheduling"],["≈1 s","to evaluate one program on a CPU"]].map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join("");
+}
+function tabs(){
+  $("tabs").innerHTML=["zigzag","offset","adaptive"].map(s=>`<button type="button" id="tab-${s}" aria-pressed="${s===cur}">${s==="adaptive"?"Constant-engagement spiral":s==="offset"?"Inside-out offsets":"Zigzag"}</button>`).join("");
+  for(const s of ["zigzag","offset","adaptive"]) $("tab-"+s).onclick=()=>{cur=s;tabs();draw();table();wear();};
+}
+let mapPts=[];
+function drawMap(){
+  const c=$("map"),box=$("mapfig"),W=box.clientWidth,H=box.clientHeight,dpr=devicePixelRatio||1;
+  c.width=W*dpr;c.height=H*dpr;const g=c.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
+  const st=D.stock,sx=st.nx*st.h,sy=st.ny*st.h,sc=Math.min((W-8)/sx,(H-8)/sy),ox=(W-sx*sc)/2,oy=(H-sy*sc)/2;
+  const X=x=>ox+(x-st.x0)*sc,Y=y=>H-oy-(y-st.y0)*sc;
+  const img=g.createImageData(st.nx,st.ny),dark=matchMedia("(prefers-color-scheme: dark)").matches&&document.documentElement.dataset.theme!=="light"||document.documentElement.dataset.theme==="dark";
+  for(let j=0;j<st.ny;j++)for(let i=0;i<st.nx;i++){const t=st.top[j*st.nx+i],v=1+t/D.pocket.depth*0.55,k=4*((st.ny-1-j)*st.nx+i),b=dark?60+70*v:150+80*v;img.data[k]=img.data[k+1]=b;img.data[k+2]=b+8;img.data[k+3]=255}
+  const tmp=document.createElement("canvas");tmp.width=st.nx;tmp.height=st.ny;tmp.getContext("2d").putImageData(img,0,0);
+  g.imageSmoothingEnabled=true;g.drawImage(tmp,X(st.x0),Y(st.y0+sy),sx*sc,sy*sc);
+  const r=run(cur,false),Fm=D.runs[0].maxForce;$("rampmax").textContent=fmt(Fm)+" N";
+  mapPts=r.samples.map(s=>[X(s[1]),Y(s[2]),s]);
+  const ord=[...mapPts].sort((a,b)=>a[2][4]-b[2][4]);
+  for(const [x,y,s] of ord){g.fillStyle=col(s[4]/Fm);g.beginPath();g.arc(x,y,s[4]>0.6*Fm?3:1.6,0,7);g.fill()}
+}
+let fScale=null;
+function drawForce(){
+  const s=$("force"),W=s.clientWidth,H=s.clientHeight,small=W<520,L=small?36:52,R=10,T=10,B=28;
+  const a=run(cur,false),b=run(cur,true),tm=Math.max(a.cycleTime,b.cycleTime),Fm=D.runs[0].maxForce*1.05;
+  const X=t=>L+(W-L-R)*t/tm,Y=f=>T+(H-T-B)*(1-f/Fm);fScale={X,tm,L,R,W,a,b};
+  const path=(r)=>{let d="",last=-1;for(const p of r.samples){const x=X(p[0]);d+=(last<0||p[0]-last>1?"M":"L")+x.toFixed(1)+","+Y(p[4]).toFixed(1);last=p[0]}return d};
+  const yt=[0,1000,2000,3000].filter(v=>v<Fm),xt=[];for(let t=0;t<=tm;t+=small?60:30)xt.push(t);
+  const lim=D.limits.force.ROUGH;
+  s.innerHTML=`${yt.map(v=>`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="var(--mut)">${small&&v?v/1000+"k":fmt(v)}</text>`).join("")}
+  ${xt.map(t=>`<text x="${X(t)}" y="${H-8}" text-anchor="middle" font-size="12" fill="var(--mut)">${t}${t===xt[xt.length-1]?" s":""}</text>`).join("")}
+  <line x1="${L}" x2="${W-R}" y1="${Y(lim)}" y2="${Y(lim)}" stroke="#ff5c8a" stroke-width="1.5" stroke-dasharray="4 4"/>
+  <path d="${path(a)}" fill="none" stroke="var(--s1)" stroke-width="1.5" opacity=".9"/><path d="${path(b)}" fill="none" stroke="var(--s2)" stroke-width="1.5"/>
+  <line id="cross" y1="${T}" y2="${H-B}" stroke="var(--ink)" opacity="0" />`;
+}
+function near(r,t){let best=null,d=1e9;for(const p of r.samples){const e=Math.abs(p[0]-t);if(e<d){d=e;best=p}}return d<1.5?best:null}
+function hover(e){
+  if(!fScale)return;const rect=$("force").getBoundingClientRect(),x=e.clientX-rect.left,{L,R,W,tm,a,b}=fScale;
+  if(x<L||x>W-R){$("ftip").style.display="none";$("cross").setAttribute("opacity",0);return}
+  const t=(x-L)/(W-L-R)*tm,pa=near(a,t),pb=near(b,t);$("cross").setAttribute("x1",x);$("cross").setAttribute("x2",x);$("cross").setAttribute("opacity",.4);
+  const tip=$("ftip");tip.style.display="block";tip.style.left=Math.min(x+10,W-190)+"px";tip.style.top="8px";
+  tip.innerHTML=`t = ${fmt(t,1)} s<br>Original: ${pa?fmt(pa[4])+" N, arc "+fmt(pa[7]*57.3)+"°, ap "+fmt(pa[8],1)+" mm":"not cutting"}<br>Scheduled: ${pb?fmt(pb[4])+" N":"not cutting"}`;
+  if(pa){drawMap();const g=$("map").getContext("2d"),m=mapPts.find(q=>q[2]===pa);if(m){g.strokeStyle="#ff5c8a";g.lineWidth=2;g.beginPath();g.arc(m[0],m[1],8,0,7);g.stroke()}}
+}
+function mapHover(e){
+  const rect=$("map").getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top;let best=null,d=144;
+  for(const p of mapPts){const q=(p[0]-x)**2+(p[1]-y)**2;if(q<d){d=q;best=p}}
+  const tip=$("mtip");if(!best){tip.style.display="none";return}
+  const s=best[2];tip.style.display="block";tip.style.left=Math.min(x+12,rect.width-200)+"px";tip.style.top=Math.max(0,y-50)+"px";
+  tip.innerHTML=`${fmt(s[4])} N peak · ${fmt(s[5]/1000,2)} kW<br>arc ${fmt(s[7]*57.3)}° · ap ${fmt(s[8],1)} mm · h ${fmt(s[9]*1000)} µm`;
+}
+function table(){
+  const lab=s=>({zigzag:"Zigzag",offset:"Inside-out offsets",adaptive:"Constant-engagement spiral"})[s];
+  $("tbl").tBodies[0].innerHTML=D.runs.map(r=>{const f=r.sections.find(x=>x.section==="FINISH")||{};return`<tr class="${r.strategy===cur?"sel":""}"><td>${esc(lab(r.strategy))}${r.label.includes("+")?", scheduled":""}</td><td>${fmt(r.cycleTime)}</td><td>${fmt(r.maxForce)}</td><td>${fmt(f.maxForce||0)}</td><td>${fmt((f.maxDeflection||0)*1000)}</td><td>${fmt(r.minSafety,1)}</td><td>${fmt(r.lifeUsed*100,2)} %</td></tr>`}).join("");
+}
+function wear(){
+  const a=run(cur,false),b=run(cur,true),bin=1,n=Math.ceil(a.wear.length*a.dz/bin),m=Math.max(...a.wear,...b.wear)||1;
+  const at=(r,k)=>{let v=0;for(let i=0;i<r.wear.length;i++){if(Math.floor(i*r.dz/bin)===k)v=Math.max(v,r.wear[i])}return v};
+  let h=`<span class="mut">height</span><span class="mut">original</span><span class="mut">scheduled</span>`;
+  for(let k=Math.min(n,12)-1;k>=0;k--){const va=at(a,k),vb=at(b,k);h+=`<span style="white-space:nowrap">${k}–${k+1} mm</span><div class="b" style="width:${100*va/m}%;background:var(--s1)" title="${fmt(va*100,3)} %"></div><div class="b" style="width:${100*vb/m}%;background:var(--s2)" title="${fmt(vb*100,3)} %"></div>`}
+  $("wear").innerHTML=h;
+}
+function draw(){drawMap();drawForce()}
+const ro=new ResizeObserver(()=>D&&draw());ro.observe($("mapfig"));ro.observe($("ffig"));
+$("ffig").addEventListener("pointermove",hover);$("ffig").addEventListener("pointerleave",()=>{$("ftip").style.display="none";drawMap()});
+$("mapfig").addEventListener("pointermove",mapHover);$("mapfig").addEventListener("pointerleave",()=>$("mtip").style.display="none");
+
+let FC=null,fcv="1.0",fcGeom=null;
+const fcNom=(x,y)=>{if(x<0||x>80||y<0||y>60)return"outside the part";const cx=Math.min(Math.max(x,12),34),cy=Math.min(Math.max(y,12),24);if(x>=8&&x<=38&&y>=8&&y<=28&&Math.hypot(x-cx,y-cy)<=4)return"adaptive pocket (floor 12)";if(x>=44&&x<=72&&y>=8&&y<=30)return Math.hypot(x-58,y-19)<=5?"island (top 20)":"pocket (floor 14)";if(Math.hypot(x-22,y-44)<=10)return"bore (floor 8)";if(y>54)return"chamfer";return"top face (20)"};
+function fcTabs(){$("fctabs").innerHTML=[["1.0","FreeCAD default: surface sampled every 1 mm"],["0.25","Surface sampled every 0.25 mm"],["ball","Ball cutter on the chamfer"]].map(([v,l])=>`<button type="button" id="fct-${v.replace(".","")}" aria-pressed="${v===fcv}">${l}</button>`).join("");for(const v of ["1.0","0.25","ball"])$("fct-"+v.replace(".","")).onclick=()=>{fcv=v;fcTabs();fcDraw();fcTable()}}
+function fcDraw(){
+  const g0=FC[fcv].grid,c=$("fcmap"),box=$("fcfig"),W=box.clientWidth,H=box.clientHeight,dpr=devicePixelRatio||1;
+  c.width=W*dpr;c.height=H*dpr;const g=c.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
+  const sc=Math.min((W-8)/(g0.nx*g0.h),(H-8)/(g0.ny*g0.h)),ox=(W-g0.nx*g0.h*sc)/2,oy=(H-g0.ny*g0.h*sc)/2;fcGeom={sc,ox,oy,H,g0};
+  const img=g.createImageData(g0.nx,g0.ny),hot=[255,92,138],blu=getComputedStyle(document.body).getPropertyValue("--s1").trim(),bl=[37,125,224];
+  for(let j=0;j<g0.ny;j++)for(let i=0;i<g0.nx;i++){const k=j*g0.nx+i,d=g0.dev[k],t=g0.top[k],q=4*((g0.ny-1-j)*g0.nx+i);let r,gg,b;
+    const sh=110+120*Math.max(0,t)/21.5;
+    if(d<-0.02){const a=Math.min(1,0.35+(-d)/0.5);r=sh+(hot[0]-sh)*a;gg=sh+(hot[1]-sh)*a;b=sh+(hot[2]-sh)*a}
+    else if(d>0.02){const a=Math.min(1,0.35+d/1);r=sh+(bl[0]-sh)*a;gg=sh+(bl[1]-sh)*a;b=sh+(bl[2]-sh)*a}
+    else{r=gg=sh;b=sh+8}
+    img.data[q]=r;img.data[q+1]=gg;img.data[q+2]=b;img.data[q+3]=255}
+  const tmp=document.createElement("canvas");tmp.width=g0.nx;tmp.height=g0.ny;tmp.getContext("2d").putImageData(img,0,0);
+  g.imageSmoothingEnabled=false;g.drawImage(tmp,ox,oy,g0.nx*g0.h*sc,g0.ny*g0.h*sc);
+  // Gouges are thin; ring every one deeper than 0.1 mm so it can be seen at this scale.
+  g.strokeStyle="#ff5c8a";g.lineWidth=1.5;
+  for(let j=0;j<g0.ny;j++)for(let i=0;i<g0.nx;i++)if(g0.dev[j*g0.nx+i]<-0.1){g.beginPath();g.arc(ox+(i+0.5)*g0.h*sc,oy+(g0.ny-0.5-j)*g0.h*sc,5,0,7);g.stroke()}
+}
+function fcHover(e){
+  if(!fcGeom)return;const{sc,ox,oy,H,g0}=fcGeom,rect=$("fcmap").getBoundingClientRect(),px=e.clientX-rect.left,py=e.clientY-rect.top;
+  const i=Math.floor((px-ox)/(g0.h*sc)),j=g0.ny-1-Math.floor((py-oy)/(g0.h*sc)),tip=$("fctip");
+  if(i<0||j<0||i>=g0.nx||j>=g0.ny){tip.style.display="none";return}
+  const k=j*g0.nx+i,x=g0.x0+(i+0.5)*g0.h,y=g0.y0+(j+0.5)*g0.h,d=g0.dev[k];
+  tip.style.display="block";tip.style.left=Math.min(px+12,rect.width-220)+"px";tip.style.top=Math.max(0,py-56)+"px";
+  tip.innerHTML=`x ${fmt(x,1)}, y ${fmt(y,1)} mm · ${fcNom(x,y)}<br>machined top ${fmt(g0.top[k],2)} mm<br>${Math.abs(d)<=0.02?"on the design":d>0?fmt(d,2)+" mm proud":fmt(-d,2)+" mm into the part"}`;
+}
+function fcTable(){
+  const R=FC[fcv];
+  $("fctbl").tBodies[0].innerHTML=R.ops.map(o=>`<tr><td>${esc(o.name.charAt(0)+o.name.slice(1).toLowerCase())}</td><td>${o.fc}</td><td>${fmt(o.time)}</td><td>${fmt(o.F)}</td><td>${fmt(o.defl)}</td><td>${o.plunges||"–"}</td><td>${fmt(o.schedTime)}</td></tr>`).join("");
+  $("fcsum").textContent=`Whole job: ${R.cycle} s as programmed, ${R.sched} s after the feed scheduler (F words only, force limits per operation, re-evaluated from the rewritten G-code). Evaluated in ${R.evalSeconds} s on one CPU core at 0.1 mm stock resolution; aluminium 6061 coefficients from the measured-force fit below.`;
+}
+function fcFind(){
+  const a=FC["1.0"],b=FC["0.25"],c=FC.ball,ch=a.fit["D chamfer"],A=a.fit["A adaptive pocket"],B=a.fit["B pocket"];
+  $("fcfind").innerHTML=[
+    `<b>FreeCAD's default 3D-surface sampling gouges the part.</b> At 1 mm sampling the cutter is moved in straight lines between drop-cutter points, and where the chamfer meets the side walls it climbs 1.1 mm in one step and cuts ${fmt(a.fit.top.gougeMax,1)} mm into the top edge. At 0.25 mm sampling the worst cut-in is ${fmt(b.fit.top.gougeMax*1000)} µm.`,
+    `<b>The pocket corners can't be reached.</b> The 30 × 20 pocket was drawn with 4 mm corner radii but cleared with a 5 mm-radius cutter, and the island pocket has sharp corners cut with a 3 mm radius: ${fmt(A.leftVol+B.leftVol)} mm³ is left standing at full depth. The CAM does not warn about either.`,
+    `<b>A flat cutter can only stair-step the chamfer.</b> The surface pass leaves steps up to ${fmt(ch.leftMax,2)} mm proud (${fmt(ch.leftVol)} mm³). It is also mostly air: ${fmt(a.ops.find(o=>o.name==="SURFACE").cut)} s of its ${fmt(a.ops.find(o=>o.name==="SURFACE").time)} s cuts anything, because it re-traces the already-faced top.`,
+    `<b>With a 6 mm ball cutter, FreeCAD stops short of the chamfer's foot.</b> The operation's final depth defaults to the bottom of the selected face, and the ball's tip is clamped there, so the last millimetre of the chamfer is never touched (0.35 mm left; the tip needs to reach 0.3 mm lower). With the final depth set below the face, the chamfer is left within ${fmt(c.fit["D chamfer"].leftMax,2)} mm, the scallop height a 0.9 mm stepover gives on a 45° face (0.097 mm), and nothing is gouged.`,
+    `<b>Eight straight plunges.</b> The offset pocket drops the 6 mm cutter 4.5 mm straight into solid aluminium four times, and the profile plunges the 10 mm cutter full depth beside the part. The model now gives their thrust and torque, but the scheduler's limits are on side force, so these lines are flagged and their feeds are never raised.`,
+    `<b>Timing agrees with FreeCAD's own estimate</b> within 2 s per operation (our planner adds acceleration; FreeCAD's estimate is distance over feed). The heaviest load is the adaptive clear (${fmt(a.ops.find(o=>o.name==="ADAPTIVE").F)} N at 9.5 mm depth); the most deflection is the 6 mm cutter in the pocket (${fmt(a.ops.find(o=>o.name==="POCKET").defl)} µm).`,
+  ].map(x=>`<li>${x}</li>`).join("");
+}
+fetch("freecad.json").then(r=>r.json()).then(j=>{FC=j;fcTabs();fcDraw();fcTable();fcFind();new ResizeObserver(()=>fcDraw()).observe($("fcfig"))}).catch(e=>{$("fcsum").textContent="Could not load the FreeCAD results: "+e.message});
+$("fcfig").addEventListener("pointermove",fcHover);$("fcfig").addEventListener("pointerleave",()=>$("fctip").style.display="none");
+
+const NIST=[[1,"calibration",2500,3.175,0.0254,98.0,153.0,100.8,201,329,220],[2,"calibration",2500,3.175,0.0508,136.8,181.2,137.1,283,403,309],[3,"calibration",2500,3.175,0.0762,177.7,209.9,173.4,376,480,399],[4,"calibration",2500,3.175,0.1016,209.4,238.9,209.7,439,559,488],[5,"calibration",2500,3.175,0.127,248.4,268.2,246.0,524,637,578],[6,"calibration",2500,3.175,0.1524,278.8,297.6,282.3,591,717,667],[7,"5000",5000,3.175,0.0254,117.7,153.0,100.8,237,329,220],[8,"5000",5000,3.175,0.0508,153.5,181.2,137.1,305,403,309],[9,"5000",5000,3.175,0.0762,187.8,209.9,173.4,369,480,399],[10,"5000",5000,3.175,0.1016,218.3,238.9,209.7,435,559,488],[11,"5000",5000,3.175,0.127,248.7,268.2,246.0,497,637,578],[13,"ae",2500,6.35,0.0254,182.5,231.9,161.2,280,361,266],[14,"ae",2500,6.35,0.0508,266.8,287.7,231.0,419,472,402],[15,"ae",2500,6.35,0.0762,349.4,344.2,300.9,546,585,538],[16,"ae",2500,6.35,0.1016,428.5,401.0,370.7,678,700,675],[17,"ae",2500,6.35,0.127,489.6,458.2,440.5,801,817,811],[18,"ae",2500,6.35,0.1524,558.3,515.5,510.4,907,933,948]];
+function nist(){
+  const P=[["calibration","Fit data: 2500 rpm, 3.2 mm wide"],["ae","Held out: 6.35 mm wide"],["5000","Held out: 5000 rpm"]];
+  $("nist").innerHTML=P.map(([g,t])=>`<div class="card"><h2 style="font-size:16px">${t}</h2><svg id="n-${g}"></svg><div class="tip" id="nt-${g}"></div></div>`).join("");
+  for(const [g] of P){
+    const s=$("n-"+g),W=s.clientWidth,H=s.clientHeight,L=44,R=10,T=8,B=30,rows=NIST.filter(r=>r[1]===g);
+    const X=f=>L+(W-L-R)*(f-0.0)/0.165,Y=v=>T+(H-T-B)*(1-v/600);
+    const line=(k)=>rows.map((r,i)=>(i?"L":"M")+X(r[4]).toFixed(1)+","+Y(r[k]).toFixed(1)).join("");
+    s.innerHTML=[0,200,400,600].map(v=>`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="var(--mut)">${v}${v===600?" N":""}</text>`).join("")+
+      [0.05,0.1,0.15].map(f=>`<text x="${X(f)}" y="${H-10}" text-anchor="${f===0.15?"end":"middle"}" font-size="12" fill="var(--mut)">${f}${f===0.15?" mm/tooth":""}</text>`).join("")+
+      `<path d="${line(6)}" fill="none" stroke="var(--s2)" stroke-width="2" stroke-dasharray="5 4"/><path d="${line(7)}" fill="none" stroke="var(--s1)" stroke-width="2"/>`+
+      rows.map(r=>`<circle cx="${X(r[4])}" cy="${Y(r[5])}" r="5" fill="var(--ink)" stroke="var(--card)" stroke-width="2"/>`).join("");
+    s.onpointermove=e=>{const b=s.getBoundingClientRect(),x=e.clientX-b.left;let best=null,d=1e9;for(const r of rows){const q=Math.abs(X(r[4])-x);if(q<d){d=q;best=r}}
+      const tip=$("nt-"+g);if(!best||d>30){tip.style.display="none";return}tip.style.display="block";tip.style.left=Math.min(x+10,W-170)+"px";tip.style.top="40px";
+      tip.innerHTML=`Pass ${best[0]} · ${best[4]} mm/tooth<br>Measured ${fmt(best[5])} N<br>Fitted ${fmt(best[7])} N (${fmt(100*(best[7]/best[5]-1))} %)<br>Textbook ${fmt(best[6])} N (${fmt(100*(best[6]/best[5]-1))} %)`};
+    s.onpointerleave=()=>{$("nt-"+g).style.display="none"};
+  }
+}
+nist();new ResizeObserver(()=>nist()).observe($("nist"));
+let W=null;
+const fw=(D,c)=>{const x=c.D,y=c.VB;if(D<=0)return 0;for(let i=1;i<x.length;i++)if(D<=x[i])return y[i-1]+(D-x[i-1])*(y[i]-y[i-1])/(x[i]-x[i-1]);const n=x.length-1;return y[n]+(D-x[n])*(y[n]-y[n-1])/(x[n]-x[n-1])};
+const cname=c=>`${c.material==="iron"?"Cast iron":"Steel"}, ${c.ap} mm deep, ${c.feed} mm/rev`;
+function wHead(){
+  const l=W.loco;
+  $("wfigs").innerHTML=[[fmt(100*l["load, m=1"].rms)+" %","held-out life error, load law"],[fmt(100*l.old.rms)+" %","the previous chip-thickness law"],[fmt(100*W.replicateRms)+" %","between two runs of the same condition"],[fmt(W.vb.rmsTo03,2)+" mm","flank wear error up to the 0.3 mm limit"]].map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join("");
+  const rows=[["Load law, life ∝ 1/edge load","2","load, m=1"],["Load law, exponent fitted","3","load"],["Regression on feed and depth","4","regression"],["Old: chip-thickness Taylor","2","old"]];
+  $("wtbl").tBodies[0].innerHTML=rows.map(([a,b,k])=>`<tr class="${k==="load, m=1"?"sel":""}"><td>${a}</td><td>${b}</td><td>${fmt(100*l[k].rms)} %</td></tr>`).join("");
+  const iron=W.currentFit.find(x=>x.material==="iron"),steel=W.currentFit.find(x=>x.material==="steel");
+  const wp=(m,a)=>W.wearPower.find(x=>x.material===m&&x.ap===a).slope;
+  $("wfind").innerHTML=[
+    `<b>Depth of cut halves life, and the old law could not see it.</b> It tracked wear at each height of the edge separately, so cutting deeper only spread the same wear further. Measured life falls about as 1/depth.`,
+    `<b>Life goes as 1 / mean edge load.</b> That is a fixed amount of cutting energy per edge, at one speed. Fitting the exponent gives ${fmt(W.fit.m,2)} and predicts no better.`,
+    `<b>Feed matters less in cast iron than in steel</b>, and the same law gets both. Spindle current with fresh inserts shows that rubbing at the edge is a much larger share of the force in iron (edge force ${fmt(iron.kappa*1000)} µm × the cutting pressure, against ${fmt(steel.kappa*1000)} µm in steel). Thicker chips then add less load.`,
+    `<b>Power rises as the insert wears</b> by about the same amount at both depths (${fmt(wp("iron",0.75),1)} and ${fmt(wp("iron",1.5),1)} V per mm in iron). Rubbing across the whole engaged edge would double it, so the wear land is probably concentrated near the corner. Not yet in the model.`,
+  ].map(x=>`<li>${x}</li>`).join("");
+}
+function wLife(){
+  const s=$("life"),Wd=s.clientWidth,H=s.clientHeight,L=48,R=12,T=10,B=36,lo=Math.log(3),hi=Math.log(100);
+  const X=v=>L+(Wd-L-R)*(Math.log(v)-lo)/(hi-lo),Y=v=>T+(H-T-B)*(1-(Math.log(v)-lo)/(hi-lo));
+  const ticks=[3,10,30,100],f=W.replicateRms;
+  const band=`M${X(3)},${Y(3*(1+f))}L${X(100/(1+f))},${Y(100)}L${X(100)},${Y(100)}L${X(100)},${Y(100*(1-f))}L${X(3/(1-f))},${Y(3)}L${X(3)},${Y(3)}Z`;
+  let h=ticks.map(v=>`<line x1="${L}" x2="${Wd-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="var(--mut)">${v}</text><text x="${X(v)}" y="${H-14}" text-anchor="${v===100?"end":"middle"}" font-size="12" fill="var(--mut)">${v}${v===100?" min":""}</text>`).join("");
+  h+=`<path d="${band}" fill="var(--line)" opacity=".7"/><line x1="${X(3)}" y1="${Y(3)}" x2="${X(100)}" y2="${Y(100)}" stroke="var(--mut)" stroke-width="1"/>`;
+  h+=`<text x="${L+4}" y="${T+12}" font-size="12" fill="var(--mut)">predicted</text><text x="${Wd-R}" y="${H-1}" text-anchor="end" font-size="12" fill="var(--mut)">measured life to 0.3 mm</text>`;
+  for(const c of W.cases){h+=`<circle cx="${X(c.life)}" cy="${Y(c.pred.old)}" r="5" fill="var(--card)" stroke="var(--s2)" stroke-width="2"/>`}
+  for(const c of W.cases){h+=`<circle cx="${X(c.life)}" cy="${Y(c.pred["load, m=1"])}" r="5" fill="var(--s1)" stroke="var(--card)" stroke-width="2"/>`}
+  s.innerHTML=h;
+  s.onpointermove=e=>{const b=s.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;let best=null,d=1e9;for(const c of W.cases)for(const k of ["load, m=1","old"]){const q=Math.hypot(X(c.life)-x,Y(c.pred[k])-y);if(q<d){d=q;best=c}}
+    const tip=$("ltip");if(!best||d>24){tip.style.display="none";return}tip.style.display="block";tip.style.left=Math.min(x+12,Wd-230)+"px";tip.style.top=Math.max(0,y-70)+"px";
+    tip.innerHTML=`Case ${best.case}: ${esc(cname(best))}<br>Measured ${fmt(best.life,1)} min<br>Load law ${fmt(best.pred["load, m=1"],1)} min (${fmt(100*(best.pred["load, m=1"]/best.life-1))} %)<br>Old law ${fmt(best.pred.old,1)} min (${fmt(100*(best.pred.old/best.life-1))} %)`};
+  s.onpointerleave=()=>{$("ltip").style.display="none"};
+}
+function wGrid(){
+  const conds=[...new Map(W.cases.map(c=>[c.key,c])).values()].sort((a,b)=>(a.material>b.material?1:a.material<b.material?-1:0)||a.ap-b.ap||a.feed-b.feed);
+  $("wgrid").innerHTML=conds.map((c,i)=>`<div class="card"><h3>${esc(cname(c))}</h3><svg id="wg-${i}"></svg><div class="tip" id="wgt-${i}"></div></div>`).join("");
+  conds.forEach((c,i)=>{
+    const cs=W.cases.filter(x=>x.key===c.key),s=$("wg-"+i),Wd=s.clientWidth,H=s.clientHeight,L=34,R=8,T=6,B=22;
+    const tmax=c.material==="iron"?110:50,vmax=c.material==="iron"?0.8:1.6,step=c.material==="iron"?0.2:0.4;
+    const X=t=>L+(Wd-L-R)*t/tmax,Y=v=>T+(H-T-B)*(1-Math.min(v,vmax)/vmax);
+    let h="";for(let v=0;v<=vmax+1e-9;v+=step)h+=`<line x1="${L}" x2="${Wd-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-4}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="var(--mut)">${fmt(v,1)}</text>`;
+    for(const t of [0,tmax/2,tmax])h+=`<text x="${X(t)}" y="${H-6}" text-anchor="${t===tmax?"end":t===0?"start":"middle"}" font-size="11" fill="var(--mut)">${t}${t===tmax?" min":""}</text>`;
+    h+=`<line x1="${L}" x2="${Wd-R}" y1="${Y(0.3)}" y2="${Y(0.3)}" stroke="var(--mut)" stroke-dasharray="3 3"/>`;
+    const curve=T0=>{let d="";for(let k=0;k<=160;k++){const t=tmax*k/160,v=fw(t/T0,W.curve);d+=(k?"L":"M")+X(t).toFixed(1)+","+Y(v).toFixed(1);if(v>=vmax)break}return d};
+    h+=`<path d="${curve(cs[0].pred.old)}" fill="none" stroke="var(--s2)" stroke-width="2" stroke-dasharray="5 4"/><path d="${curve(cs[0].pred["load, m=1"])}" fill="none" stroke="var(--s1)" stroke-width="2"/>`;
+    cs.forEach((x,j)=>{for(const [t,v] of x.pts)h+=`<circle cx="${X(t)}" cy="${Y(v)}" r="4" fill="${j?"var(--card)":"var(--ink)"}" stroke="${j?"var(--ink)":"var(--card)"}" stroke-width="${j?2:1.5}"/>`});
+    s.innerHTML=h;
+    s.onpointermove=e=>{const b=s.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;let best=null,d=1e9;for(const q of cs)for(const [t,v] of q.pts){const r=Math.hypot(X(t)-x,Y(v)-y);if(r<d){d=r;best=[q,t,v]}}
+      const tip=$("wgt-"+i);if(!best||d>20){tip.style.display="none";return}const [q,t,v]=best;tip.style.display="block";tip.style.left=Math.max(0,Math.min(x-60,Wd-160))+"px";tip.style.top=Math.max(0,y-64)+"px";
+      tip.innerHTML=`Case ${q.case}, ${fmt(t)} min<br>Measured ${fmt(v,2)} mm<br>Load law ${fmt(fw(t/q.pred["load, m=1"],W.curve),2)} mm`};
+    s.onpointerleave=()=>{$("wgt-"+i).style.display="none"};
+  });
+}
+fetch("nasa.json").then(r=>r.json()).then(j=>{W=j;wHead();wLife();wGrid();new ResizeObserver(()=>{wLife();wGrid()}).observe($("lifefig"))}).catch(e=>{$("wlede").textContent="Could not load the wear results: "+e.message});
+
+fetch("mill.json").then(r=>r.json()).then(j=>{D=j;head();tabs();draw();table();wear()}).catch(e=>{$("title").textContent="Could not load the results: "+e.message});
+}
+</script>
+</body></html>

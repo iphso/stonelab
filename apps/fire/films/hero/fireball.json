@@ -1,0 +1,166 @@
+{
+  "scene": "fireballHero",
+  "res": 352,
+  "preroll": 0.12,
+  "render": "pathtrace",
+  "look": {
+    "gamma": 1.0,
+    "smokeDensity": 18,
+    "smokeAlbedo": 0.3,
+    "flameBase": 0.2,
+    "sootEmission": 1.5,
+    "detail": 0.35,
+    "sunIntensity": 0.6,
+    "sunDirection": [
+      0.85,
+      0.22,
+      0.15
+    ],
+    "skyColors": {
+      "zenith": [
+        0.018,
+        0.03,
+        0.075
+      ],
+      "horizon": [
+        0.1,
+        0.075,
+        0.075
+      ],
+      "sun": [
+        1.4,
+        0.62,
+        0.3
+      ],
+      "ground": [
+        0.16,
+        0.15,
+        0.14
+      ]
+    }
+  },
+  "pathtrace": {
+    "samples": 320,
+    "aperture": 0.02,
+    "focus": 15.5,
+    "groundAlbedo": [
+      0.14,
+      0.13,
+      0.12
+    ],
+    "fog": 0.003
+  },
+  "timeline": {
+    "fade": 0.5,
+    "defaults": {
+      "simSpeed": 1,
+      "exposure": 1.4,
+      "bloom": 0.05,
+      "temporal": 0,
+      "vignette": 0.3,
+      "grain": 0.02,
+      "autoExposure": 0
+    },
+    "shots": [
+      {
+        "id": "burst",
+        "duration": 5,
+        "camera": [
+          {
+            "at": 0,
+            "target": [
+              4,
+              1.8,
+              4
+            ],
+            "az": 24.0,
+            "el": -3.0,
+            "dist": 15,
+            "fov": 36
+          },
+          {
+            "at": 1,
+            "target": [
+              4,
+              2.0,
+              4
+            ],
+            "az": 25.4,
+            "el": -3.8,
+            "dist": 15,
+            "fov": 36,
+            "ease": true
+          },
+          {
+            "at": 2,
+            "target": [
+              4,
+              2.7,
+              4
+            ],
+            "az": 26.8,
+            "el": -6.3,
+            "dist": 15.5,
+            "fov": 37,
+            "ease": true
+          },
+          {
+            "at": 3,
+            "target": [
+              4,
+              4.3,
+              4
+            ],
+            "az": 28.2,
+            "el": -12.0,
+            "dist": 16,
+            "fov": 38,
+            "ease": true
+          },
+          {
+            "at": 4,
+            "target": [
+              4,
+              6.5,
+              4
+            ],
+            "az": 29.6,
+            "el": -19.5,
+            "dist": 16.5,
+            "fov": 40,
+            "ease": true
+          },
+          {
+            "at": 5,
+            "target": [
+              4,
+              8.8,
+              4
+            ],
+            "az": 31.0,
+            "el": -27.3,
+            "dist": 17,
+            "fov": 42,
+            "ease": true
+          }
+        ],
+        "params": {
+          "simSpeed": [
+            [
+              0,
+              0.35
+            ],
+            [
+              1.4,
+              0.35
+            ],
+            [
+              2.6,
+              0.8
+            ]
+          ]
+        }
+      }
+    ]
+  }
+}
