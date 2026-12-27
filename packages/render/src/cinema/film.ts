@@ -34,6 +34,10 @@ export interface FilmOptions {
   preroll?: number;
   onProgress?: (p: FilmProgress) => void;
   signal?: AbortSignal;
+  /** Carry on a run from a saved state taken at frame `after` (its simulated time `simTime`, counted as
+   * the film's own: preroll included): no preroll, and the first frame is after + 1, its step advanced
+   * from the state as it would have been. */
+  resume?: { after: number; simTime: number };
 }
 
 /** Frames in a film of `duration` seconds at `fps`, counting t = 0. */
@@ -53,17 +57,17 @@ export async function renderFilm(o: FilmOptions): Promise<void> {
   const timeline = o.timeline instanceof Timeline ? o.timeline : new Timeline(o.timeline);
   const frames = frameCount(timeline.duration, o.fps);
   const started = performance.now();
-  let simTime = 0;
+  let simTime = o.resume?.simTime ?? 0;
   // Preroll in one-second chunks, reported as frame 0, so a long warm-up shows progress (and a
   // watchdog can tell a slow preroll from a hung one).
-  for (let left = o.preroll ?? 0; left > 1e-9 && !o.signal?.aborted; ) {
+  for (let left = o.resume ? 0 : (o.preroll ?? 0); left > 1e-9 && !o.signal?.aborted; ) {
     const dt = Math.min(1, left);
     await o.advance(dt);
     simTime += dt;
     left -= dt;
     o.onProgress?.({ frame: 0, frames, simTime, elapsed: (performance.now() - started) / 1000 });
   }
-  for (let index = 0; index < frames && !o.signal?.aborted; index++) {
+  for (let index = o.resume ? o.resume.after + 1 : 0; index < frames && !o.signal?.aborted; index++) {
     const t = index / o.fps;
     if (index > 0) {
       const dt = timeline.param("simSpeed", t - 0.5 / o.fps, 1) / o.fps;

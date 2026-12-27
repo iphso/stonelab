@@ -46,6 +46,11 @@ export interface LegParams {
   sheathGamma?: number;
   /** Franck-Condon neutral temperature (eV). */
   neutralTemp?: number;
+  /** Recycled-atom temperature (eV) for the atoms' ENERGY and their parallel (and Sol2D cross-tube) diffusivity, when
+   * it differs from neutralTemp, e.g. target-reflected atoms that keep a share of their impact energy. The side escape
+   * to an external gas model keeps neutralTemp (TubeNeutralCoupling requires one atom temperature for that hand-off).
+   * The energy terms still use min(T, T_i) per cell; neutralPin.temp (kinetic atoms) wins over it. Default neutralTemp. */
+  atomEnergyTemp?: number;
   hydrogen: HydrogenRates;
   impurity?: { cooling: RateTable; fraction: number };
   /** Electron conductivity Zeff correction: kappa = kappa0 / kappaZ. */
@@ -114,7 +119,9 @@ export interface LegParams {
    * (ionisation) or a CX exchange (momentum v R_cx lost) takes m_i v^2 per event out of the flow's kinetic energy,
    * of which 1/2 m_i v^2 leaves with the fast atom (CX) or is the newborn ion's share (ionisation), and the other
    * 1/2 m_i v^2 is thermalised. Without it that half disappears from the books. Default false (2026-12-05: kept
-   * off until runs show its effect; see EXPERIMENT_LOG). Booked as balance.friction. */
+   * off until runs show its effect; see EXPERIMENT_LOG). Booked as balance.friction. With kinetic atoms (neutralPin.vpar)
+   * the term is 1/2 m_i v (v - 2 v_n): then the plasma's total-energy gain from the atoms is exactly the Monte Carlo's
+   * tally (internal + v F - 1/2 m v^2 S_iz = 3/2 T_n S_iz - (3/2 T_i - 3/2 T_n + 1/2 m v^2) R_cx). */
   frictionalHeating?: boolean;
   /** Neutrals owned by an external (2-D) neutral model: the tube's neutral density is held at
    * density[i] for cell i (a stiff implicit relaxation, like the upstream density pin), and the
@@ -224,6 +231,8 @@ export interface LegDiagnostics {
     residual: number };
   /** Particle balance: target flux * A_t vs net ionisation + upstream source (per unit A_u). */
   particleResidual: number;
+  /** The neutral equation is pinned to an external field (neutralPin): the neutral books are not a balance. */
+  neutralPinned?: boolean;
   /** The leg's neutral birth temperature (eV), for the neutral-energy bound. */
   neutralTemp: number;
   /** Neutrals lost sideways per unit upstream area per second (0 for a closed tube). */
@@ -255,7 +264,7 @@ export function limitedFlux(qSH: number, n: number, T: number, m: number, alpha:
 }
 
 export class Leg1D {
-  readonly p: Required<Omit<LegParams, "impurity" | "area" | "external" | "neutralEscape" | "neutralDiffusionFactor" | "neutralPin" | "molecules" | "sheathFlux" | "fluxLimiter" | "cxLoss" | "frictionalHeating">> & Pick<LegParams, "impurity" | "area" | "external" | "neutralEscape" | "neutralDiffusionFactor" | "neutralPin" | "molecules" | "fluxLimiter" | "cxLoss" | "frictionalHeating">;
+  readonly p: Required<Omit<LegParams, "impurity" | "area" | "external" | "neutralEscape" | "neutralDiffusionFactor" | "neutralPin" | "molecules" | "sheathFlux" | "fluxLimiter" | "cxLoss" | "frictionalHeating" | "atomEnergyTemp">> & Pick<LegParams, "impurity" | "area" | "external" | "neutralEscape" | "neutralDiffusionFactor" | "neutralPin" | "molecules" | "fluxLimiter" | "cxLoss" | "frictionalHeating" | "atomEnergyTemp">;
   readonly n: number;
   /** Faces (n + 1) and centres (n). */
   readonly sf: Float64Array; // faces; updated in place by setFaces (cell count is fixed)
@@ -599,19 +608,57 @@ export class Leg1D {
 
   /** Volumetric source terms at cell i (for rhs and diagnostics). */
   /** Volumetric source terms at one state (public for tests). */
+  /** Per-cell memo of the rate-table values, keyed on the exact inputs (T_e, n, T_i): the coloured finite-difference
+   * Jacobian re-evaluates every cell ~45 times per build while most cells' inputs are unchanged, so the lookups
+   * (2 logs, a bicubic patch and an exp each) dominated the rhs. Exact-key hits return the same doubles: bit-identical. */
+  private rateMemo?: { key: Float64Array; val: Float64Array; H: unknown; Z: unknown };
+  private static readonly RK = 3;
+  private static readonly RV = 7; // iz, rec, cx(T_i), line, recRad, cooling, cx(T_e)
+  /** Rate values for cell (or uncached for cell < 0): [iz, rec, cx(T_i), line, recRad, cooling] at T_e, n, T_i (clamped). */
+  private rates(cell: number, Te: number, n: number, Ti: number): Float64Array {
+    const H = this.p.hydrogen, Z = this.p.impurity?.cooling, RK = Leg1D.RK, RV = Leg1D.RV;
+    let m = this.rateMemo;
+    if (!m || m.H !== H || m.Z !== Z || m.key.length !== this.n * RK) m = this.rateMemo = { key: new Float64Array(this.n * RK).fill(NaN), val: new Float64Array(this.n * RV), H, Z };
+    const c = cell >= 0 && cell < this.n ? cell : -1;
+    const kb = c * RK, vb = c * RV;
+    if (c >= 0 && m.key[kb] === Te && m.key[kb + 1] === n && m.key[kb + 2] === Ti) return m.val.subarray(vb, vb + RV);
+    const out = c >= 0 ? m.val.subarray(vb, vb + RV) : new Float64Array(RV);
+    out[0] = H.ionisation.at(Te, n);
+    out[1] = H.recombination.at(Te, n);
+    out[2] = H.chargeExchange.at(Ti, n);
+    out[3] = H.lineRadiation.at(Te, n);
+    out[4] = H.recombinationRadiation.at(Te, n);
+    out[5] = Z ? Z.at(Te, n) : 0;
+    out[6] = NaN; // cx at T_e (the 2-T neutral diffusion coefficient): filled on demand
+    if (c >= 0) { m.key[kb] = Te; m.key[kb + 1] = n; m.key[kb + 2] = Ti; }
+    return out;
+  }
+  /** Charge exchange at T_e for cell (memoised beside rates(); the 2-T rhs's neutral diffusion uses it). */
+  private cxAtTe(cell: number, Te: number, n: number, Ti: number): number {
+    const r = this.rates(cell, Te, n, Ti);
+    if (Number.isNaN(r[6])) r[6] = Ti === Te ? r[2] : this.p.hydrogen.chargeExchange.at(Te, n);
+    return r[6];
+  }
+
+  /** Collisional neutral diffusivity of cell (T_e, T_i in eV, clamped at 0.05): (e T_n / m) / (n (<sv>_cx(T_e) + <sv>_iz) + 1e2),
+   * memoised with the cell's rates (Leg1D's own neutral equation and Sol2D's cross-field neutral exchange). */
+  neutralDiffusivity(cell: number, n: number, Te: number, Ti: number): number {
+    return ((this.p.atomEnergyTemp ?? this.p.neutralTemp) * E_CHARGE) / this.mi / (n * (this.cxAtTe(cell, Te, n, Ti) + this.rates(cell, Te, n, Ti)[0]) + 1e2);
+  }
+
   sources(n: number, v: number, T: number, nn: number, TiIn?: number, nm = 0, cell = -1) {
-    const H = this.p.hydrogen;
     const Te = Math.max(T, 0.05);
-    const sIz = n * nn * H.ionisation.at(Te, n);
-    const sRec = n * n * H.recombination.at(Te, n);
+    const R = this.rates(cell, Te, n, Math.max(TiIn ?? Te, 0.05));
+    const sIz = n * nn * R[0];
+    const sRec = n * n * R[1];
     // Charge exchange is a function of the ion temperature (ADAS ccd / AMJUEL 3.1.8; = T_e in single-T).
-    const rCx = n * nn * H.chargeExchange.at(Math.max(TiIn ?? Te, 0.05), n);
+    const rCx = n * nn * R[2];
     const eIz = this.p.ionisationEnergy * E_CHARGE;
     // Recombination: radiated power minus the 13.6 eV potential energy returned to the electrons. Not
     // clamped at 0: below ~1 eV at >= 1e20 three-body recombination is a net electron HEAT source (AMJUEL
     // H.10 2.1.8 note; Hermes-3 does not clamp). The old max(0, ...) removed it (audit 2026-11-15).
-    const pH = n * nn * H.lineRadiation.at(Te, n) + n * n * H.recombinationRadiation.at(Te, n) - eIz * sRec;
-    const pZ = this.p.impurity ? this.p.impurity.fraction * n * n * this.p.impurity.cooling.at(Te, n) : 0;
+    const pH = n * nn * R[3] + n * n * R[4] - eIz * sRec;
+    const pZ = this.p.impurity ? this.p.impurity.fraction * n * n * R[5] : 0;
     // Neutrals have no energy equation here, so they must not act as a heat reservoir: they exchange
     // energy at T_n,eff = min(T_n, T). Above T_n this is the usual CX/ionisation cooling; below it
     // (detached, cold plasma) a fixed 3 eV neutral bath would otherwise heat the plasma without
@@ -621,7 +668,7 @@ export class Leg1D {
     // share of recombination. With T_i = T_e the sum is the single-temperature source.
     const Ti = Math.max(TiIn ?? Te, 0.05);
     const kin = cell >= 0 ? this.p.neutralPin : undefined, kT = kin?.temp, kV = kin?.vpar;
-    const Tn = kT ? kT[cell] : Math.min(this.p.neutralTemp!, Ti), vn = kV ? kV[cell] : 0;
+    const Tn = kT ? kT[cell] : Math.min(this.p.atomEnergyTemp ?? this.p.neutralTemp!, Ti), vn = kV ? kV[cell] : 0;
     let eEnergy = -pZ - pH - eIz * sIz - 1.5 * Te * E_CHARGE * sRec;
     const cxE = this.p.cxLoss?.energy ?? 1, cxM = this.p.cxLoss?.momentum ?? 1;
     let iEnergy = 1.5 * Tn * E_CHARGE * sIz - cxE * 1.5 * (Ti - Tn) * E_CHARGE * rCx - 1.5 * Ti * E_CHARGE * sRec;
@@ -639,7 +686,9 @@ export class Leg1D {
       eEnergy -= pMol + 1.5 * Te * E_CHARGE * sMar;
       iEnergy += eMolBorn - 1.5 * Ti * E_CHARGE * sMar;
     }
-    const friction = this.p.frictionalHeating ? 0.5 * this.mi * v * v * (cxM * rCx + sIz + sMol) : 0;
+    // With atoms that move (neutralPin.vpar, kinetic): 1/2 m v (v - 2 v_n) per CX / ionisation, the ions' internal
+    // energy share of what the atoms' total-energy exchange takes from the flow (= 1/2 m v^2 at v_n = 0).
+    const friction = this.p.frictionalHeating ? 0.5 * this.mi * v * ((v - 2 * vn) * (cxM * rCx + sIz) + v * sMol) : 0;
     iEnergy += friction;
     return { sIz, sRec, rCx, pH, pZ, sMol, sMar, pMol, sMolAtoms, friction, energy: eEnergy + iEnergy, eEnergy, iEnergy, neutralEnergy: 1.5 * Tn * E_CHARGE * sIz + eMolBorn, momentum: -v * (sRec + cxM * rCx + sMar) + vn * (sIz + cxM * rCx) };
   }
@@ -648,7 +697,7 @@ export class Leg1D {
     if (this.nv === 5) return this.rhs2T(u, out);
     const N = this.n, mi = this.mi, { Af, Ac, ds, sc } = this;
     const kap = KAPPA_E0 / this.p.kappaZ;
-    const Tn = this.p.neutralTemp;
+    const Tn = this.p.atomEnergyTemp ?? this.p.neutralTemp; // parallel diffusivity; the side escape keeps neutralTemp
     out.fill(0);
     // Face fluxes, face k between cells k-1 and k.
     const Fn = new Float64Array(N + 1), Fm = new Float64Array(N + 1), Fe = new Float64Array(N + 1), Fnn = new Float64Array(N + 1);
@@ -739,7 +788,6 @@ export class Leg1D {
   private rhs2T(u: Float64Array, out: Float64Array): void {
     const N = this.n, mi = this.mi, { Af, Ac, ds, sc } = this, P = this.p;
     const ke = KAPPA_E0 / P.kappaZ, ki = P.kappaI0;
-    const Tn = P.neutralTemp;
     const fi = P.ionHeatFraction;
     out.fill(0);
     const Fn = new Float64Array(N + 1), Fm = new Float64Array(N + 1), Fee = new Float64Array(N + 1), Fei = new Float64Array(N + 1), Fnn = new Float64Array(N + 1);
@@ -750,6 +798,12 @@ export class Leg1D {
       const pe = n * Te * E_CHARGE, pi = n * Ti * E_CHARGE;
       return { n, G, Ee, Ei, Te, Ti, v, pe, pi, cs: Math.sqrt(((Te + Ti) * E_CHARGE) / mi) };
     });
+    // Neutral diffusion coefficient per cell, D = (e T_n / m) / (n (<sv>_cx(T_e) + <sv>_iz) + 1e2), once per cell.
+    const pinned = !!P.neutralPin, Dn = new Float64Array(pinned ? 0 : N);
+    if (!pinned) for (let i = 0; i < N; i++) {
+      const c = cells[i];
+      Dn[i] = this.neutralDiffusivity(i, c.n, Math.max(c.Te, 0.05), Math.max(c.Ti, 0.05));
+    }
     Fee[0] = (1 - fi) * P.qUpstream;
     Fei[0] = fi * P.qUpstream;
     pef[0] = cells[0].pe;
@@ -765,11 +819,8 @@ export class Leg1D {
       Fei[k] = 0.5 * (2.5 * L.pi * L.v + 2.5 * R.pi * R.v) - 0.5 * a * (R.Ei - L.Ei) + limitedFlux((-ki * (R.Ti ** 3.5 - L.Ti ** 3.5)) / (3.5 * dsc), nf, 0.5 * (L.Ti + R.Ti), mi, FL?.ion);
       pef[k] = 0.5 * (L.pe + R.pe);
       pif[k] = 0.5 * (L.pi + R.pi);
-      const D = (c: typeof L) => {
-        const H = P.hydrogen, Te = Math.max(c.Te, 0.05);
-        return (Tn * E_CHARGE) / mi / (c.n * (H.chargeExchange.at(Te, c.n) + H.ionisation.at(Te, c.n)) + 1e2);
-      };
-      const Dk = 0.5 * (D(L) + D(R)) * (P.neutralDiffusionFactor ? P.neutralDiffusionFactor(0.5 * (sc[k - 1] + sc[k])) : 1);
+      if (pinned) continue; // the neutral equation is replaced by the pin: Fnn unused
+      const Dk = 0.5 * (Dn[k - 1] + Dn[k]) * (P.neutralDiffusionFactor ? P.neutralDiffusionFactor(0.5 * (sc[k - 1] + sc[k])) : 1);
       Fnn[k] = (-Dk * (u[k * 5 + 3] - u[(k - 1) * 5 + 3])) / dsc;
     }
     // Bohm sheath through the same ghost-cell construction as the single-T model.
@@ -797,18 +848,19 @@ export class Leg1D {
     pif[N] = t.pi;
     }
     const meOverMi = 9.1093837e-31 / mi;
+    // Flux divergence of face array F at cell i (one closure per call: a closure per cell cost ~10% under tsx's keepNames).
+    const div = (F: Float64Array, i: number) => (Af[i + 1] * F[i + 1] - Af[i] * F[i]) / (Ac[i] * ds[i]);
     for (let i = 0; i < N; i++) {
       const c = cells[i];
-      const div = (F: Float64Array) => (Af[i + 1] * F[i + 1] - Af[i] * F[i]) / (Ac[i] * ds[i]);
       const s = this.sources(c.n, c.v, c.Te, u[i * 5 + 3], c.Ti, P.molecules?.density[i] ?? 0, i);
       // Collisional equipartition: Q = 3 (m_e/m_i) n nu_e (T_e - T_i), nu_e = 2.91e-12 n lnL T_e^-1.5.
       const nuE = (2.91e-12 * c.n * P.coulombLog) / Math.max(c.Te, 0.05) ** 1.5;
       const Q = 3 * meOverMi * c.n * nuE * (c.Te - c.Ti) * E_CHARGE;
-      out[i * 5] = -div(Fn) + s.sIz - s.sRec + s.sMol;
-      out[i * 5 + 1] = -div(Fm) - (pef[i + 1] + pif[i + 1] - pef[i] - pif[i]) / (mi * ds[i]) + s.momentum;
-      out[i * 5 + 2] = -div(Fee) + (c.v * (pef[i + 1] - pef[i])) / ds[i] + s.eEnergy - Q;
-      out[i * 5 + 4] = -div(Fei) + (c.v * (pif[i + 1] - pif[i])) / ds[i] + s.iEnergy + Q;
-      out[i * 5 + 3] = -div(Fnn) - s.sIz + s.sRec + s.sMolAtoms;
+      out[i * 5] = -div(Fn, i) + s.sIz - s.sRec + s.sMol;
+      out[i * 5 + 1] = -div(Fm, i) - (pef[i + 1] + pif[i + 1] - pef[i] - pif[i]) / (mi * ds[i]) + s.momentum;
+      out[i * 5 + 2] = -div(Fee, i) + (c.v * (pef[i + 1] - pef[i])) / ds[i] + s.eEnergy - Q;
+      out[i * 5 + 4] = -div(Fei, i) + (c.v * (pif[i + 1] - pif[i])) / ds[i] + s.iEnergy + Q;
+      out[i * 5 + 3] = -div(Fnn, i) - s.sIz + s.sRec + s.sMolAtoms;
     }
     const ext = P.external;
     if (ext) {
@@ -821,7 +873,7 @@ export class Leg1D {
       }
     }
     if (P.neutralEscape) {
-      const vn = Math.sqrt((Tn * E_CHARGE) / mi);
+      const vn = Math.sqrt((P.neutralTemp * E_CHARGE) / mi);
       const bgv = P.neutralEscape.background ?? 0, bg = (i: number) => (typeof bgv === "number" ? bgv : bgv[i]);
       for (let i = 0; i < N; i++) out[i * 5 + 3] -= (vn / P.neutralEscape.width(sc[i])) * (u[i * 5 + 3] - bg(i));
     }
@@ -1028,7 +1080,8 @@ export class Leg1D {
       balance: { in: qin, target: toTarget, impurity: imp, hydrogen: hyd, ionisation: ion, flowWork: -work, neutralEnergy: neutralE, neutralSupply: recycled + rec + reservoirIn + molNuclei, otherSources: other, friction: fric, external: extE, molecular: mol, upstreamSink: -pinE, residual: qin - toTarget - imp - hyd - ion - mol + neutralE + other + fric + work + extE + pinE },
       particleResidual: (recycled + molNuclei + extNn - net - escaped - neutralNet) / Math.max(gT, 1),
       neutralEscaped: escaped,
-      neutralTemp: this.p.neutralTemp,
+      neutralPinned: !!this.p.neutralPin,
+      neutralTemp: this.p.atomEnergyTemp ?? this.p.neutralTemp,
       externalParticles: extN,
       externalNeutrals: extNn,
       moleculeNuclei: molNuclei,
@@ -1089,14 +1142,16 @@ export function formatBalance(d: LegDiagnostics): string {
  * input, a net heating "other" term (neutral/recombination exchange must not be a heat source),
  * or a balance that does not close.
  */
-export function balanceProblems(d: LegDiagnostics, tol = 0.02, neutralTemp: number | undefined = d.neutralTemp): string[] {
+export function balanceProblems(d: LegDiagnostics, tol = 0.02, neutralTemp: number | undefined = d.neutralPinned ? undefined : d.neutralTemp): string[] {
   const b = d.balance;
   const input = b.in + Math.max(0, b.external);
   const out: string[] = [];
   const rad = b.impurity + b.hydrogen + (b.molecular ?? 0);
   if (rad > (1 + tol) * input) out.push(`radiated ${(rad / input).toFixed(3)} of input`);
   if (b.otherSources > tol * input) out.push(`exchange terms heat the plasma: +${(b.otherSources / input).toFixed(3)} of input`);
-  // Neutrals may only bring the energy they were born with: 3/2 T_n per neutral supplied.
+  // Neutrals may only bring the energy they were born with: 3/2 T_n per neutral supplied. Not for a pinned leg (an external
+  // neutral model owns its atoms: they are born elsewhere, e.g. recycled by other tubes, and kinetic ones carry the energy
+  // CX gave them); that model's own energy books are the check there.
   if (neutralTemp !== undefined && b.neutralEnergy > (1 + tol) * 1.5 * neutralTemp * 1.602176634e-19 * b.neutralSupply)
     out.push(`neutrals deliver ${(b.neutralEnergy / (1.5 * neutralTemp * 1.602176634e-19 * Math.max(b.neutralSupply, 1))).toFixed(2)}x their 3/2 T_n`);
   if (Math.abs(b.residual) > 1e-3 * input) out.push(`balance residual ${(b.residual / input).toExponential(1)}`);

@@ -14,11 +14,13 @@
  *     gradient, to just outside the surface.
  */
 
+import { staticBox, staticHeightfield, type StaticField } from "../rigid/world";
+
 type Vec3 = [number, number, number];
 
 /** What a solid looks like (render-shaders.ts solidAlbedo): a pattern in two colours. */
 export interface SolidMaterial {
-  pattern: "plain" | "concrete" | "facade" | "sand" | "rock";
+  pattern: "plain" | "concrete" | "facade" | "sand" | "rock" | "meadow";
   /** Main and secondary colour (linear RGB albedo). */
   a: Vec3;
   b: Vec3;
@@ -33,10 +35,20 @@ export const MATERIALS = {
   sand: { pattern: "sand", a: [0.6, 0.5, 0.36], b: [0.44, 0.35, 0.24] },
   rock: { pattern: "rock", a: [0.32, 0.3, 0.27], b: [0.18, 0.17, 0.16] },
   glass: { pattern: "plain", a: [0.6, 0.62, 0.62], b: [0.6, 0.62, 0.62] },
+  /** Hillsides (at 1:50): rough pasture mottled at several scales, dry patches, dark scrub, rock on the
+   * steep ground. */
+  grass: { pattern: "meadow", a: [0.16, 0.22, 0.08], b: [0.07, 0.1, 0.045] },
+  /** Painted surfaces: a lighthouse, a harbour office. */
+  paint: { pattern: "plain", a: [0.78, 0.77, 0.74], b: [0.78, 0.77, 0.74] },
+  /** Shipping containers and harbour cranes (plain paint). */
+  containerRed: { pattern: "plain", a: [0.42, 0.09, 0.06], b: [0.42, 0.09, 0.06] },
+  containerBlue: { pattern: "plain", a: [0.08, 0.16, 0.33], b: [0.08, 0.16, 0.33] },
+  containerGreen: { pattern: "plain", a: [0.12, 0.25, 0.16], b: [0.12, 0.25, 0.16] },
+  crane: { pattern: "plain", a: [0.6, 0.36, 0.08], b: [0.6, 0.36, 0.08] },
 } satisfies Record<string, SolidMaterial>;
 export type MaterialKey = keyof typeof MATERIALS;
 
-const PATTERNS = { plain: 0, concrete: 1, facade: 2, sand: 3, rock: 4 } as const;
+const PATTERNS = { plain: 0, concrete: 1, facade: 2, sand: 3, rock: 4, meadow: 5 } as const;
 
 /** Ground as a height over x and z (everything below it solid): a profile along x and one
  * along z (each a list of (coordinate, height) points joined by smoothsteps, held level
@@ -46,8 +58,12 @@ export interface Terrain {
   alongX: [number, number][];
   alongZ?: [number, number][];
   mounds?: { x: number; z: number; radius: number; height: number }[];
-  /** Amplitude of the ripple (m) and its wavelength. */
-  ripple?: { amplitude: number; wavelength: number };
+  /** Ridges straight across z: the ground rises by `height` from x0 to x1 and falls back from x1 to x2 (smoothsteps,
+   * as the profiles), on top of the rest -- a reef across a bay. */
+  ridges?: { x0: number; x1: number; x2: number; height: number }[];
+  /** Amplitude of the ripple (m) and its wavelength; `shift`: where its pattern's origin is (a terrain moved keeps
+   * its ripple where it was). */
+  ripple?: { amplitude: number; wavelength: number; shift?: [number, number] };
   /** The ground stops (its sides drop away) past these x and z bounds. */
   extent: { min: [number, number]; max: [number, number] };
   /** From x on, the ground stays above this height (its troughs filled smoothly over
@@ -74,13 +90,19 @@ export type SolidShape = (
   | { kind: "cylinder"; center: [number, number]; radius: number; y0: number; y1: number }
   | { kind: "sphere"; center: Vec3; radius: number }
   | { kind: "terrain"; terrain: Terrain }
-) & { /** Default: concrete. */ material?: MaterialKey };
+) & {
+  /** Default: concrete. */
+  material?: MaterialKey;
+  /** Hidden from the renderer's rays (the sim still collides with it): a stand-in for a mesh the path tracer
+   * draws in its place (Scene.dressing), which would otherwise show through it. */
+  hidden?: boolean;
+};
 
 const smoothstep = (a: number, b: number, x: number) => {
   const t = Math.min(Math.max((x - a) / (b - a), 0), 1);
   return t * t * (3 - 2 * t);
 };
-function profileAt(points: [number, number][], x: number): number {
+export function profileAt(points: [number, number][], x: number): number {
   if (points.length === 0) return 0;
   let h = points[0]![1];
   for (let i = 0; i + 1 < points.length; i++) h += (points[i + 1]![1] - points[i]![1]) * smoothstep(points[i]![0], points[i + 1]![0], x);
@@ -96,9 +118,11 @@ const RIPPLE: [number, number, number][] = [
 export function terrainHeight(t: Terrain, x: number, z: number): number {
   let h = profileAt(t.alongX, x) + profileAt(t.alongZ ?? [], z);
   for (const m of t.mounds ?? []) h += m.height * Math.exp(-((x - m.x) ** 2 + (z - m.z) ** 2) / (m.radius * m.radius));
+  for (const r of t.ridges ?? []) h += r.height * (smoothstep(r.x0, r.x1, x) - smoothstep(r.x1, r.x2, x));
   if (t.ripple) {
     const k = (2 * Math.PI) / t.ripple.wavelength;
-    for (const [a, b, phase] of RIPPLE) h += (t.ripple.amplitude / 3) * Math.sin(k * (a * x + b * z) + phase);
+    const [sx, sz] = t.ripple.shift ?? [0, 0];
+    for (const [a, b, phase] of RIPPLE) h += (t.ripple.amplitude / 3) * Math.sin(k * (a * (x - sx) + b * (z - sz)) + phase);
   }
   if (t.minimum) h += (smoothMax(h, t.minimum.height, MINIMUM_BLEND) - h) * smoothstep(t.minimum.x - MINIMUM_FADE, t.minimum.x, x);
   return h;
@@ -154,7 +178,8 @@ export interface SolidField {
   sdf: (p: readonly [number, number, number]) => number;
   /** WGSL defining `fn sceneSdf(p: vec3f) -> f32`. */
   wgsl: string;
-  /** WGSL for the renderer: `fn sceneMaterial(p: vec3f) -> u32` (the nearest shape's),
+  /** WGSL for the renderer: `fn visibleSdf(p: vec3f) -> f32` (sceneSdf without the hidden shapes: what rays
+   * hit), `fn sceneMaterial(p: vec3f) -> u32` (the nearest visible shape's),
    * `fn materialOf(id: u32) -> SolidMaterial` and SOLID_LO/SOLID_HI, the shapes' bounds
    * (rays that miss them skip the search). Needs the renderer's SolidMaterial struct. */
   renderWgsl: string;
@@ -209,7 +234,9 @@ function profileWgsl(points: [number, number][], x: string): string {
 function terrainWgsl(t: Terrain, i: number): string {
   const k = t.ripple ? (2 * Math.PI) / t.ripple.wavelength : 0;
   const mounds = (t.mounds ?? []).map((m) => `  h = h + ${f(m.height)} * exp(-dot(p.xz - vec2f(${f(m.x)}, ${f(m.z)}), p.xz - vec2f(${f(m.x)}, ${f(m.z)})) / ${f(m.radius * m.radius)});`);
-  const ripple = t.ripple ? RIPPLE.map(([a, b, phase]) => `  h = h + ${f(t.ripple!.amplitude / 3)} * sin(${f(k)} * (${f(a)} * p.x + ${f(b)} * p.z) + ${f(phase)});`) : [];
+  const ridges = (t.ridges ?? []).map((r) => `  h = h + ${f(r.height)} * (smoothstep(${f(r.x0)}, ${f(r.x1)}, p.x) - smoothstep(${f(r.x1)}, ${f(r.x2)}, p.x));`);
+  const [sx, sz] = t.ripple?.shift ?? [0, 0];
+  const ripple = t.ripple ? RIPPLE.map(([a, b, phase]) => `  h = h + ${f(t.ripple!.amplitude / 3)} * sin(${f(k)} * (${f(a)} * (p.x - ${f(sx)}) + ${f(b)} * (p.z - ${f(sz)})) + ${f(phase)});`) : [];
   const minimum = t.minimum
     ? [
         `  let gap = max(${f(MINIMUM_BLEND)} - abs(h - ${f(t.minimum.height)}), 0.0) / ${f(MINIMUM_BLEND)};`,
@@ -220,7 +247,7 @@ function terrainWgsl(t: Terrain, i: number): string {
   return `
 fn terrainHeight${i}(p: vec3f) -> f32 {
   var h = ${profileWgsl(t.alongX, "p.x")} + ${profileWgsl(t.alongZ ?? [], "p.z")};
-${[...mounds, ...ripple, ...minimum].join("\n")}
+${[...mounds, ...ridges, ...ripple, ...minimum].join("\n")}
   return h;
 }
 fn terrain${i}(p: vec3f) -> f32 {
@@ -261,16 +288,24 @@ ${terrains.map(terrainWgsl).join("\n")}
 fn sceneSdf(p: vec3f) -> f32 {
 ${body}
 }`;
-  const keys = [...new Set(shapes.map((sh) => sh.material ?? "concrete"))];
-  const lo = [0, 1, 2].map((a) => Math.min(...shapes.map((sh) => bounds(sh)[0][a]!)));
-  const hi = [0, 1, 2].map((a) => Math.max(...shapes.map((sh) => bounds(sh)[1][a]!)));
+  const seen = shapes.filter((sh) => !sh.hidden);
+  const keys = [...new Set(seen.map((sh) => sh.material ?? "concrete"))];
+  const lo = [0, 1, 2].map((a) => Math.min(...seen.map((sh) => bounds(sh)[0][a]!)));
+  const hi = [0, 1, 2].map((a) => Math.max(...seen.map((sh) => bounds(sh)[1][a]!)));
+  const visible =
+    seen.length === shapes.length
+      ? "  return sceneSdf(p);"
+      : ["  var d = 1e9;", ...seen.map((sh) => `  d = min(d, ${shapeWgsl(sh)});`), ...holes.map((h) => `  d = max(d, -${shapeWgsl(h)});`), "  return d;"].join("\n");
   const renderWgsl = /* wgsl */ `
-const SOLID_LO = ${shapes.length ? v3(lo) : "vec3f(1e9)"};
-const SOLID_HI = ${shapes.length ? v3(hi) : "vec3f(-1e9)"};
+const SOLID_LO = ${seen.length ? v3(lo) : "vec3f(1e9)"};
+const SOLID_HI = ${seen.length ? v3(hi) : "vec3f(-1e9)"};
+fn visibleSdf(p: vec3f) -> f32 {
+${visible}
+}
 fn sceneMaterial(p: vec3f) -> u32 {
   var best = 1e9;
   var id = 0u;
-${shapes.map((sh) => `  { let d = ${shapeWgsl(sh)}; if (d < best) { best = d; id = ${keys.indexOf(sh.material ?? "concrete")}u; } }`).join("\n")}
+${seen.map((sh) => `  { let d = ${shapeWgsl(sh)}; if (d < best) { best = d; id = ${keys.indexOf(sh.material ?? "concrete")}u; } }`).join("\n")}
   return id;
 }
 fn materialOf(id: u32) -> SolidMaterial {
@@ -353,3 +388,24 @@ fn fractionInside(c: vec4f) -> f32 {
   }
   return 0.5 * fractionInside2(l.x, l.y) * fractionInside2(l.x, l.w) + 0.5 * fractionInside2(l.z, l.y) * fractionInside2(l.z, l.w);
 }`;
+
+/** The solids as the rigid world's statics (bodies.ts: moving bodies landing on and knocked against the set):
+ * boxes as boxes (their rounding left out), cylinders and spheres as their bounding boxes, terrain as a height
+ * field sampled every `dx` over [lo, hi] (x, z). Holes are left out. */
+export function solidStatics(spec: SolidSpec, lo: [number, number], hi: [number, number], dx: number, friction = 0.5): StaticField[] {
+  const out: StaticField[] = [];
+  const boxOf = (a: Vec3, b: Vec3) => staticBox([(b[0] - a[0]) / 2, (b[1] - a[1]) / 2, (b[2] - a[2]) / 2], [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], [0, 0, 0, 1], friction);
+  for (const s of spec.shapes) {
+    if (s.kind === "box") out.push(boxOf(s.min, s.max));
+    else if (s.kind === "cylinder") out.push(boxOf([s.center[0] - s.radius, s.y0, s.center[1] - s.radius], [s.center[0] + s.radius, s.y1, s.center[1] + s.radius]));
+    else if (s.kind === "sphere") out.push(boxOf([s.center[0] - s.radius, s.center[1] - s.radius, s.center[2] - s.radius], [s.center[0] + s.radius, s.center[1] + s.radius, s.center[2] + s.radius]));
+    else {
+      const nx = Math.max(2, Math.ceil((hi[0] - lo[0]) / dx) + 1), nz = Math.max(2, Math.ceil((hi[1] - lo[1]) / dx) + 1);
+      const ddx = (hi[0] - lo[0]) / (nx - 1), ddz = (hi[1] - lo[1]) / (nz - 1);
+      const h = new Float32Array(nx * nz);
+      for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) h[j * nx + i] = terrainHeight(s.terrain, lo[0] + i * ddx, lo[1] + j * ddz);
+      out.push(staticHeightfield(nx, nz, ddx, ddz, h, [lo[0], 0, lo[1]], friction));
+    }
+  }
+  return out;
+}

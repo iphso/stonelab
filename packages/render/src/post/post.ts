@@ -90,7 +90,7 @@ const RESOLVE_FS = /* wgsl */ `
 `;
 
 const COMPOSITE_FS = /* wgsl */ `
-struct Post { exposure: f32, bloom: f32, vignette: f32, grain: f32, frame: f32, dither: f32, _a: f32, _b: f32 }
+struct Post { exposure: f32, bloom: f32, vignette: f32, grain: f32, frame: f32, dither: f32, contrast: f32, saturation: f32, tone: vec4f }
 @group(0) @binding(0) var hdr: texture_2d<f32>;
 @group(0) @binding(1) var bloomTex: texture_2d<f32>;
 @group(0) @binding(2) var samp: sampler;
@@ -119,7 +119,15 @@ fn hash(p: vec2f) -> f32 { return fract(sin(dot(p, vec2f(12.9898, 78.233)) + P.f
   c = c * P.exposure * meter[0];
   let d = in.uv - 0.5;
   c = c * mix(1.0, 1.0 - dot(d, d) * 1.6, P.vignette);
+  // a graduated darkening of the frame's lower part (tone.w: how much at the bottom edge), like an ND grad
+  c = c * (1.0 - P.tone.w * smoothstep(0.45, 1.0, in.uv.y));
   var o = agx(c);
+  // grade (display space): a power pivoting on white (deeper shadows and mids, white kept), then saturation
+  o = pow(o, vec3f(P.contrast));
+  let luma = dot(o, vec3f(0.2126, 0.7152, 0.0722));
+  o = clamp(mix(vec3f(luma), o, P.saturation), vec3f(0.0), vec3f(1.0));
+  // split tone: the shadows and mids times tone.rgb, fading out by the highlights (lamps, white water kept)
+  o = o * mix(P.tone.rgb, vec3f(1.0), smoothstep(0.05, 0.7, luma));
   o = o + (hash(in.pos.xy) - 0.5) * (P.grain + P.dither / 255.0);
   return vec4f(o, 1.0);
 }
@@ -211,6 +219,17 @@ export interface PostParams {
   bloomThreshold?: number;
   vignette?: number;
   grain?: number;
+  /** Display-space contrast: a power on the tonemapped values, pivoting on white (above 1 deepens
+   * the shadows and mids and keeps the highlights; 1, the default, leaves AgX's curve). */
+  contrast?: number;
+  /** Saturation after the tonemap (1, the default: unchanged; 0: grey). */
+  saturation?: number;
+  /** Split tone: the shadows and mids multiplied by this colour, fading to none by the highlights (e.g.
+   * [0.92, 0.97, 1.05]: cold darks, the lamps and white water as they are). Default [1, 1, 1]. */
+  shadowTint?: [number, number, number];
+  /** A graduated darkening of the frame's lower part, before the tonemap: the bottom edge times
+   * 1 - this, from just below the middle. Default 0. */
+  foreground?: number;
 }
 
 const BLOOM_LEVELS = 6;
@@ -270,7 +289,7 @@ export class HdrPost {
     for (let i = 0; i < 2 * BLOOM_LEVELS; i++) {
       this.uniforms.push(device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }));
     }
-    this.postUniform = device.createBuffer({ size: 32, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+    this.postUniform = device.createBuffer({ size: 48, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
     this.bins = device.createBuffer({ size: 256, usage: GPUBufferUsage.STORAGE, label: "exposure histogram" });
     this.meter = device.createBuffer({ size: 16, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST, label: "exposure" });
     device.queue.writeBuffer(this.meter, 0, new Float32Array([1, 0, 0, 0]));
@@ -347,7 +366,7 @@ export class HdrPost {
       const ms = this.mips[i]!;
       if (i > 0) q.writeBuffer(this.uniforms[BLOOM_LEVELS + i]!, 0, new Float32Array([1 / ms.width, 1 / ms.height, radius, 0]));
     }
-    q.writeBuffer(this.postUniform, 0, new Float32Array([params.exposure, params.bloom, params.vignette ?? 0.25, params.grain ?? 0.01, this.frame++ % 1000, 1, 0, 0]));
+    q.writeBuffer(this.postUniform, 0, new Float32Array([params.exposure, params.bloom, params.vignette ?? 0.25, params.grain ?? 0.01, this.frame++ % 1000, 1, params.contrast ?? 1, params.saturation ?? 1, ...(params.shadowTint ?? [1, 1, 1]), params.foreground ?? 0]));
     q.writeBuffer(this.temporalUniform, 0, new Float32Array([this.historyValid ? (params.temporal ?? 0) : 0, 0, 0, 0]));
     {
       const pass = encoder.beginRenderPass({ colorAttachments: [{ view: this.resolved.createView(), loadOp: "clear", storeOp: "store", clearValue: [0, 0, 0, 1] }] });

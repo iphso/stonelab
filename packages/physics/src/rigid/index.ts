@@ -5,3 +5,4 @@ export * from "./math";
 export * from "./shapes";
 export * from "./hull";
 export * from "./world";
+export * from "./vessel";

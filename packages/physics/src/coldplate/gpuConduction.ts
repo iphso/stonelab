@@ -13,10 +13,11 @@
 // residual meets the tolerance a flag turns every remaining encoded kernel into a no-op, so a batch
 // of iterations can be encoded per submit and the CPU reads back one flag.
 
-import { createStorageBuffer, defineKernel, readBuffers, type BoundSpecKernel } from "webgpu-compute-kit";
+import { defineKernel, readBuffers, type BoundSpecKernel } from "webgpu-compute-kit";
 import { applyOperator, type FaceOperator } from "./conduction.js";
 import { buildMg, strengthSemi, type Level, type MgOptions } from "../stencil/mg.js";
 import { CONV, DOT2, FINISH, L_BIND, S, TREE, UPDATE_D, UPDATE_XR, WG, type LvValues } from "../stencil/gpuCg.js";
+import { checkedStorageBuffer } from "../stencil/gpuStencil.js";
 
 const MAX_GROUPS = 1024;
 
@@ -156,9 +157,9 @@ export class GpuConduction {
     this.n = L0.nx * L0.ny * L0.nz;
     const n = this.n;
     this.groups = Math.min(MAX_GROUPS, Math.ceil(n / WG));
-    const buf = (len: number) => createStorageBuffer(device, Math.max(16, len * 4));
+    const buf = (len: number) => checkedStorageBuffer(device, Math.max(16, len * 4));
     this.sc = buf(S.COUNT);
-    this.partials = createStorageBuffer(device, this.groups * 8);
+    this.partials = checkedStorageBuffer(device, this.groups * 8);
     [this.r, this.z, this.d, this.q] = [buf(n), buf(n), buf(n), buf(n)];
     // The V-cycle's level-0 unknown is z and its right side r; the CG solution has its own buffer.
     const xsol = buf(n);
@@ -175,7 +176,7 @@ export class GpuConduction {
     // Per level: coefficients, x, b (level 0: b = r, x = z).
     const coefs = this.levels.map((L) => {
       const data = packCoef(L);
-      const g = createStorageBuffer(device, data.byteLength);
+      const g = checkedStorageBuffer(device, data.byteLength);
       device.queue.writeBuffer(g, 0, data);
       return g;
     });

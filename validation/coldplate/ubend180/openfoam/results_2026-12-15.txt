@@ -1,0 +1,12 @@
+{"case": "n20", "n": 20, "inlet": "data", "cells": 54000, "iters": 6000, "converged": false, "s": 83.97, "rmsW": 0.0958, "rmsSec": 0.0475, "K": 0.379}
+  Psi   0: RMS W 0.033 (max 0.158)  RMS V,U 0.028  (56 pts)
+  Psi  45: RMS W 0.100 (max 0.287)  RMS V,U 0.028  (56 pts)
+  Psi  90: RMS W 0.115 (max 0.323)  RMS V,U 0.062  (56 pts)
+  Psi 135: RMS W 0.103 (max 0.443)  RMS V,U 0.041  (56 pts)
+  Psi 180: RMS W 0.105 (max 0.381)  RMS V,U 0.065  (56 pts)
+{"case": "n40", "n": 40, "inlet": "data", "cells": 433600, "iters": 6000, "converged": false, "s": 1040.84, "rmsW": 0.072, "rmsSec": 0.0473, "K": 0.336}
+  Psi   0: RMS W 0.028 (max 0.075)  RMS V,U 0.027  (56 pts)
+  Psi  45: RMS W 0.067 (max 0.183)  RMS V,U 0.027  (56 pts)
+  Psi  90: RMS W 0.086 (max 0.260)  RMS V,U 0.062  (56 pts)
+  Psi 135: RMS W 0.082 (max 0.250)  RMS V,U 0.034  (56 pts)
+  Psi 180: RMS W 0.081 (max 0.274)  RMS V,U 0.069  (56 pts)

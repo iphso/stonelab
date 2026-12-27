@@ -22,9 +22,10 @@ import type { MolecularRates } from "../atomic/amjuel";
 import type { Equilibrium } from "../magnetics/equilibrium";
 import { remapConservative } from "../numeric/adapt1d";
 import { GasDomain, meanSpeed, type GasDomainSpec } from "../neutrals/gas";
-import { TubeNeutralCoupling, type CouplingReport, type CouplingState } from "../neutrals/coupling";
+import { TubeNeutralCoupling, type CouplingOptions, type CouplingReport, type CouplingState, type KineticSolver } from "../neutrals/coupling";
 import type { NeutralSolution } from "../neutrals/diffusion2d";
 import { plateToPolygon } from "../neutrals/divertor-geometry";
+import { D_ON_W_NORMAL, type ReflectionTable } from "../neutrals/reflection";
 import { contains } from "../numeric/geom2d";
 import { TubeFan } from "./fan";
 import { Leg1D, type LegDiagnostics } from "./leg1d";
@@ -58,13 +59,17 @@ export interface EdgePlasmaConfig {
   /** Divertor-leg transport multiplier (Sol2D legTransport from the fan's X-point phi): D and chi x this below the
    * X-point. Default 1 (uniform coefficients). Needs x-point matching. */
   legTransport?: number;
+  /** Sol2D radialRamp: D and chi x (1 + ramp x / 1 cm) outside the separatrix. */
+  radialRamp?: number;
+  /** Sol2D radialRampD: D's own ramp (chi keeps radialRamp). */
+  radialRampD?: number;
   /** Radial E x B drift in the tubes (Sol2D exb): "forward" (ion grad-B drift toward the X-point: SOL -> private flux
    * on the leg) or "reversed". Default off. */
   exb?: "forward" | "reversed";
   /** The potential along the line for exb: "sheath" (phi = 3 T_e, default) or "ohm" (current-free parallel Ohm's law). */
   exbPotential?: "sheath" | "ohm";
-  /** First-order upwind face values for the exb drift flux (Sol2D exb.upwind); default central. */
-  exbUpwind?: boolean;
+  /** Face values for the exb drift flux (Sol2D exb.upwind): true first-order upwind, "smooth" Peclet-weighted; default central. */
+  exbUpwind?: boolean | "smooth";
   /** Atom temperature (eV): the tubes' own neutrals and the 2-D field alike. */
   atomTemp?: number;
   /** Project isotropic neutral diffusion onto the field line ((B / B_pol)^2); default true. */
@@ -103,10 +108,21 @@ export interface EdgePlasmaConfig {
 
 export interface EdgeGasConfig extends Omit<GasDomainSpec, "wall" | "ionMass" | "atomTemp"> {
   molecules?: { fraction: number; wallRecombination: number };
+  /** Target recycling from reflection coefficients per tube (TubeNeutralCoupling reflection; default off). table
+   * defaults to D on W at normal incidence (neutrals/reflection.ts D_ON_W_NORMAL, read by eye off the EIRENE plots). */
+  reflection?: { split?: boolean; atomEnergy?: boolean; relax?: number; table?: ReflectionTable };
   /** Tube cell -> grid cell mapping, REQUIRED (TubeNeutralCoupling mapping): "footprint" (production since 2026-11-28:
    * each tube cell's real poloidal extent is shared among the grid cells it covers) or "centre" (legacy: the cell
    * holding its centre takes all of it, which leaves the fan porous to the gas on grids finer than the fan). */
   mapping: "centre" | "footprint";
+  /** Kinetic (Monte Carlo) atoms, opt-in (TubeNeutralCoupling kinetic): the tubes are PINNED to the Monte Carlo atom
+   * field (density, temperature, parallel velocity) instead of exchanging with a diffusive one, so the gas grid has to
+   * resolve the fan (mm cells; "footprint" mapping). The Monte Carlo moves the atoms between tubes too, so Sol2D's
+   * neutralsBetweenTubes is off (setting it true is an error). With a fixed seed the Monte Carlo is a deterministic
+   * function of the plasma and the coupled iteration has a fixed point; the statistical error is the spread over seeds.
+   * iterateAsync / ledgerAsync / warmUpAsync take an asynchronous Monte Carlo (GpuKinetic); the synchronous methods
+   * use the CPU one. Molecules stay fluid. */
+  kinetic?: NonNullable<CouplingOptions["kinetic"]>;
 }
 
 export interface EdgeCouplingConfig {
@@ -179,6 +195,16 @@ export interface SolveOptions {
   steadyDt?: number;
   /** Called after every accepted plasma step (pseudo-time t, step stats). */
   onStep?: (t: number, s: StepStats) => void;
+  /** Warm-started plasma march (steady solves only, off by default). The first iteration starts at dt0. After a plasma
+   * solve whose first step was accepted at once within 4 Newton iterations (Implicit1D's fast step) the next one starts
+   * 100x later, up to steadyDt; a slower first step keeps the start; a first step that had to be cut moves it 100x
+   * earlier, down to dt0. Near the fixed point the march then takes ~2
+   * steps instead of the ~30 that doubling from 1e-6 s to 1e3 s needs (TCV-X21: 22 s -> 2 s per iteration). Same steady
+   * equations and tolerances, so the converged state is unchanged to the solver tolerance. */
+  warmStart?: boolean;
+  /** warmStart: the first iteration's first step (s; default dt0). A start already near the fixed point (a converged
+   * neighbour, a predicted state) can begin at steadyDt; a first step that fails is cut by Implicit1D as usual. */
+  warmStartDt?: number;
 }
 
 export interface IterationReport {
@@ -195,6 +221,8 @@ export interface IterationReport {
   /** The plasma solve threw (the state is the last accepted step). */
   error?: string;
   seconds: number;
+  /** First pseudo-time step of this iteration's plasma solve (s). */
+  dtStart: number;
 }
 
 export type LedgerKind = "handoff" | "lag" | "balance" | "resolution";
@@ -230,6 +258,8 @@ export class EdgeSimulation {
   farIon: number;
   iteration: number;
   last?: IterationReport;
+  /** SolveOptions.warmStart: the next plasma solve's first step (undefined: start at dt0). */
+  private dtWarm?: number;
   private readonly core: { sCore: number; particles: number; power: number; ionFraction: number; weight?: (s: number) => number };
   private readonly cfg: EdgeSimConfig;
   private readonly kCore: number;
@@ -252,6 +282,7 @@ export class EdgeSimulation {
   constructor(cfg: EdgeSimConfig, state: EdgeSimState) {
     this.cfg = cfg;
     const P = cfg.plasma, H = cfg.rates.hydrogen, eq = cfg.eq;
+    if (cfg.gas?.kinetic && P.neutralsBetweenTubes) throw new Error("EdgeSimulation: kinetic atoms move between the tubes themselves (neutralsBetweenTubes must be off)");
     this.fan = new TubeFan(eq, cfg.depths, { direction: cfg.direction, matching: cfg.matching, allowJumps: cfg.allowFanJumps, baffleTubes: cfg.baffleTubes });
     const fan = this.fan;
     if (state.legs.length !== fan.length) throw new Error(`EdgeSimulation: state has ${state.legs.length} tubes, the fan ${fan.length}`);
@@ -298,8 +329,10 @@ export class EdgeSimulation {
     }
     this.s2 = new Sol2D(fan.sol2dTubes(this.legs), {
       D: P.D, chiE: P.chiE, chiI: P.chiI, ...(P.exchangeEnthalpy !== undefined ? { exchangeEnthalpy: P.exchangeEnthalpy } : {}),
-      ...(P.exb ? { exb: { sign: P.exb === "forward" ? (-1 as const) : (1 as const), ...(P.exbPotential ? { potential: P.exbPotential } : {}), ...(P.exbUpwind ? { upwind: true } : {}) } } : {}),
-      ...(P.legTransport !== undefined && P.legTransport !== 1 ? { legTransport: { from: legFrom(fan), factor: P.legTransport } } : {}), far: P.far === "closed" ? "closed" : { decay: this.farDecay }, neutrals: P.neutralsBetweenTubes ?? true, momentumScale: P.momentumScale ?? 1e24, refTube: fan.sep,
+      ...(P.exb ? { exb: { sign: P.exb === "forward" ? (-1 as const) : (1 as const), ...(P.exbPotential ? { potential: P.exbPotential } : {}), ...(P.exbUpwind ? { upwind: P.exbUpwind } : {}) } } : {}),
+      ...(P.radialRamp ? { radialRamp: P.radialRamp } : {}),
+      ...(P.radialRampD !== undefined ? { radialRampD: P.radialRampD } : {}),
+      ...(P.legTransport !== undefined && P.legTransport !== 1 ? { legTransport: { from: legFrom(fan), factor: P.legTransport } } : {}), far: P.far === "closed" ? "closed" : { decay: this.farDecay }, neutrals: cfg.gas?.kinetic ? false : P.neutralsBetweenTubes ?? true, momentumScale: P.momentumScale ?? 1e24, refTube: fan.sep,
       ...(state.phiFaces && state.phiFaces.length === cfg.cells + 1 && state.legs[0].sf.length === cfg.cells + 1 ? { phiFaces: state.phiFaces } : {}),
     });
     // Regions for the background losses.
@@ -319,9 +352,11 @@ export class EdgeSimulation {
     if (G.molecules && !cfg.rates.molecular) throw new Error("EdgeSimulation: molecules need rates.molecular");
     const M = G.molecules ? { rates: cfg.rates.molecular!, fraction: G.molecules.fraction, wallRecombination: G.molecules.wallRecombination, temp: this.gas.molecule.temp, albedo: this.gas.albedo(this.gas.molecule) } : undefined;
     this.updateFarScreen();
+    const K = G.kinetic;
     this.cpl = new TubeNeutralCoupling(this.gas.grid, fan.coupledTubes(this.legs), {
       neutralTemp: atomTemp, lambdaMax: C.lambdaMax ?? 0.1, relax: C.relax ?? 0.5, anderson: C.anderson ?? 0, andersonCap: C.andersonCap ?? 1, albedo: this.gas.albedo(this.gas.atom),
-      backgroundLoss: this.backgroundLoss, exchange: true, implicitNeighbours: true, mapping: G.mapping, sideRecycleStop: (R, Z) => this.gas!.inPlenum(R, Z), warm: !!state.coupling || !!state.backgrounds, recycling: P.recycling, molecules: M,
+      backgroundLoss: this.backgroundLoss, exchange: !K, implicitNeighbours: !K, ...(K ? { kinetic: K } : {}), mapping: G.mapping, sideRecycleStop: (R, Z) => this.gas!.inPlenum(R, Z), warm: !!state.coupling || !!state.backgrounds, recycling: P.recycling, molecules: M,
+      ...(G.reflection && (G.reflection.split || G.reflection.atomEnergy) ? { reflection: { table: D_ON_W_NORMAL, ...G.reflection } } : {}),
     });
     this.s2.onRegrid = (sOld) => this.cpl!.tubesRegridded(sOld);
     if (state.coupling) this.cpl.loadState(state.coupling);
@@ -352,6 +387,8 @@ export class EdgeSimulation {
   get outer(): number { return this.legs.length - 1; }
   get simpleSol(): boolean { const f = this.cfg.plasma.far; return typeof f === "object"; }
   get molecules(): boolean { return !!this.cfg.gas?.molecules; }
+  /** Kinetic atoms: the tubes are pinned to the Monte Carlo field. */
+  get kinetic(): boolean { return !!this.cfg.gas?.kinetic; }
   get pumpGain(): number { return this.gas?.gain ?? 1; }
   get nsepControl(): "fuel" | "gas" { return this.cpl ? this.cfg.coupling?.nsepControl ?? "gas" : "fuel"; }
 
@@ -426,11 +463,16 @@ export class EdgeSimulation {
    * tubes' D2 starts empty, so a cold start would run its first plasma solves recycling-starved). */
   warmUp(n: number, log?: (s: string) => void): void {
     if (!this.cpl || !this.molecules) return;
-    for (let k = 0; k < n; k++) {
-      this.applySideRecycle();
-      const w = this.cpl.step(() => {}), m = w.molecules!;
-      log?.(`gas warm-up ${k + 1}: D2 /s target ${(2 * Math.PI * m.fromTarget).toExponential(2)} wall ${(2 * Math.PI * m.fromWall).toExponential(2)} tubes ${(2 * Math.PI * m.destroyed).toExponential(2)} pumped ${(2 * Math.PI * m.pumped).toExponential(2)} | wall lag ${m.wallLag.toExponential(2)}`);
-    }
+    for (let k = 0; k < n; k++) { this.applySideRecycle(); this.logWarmUp(k, this.cpl.step(() => {}), log); }
+  }
+  /** warmUp with an asynchronous Monte Carlo (kinetic atoms). */
+  async warmUpAsync(n: number, solver: KineticSolver, log?: (s: string) => void): Promise<void> {
+    if (!this.cpl || !this.molecules) return;
+    for (let k = 0; k < n; k++) { this.applySideRecycle(); this.logWarmUp(k, await this.cpl.stepAsync(() => {}, solver), log); }
+  }
+  private logWarmUp(k: number, w: CouplingReport, log?: (s: string) => void): void {
+    const m = w.molecules!;
+    log?.(`gas warm-up ${k + 1}: D2 /s target ${(2 * Math.PI * m.fromTarget).toExponential(2)} wall ${(2 * Math.PI * m.fromWall).toExponential(2)} tubes ${(2 * Math.PI * m.destroyed).toExponential(2)} pumped ${(2 * Math.PI * m.pumped).toExponential(2)} | wall lag ${m.wallLag.toExponential(2)}`);
   }
 
   /** One coupling iteration: gas from the current plasma (backgrounds relaxed / Anderson-mixed), core leak and far-SOL
@@ -438,12 +480,22 @@ export class EdgeSimulation {
   iterate(o: SolveOptions = {}): IterationReport {
     const t0 = performance.now();
     this.iteration++;
-    let r: CouplingReport | undefined;
+    if (this.cpl) this.applySideRecycle();
+    return this.afterGas(this.cpl?.step(() => {}), o, t0);
+  }
+  /** iterate() with an asynchronous Monte Carlo for the kinetic atoms (e.g. (g, inp) => gpuKinetic.solve(inp)). */
+  async iterateAsync(o: SolveOptions, solver: KineticSolver): Promise<IterationReport> {
+    if (!this.cpl?.kineticMode) throw new Error("EdgeSimulation.iterateAsync: kinetic atoms only");
+    const t0 = performance.now();
+    this.iteration++;
+    this.applySideRecycle();
+    return this.afterGas(await this.cpl.stepAsync(() => {}, solver), o, t0);
+  }
+  /** The rest of an iteration once the gas has been solved (r: its report; undefined without gas). */
+  private afterGas(r: CouplingReport | undefined, o: SolveOptions, t0: number): IterationReport {
     const C = this.cfg.coupling ?? {}, fuelMin = C.fuelMin ?? 1e21, A0 = this.fan.bandArea[this.fan.sep];
     const useLeak = C.coreLeak ?? true, gasControl = !!this.cpl && this.nsepControl === "gas";
-    if (this.cpl) {
-      this.applySideRecycle();
-      r = this.cpl.step(() => {});
+    if (r) {
       this.leak = this.lostTo(r, this.coreRate);
       this.farIon = this.lostTo(r, this.farRate);
       // nsepControl "gas": the fuelling is what this gas solve removes from the system.
@@ -466,18 +518,26 @@ export class EdgeSimulation {
           get: () => this.fuel / A0,
           set: (x) => { this.fuel = Math.max(x * A0, 0.01 * fuelMin); this.core.particles = (this.fuel + (useLeak ? this.leak : 0)) / A0; },
         });
-    let molScale = 0, steps = 0;
-    const physDt = o.physDt ?? 0;
+    let molScale = 0, steps = 0, firstNewton = 0, firstT = 0;
+    const physDt = o.physDt ?? 0, steadyDt = o.steadyDt ?? 1e3, dt0 = o.dt0 ?? 1e-6;
+    const warm = !!o.warmStart && !(physDt > 0);
+    const dtStart = physDt > 0 ? physDt / 32 : warm ? this.dtWarm ?? Math.max(dt0, o.warmStartDt ?? dt0) : dt0;
     let sr: { converged: boolean; steadiness: number; steps: number }, error: string | undefined;
     try {
       sr = this.s2.solve({
-        constraint, dt0: physDt > 0 ? physDt / 32 : o.dt0 ?? 1e-6, ...(physDt > 0 ? { tEnd: physDt, dtMax: physDt / 2 } : {}), tol: o.tol ?? 1e-6,
-        maxSteps: o.steps ?? (physDt > 0 ? 200 : 2000), steadyDt: physDt > 0 ? undefined : o.steadyDt ?? 1e3, regridEvery: this.cfg.plasma.grid.kind === "graded" ? 0 : this.cfg.plasma.regridEvery ?? 50,
-        onStep: (t, st) => { steps++; if (this.molecules) molScale = Math.max(molScale, this.cpl!.rescaleMolecules()); o.onStep?.(t, st); },
+        constraint, dt0: dtStart, ...(physDt > 0 ? { tEnd: physDt, dtMax: physDt / 2 } : {}), tol: o.tol ?? 1e-6,
+        maxSteps: o.steps ?? (physDt > 0 ? 200 : 2000), steadyDt: physDt > 0 ? undefined : steadyDt, regridEvery: this.cfg.plasma.grid.kind === "graded" ? 0 : this.cfg.plasma.regridEvery ?? 50,
+        onStep: (t, st) => { if (steps++ === 0) { firstNewton = st.newtonIterations; firstT = t; } if (this.molecules) molScale = Math.max(molScale, this.cpl!.rescaleMolecules()); o.onStep?.(t, st); },
       });
     } catch (e) {
       if (!(e instanceof Error)) throw e;
       sr = { converged: false, steadiness: NaN, steps }; error = e.message;
+    }
+    if (warm) {
+      // Judged on the first step alone (later rejections at large dt say nothing about the start): it was cut below
+      // dtStart (first accepted step ended before t = dtStart) -> start earlier; accepted at once and fast -> later.
+      const startCut = !!error || steps === 0 || firstT < dtStart * (1 - 1e-9);
+      this.dtWarm = startCut ? Math.max(dt0, dtStart / 100) : sr.converged && firstNewton <= 4 ? Math.min(steadyDt, dtStart * 100) : dtStart;
     }
     if (gasControl) this.cpl!.shiftHistory(Math.log(level));
     if (this.simpleSol) { this.farDecay = this.simpleSolDecay(); (this.s2.o.far as { decay: number }).decay = this.farDecay; }
@@ -492,7 +552,7 @@ export class EdgeSimulation {
       iteration: this.iteration, plasmaSteady: sr.converged, plasmaSteps: sr.steps, steadiness: sr.steadiness,
       residual: r?.residual ?? 0, change: r?.change ?? 0, molMismatch: r?.molecules?.tubeMismatch ?? 0, molWallLag: r?.molecules?.wallLag ?? 0, molScale,
       fuel: this.fuel, leak: this.leak, farIon: this.farIon, pumped: r ? this.pumpedOf(r) : 0, pumpGain: this.pumpGain, pumpGainBefore: before, level,
-      coupling: r, error, seconds: (performance.now() - t0) / 1000,
+      coupling: r, error, seconds: (performance.now() - t0) / 1000, dtStart,
     };
     return this.last;
   }
@@ -506,7 +566,18 @@ export class EdgeSimulation {
    *   balance  global particle and energy balances; close at steady state
    *   resolution  numerical-resolution indicators (reported; converged() does not gate on them) */
   ledger(tol: Tolerances = {}): LedgerRow[] {
+    if (this.cpl) this.applySideRecycle();
+    return this.ledgerOn(tol, this.cpl?.solveNeutrals({ commit: false }));
+  }
+  /** ledger() with an asynchronous Monte Carlo for the snapshot's kinetic atoms. */
+  async ledgerAsync(tol: Tolerances, solver: KineticSolver): Promise<LedgerRow[]> {
+    if (!this.cpl?.kineticMode) throw new Error("EdgeSimulation.ledgerAsync: kinetic atoms only");
+    this.applySideRecycle();
+    return this.ledgerOn(tol, await this.cpl.solveNeutralsAsync({ commit: false }, solver));
+  }
+  private ledgerOn(tol: Tolerances, snap: ReturnType<TubeNeutralCoupling["solveNeutrals"]> | undefined): LedgerRow[] {
     const T = { ...TOL, ...tol }, fan = this.fan, legs = this.legs, rows: LedgerRow[] = [];
+    const kin = this.kinetic;
     const row = (kind: LedgerKind, name: string, a: number, b: number, scale: number, tolerance?: number) => {
       const rel = Math.abs(a - b) / Math.max(Math.abs(scale), 1e-300), t = tolerance ?? (kind === "handoff" ? T.handoff : T.balance);
       rows.push({ kind, name, a, b, scale, rel, tol: t, ok: rel <= t });
@@ -541,17 +612,22 @@ export class EdgeSimulation {
     // rhs): an identity at any state, a check that the diagnostics count what the solver solves.
     // Judged against the tube's largest neutral term (recycling, molecules, side exchange), not the target flux alone,
     // which can be small next to them far from steady state.
-    const worstPart = Math.max(...d.map((x, k) => {
-      const g = Math.max(Math.abs(x.targetFlux * legs[k].Af[legs[k].n]) / legs[k].Af[0], 1);
-      return Math.abs(x.particleResidual * g) / Math.max(g, Math.abs(x.balance.neutralSupply), Math.abs(x.neutralEscaped));
-    }));
-    row("handoff", "tube neutral books: worst residual (relative to its largest neutral term)", worstPart, 0, 1);
+    // (Kinetic atoms: the tubes' atom equation is a relaxation to the pinned Monte Carlo field, not a balance; the atoms'
+    // books are the Monte Carlo's own, the "2-D atoms" row below.)
+    if (!kin) {
+      const worstPart = Math.max(...d.map((x, k) => {
+        const g = Math.max(Math.abs(x.targetFlux * legs[k].Af[legs[k].n]) / legs[k].Af[0], 1);
+        return Math.abs(x.particleResidual * g) / Math.max(g, Math.abs(x.balance.neutralSupply), Math.abs(x.neutralEscaped));
+      }));
+      row("handoff", "tube neutral books: worst residual (relative to its largest neutral term)", worstPart, 0, 1);
+    }
     // Unsteadiness in conserved units: d/dt of the ions + tube atoms over every tube (cross-field exchange and far loss
     // included). Independent of the solver's own steadiness norm.
     const rates = this.s2.rates(), nv = legs[0].nv;
     let dNdt = 0;
     let dEdt = 0, dMdt = 0;
-    rates.forEach((rk, k) => { const l = legs[k]; for (let i = 0; i < l.n; i++) { const V = fan.cellVolume(k, l, i); dNdt += (rk[i * nv] + rk[i * nv + 3]) * V; dEdt += (rk[i * nv + 2] + (nv === 5 ? rk[i * nv + 4] : 0)) * V; dMdt += l.mi * rk[i * nv + 1] * V; } });
+    // (Kinetic atoms: the tubes hold no atoms of their own, only the pinned image of the gas's.)
+    rates.forEach((rk, k) => { const l = legs[k]; for (let i = 0; i < l.n; i++) { const V = fan.cellVolume(k, l, i); dNdt += (rk[i * nv] + (kin ? 0 : rk[i * nv + 3])) * V; dEdt += (rk[i * nv + 2] + (nv === 5 ? rk[i * nv + 4] : 0)) * V; dMdt += l.mi * rk[i * nv + 1] * V; } });
     // Parallel momentum books (upstream pressure - target momentum flux + mirror force + friction + cross-field) against
     // m_i d(nv)/dt: an identity at any state; it ties the diagnostics' sheath-entrance state to the solver's.
     const momRes = tot((x) => x.momentum.residual), momScale = tot((x) => Math.abs(x.momentum.upstream) + Math.abs(x.momentum.target));
@@ -575,22 +651,51 @@ export class EdgeSimulation {
       row("balance", "particles: plasma + tube atoms dN/dt | 0", dNdt, 0, fuelIn);
       return rows;
     }
-    // --- Gas side, on a fresh solve of the current plasma.
-    this.applySideRecycle();
-    const cpl = this.cpl, tw = 2 * Math.PI, snap = cpl.solveNeutrals({ commit: false });
+    // --- Gas side, on a fresh solve of the current plasma (the caller's snapshot).
+    const cpl = this.cpl, tw = 2 * Math.PI;
+    if (!snap) throw new Error("EdgeSimulation.ledger: no gas snapshot");
     const nb = snap.sol.balance;
     row("handoff", "2-D atoms: source | loss + wall", tw * nb.source, tw * (nb.loss + nb.wall), tw * nb.source);
     if (snap.mol) { const mb = snap.mol.neutral.balance; row("handoff", "2-D molecules: source | loss + wall", tw * mb.source, tw * (mb.loss + mb.wall), tw * mb.source); }
-    const escNet = tot((x) => x.neutralEscaped);
-    row("handoff", "tube side exchange: Leg1D net | coupling out - in(tube)", escNet, tw * (snap.exchangeOut - snap.exchangeInTubes), tw * snap.exchangeOut);
+    if (kin) {
+      // The coupling's main approximation (reported, not gated): the tubes rebuild the atoms' energy and parallel momentum
+      // exchange with the ions (ionisation + CX) from the pinned n_n, T_n, v_par with fluid formulas, where SOLPS takes
+      // EIRENE's tallies as the sources. Here the two are compared, summed over the fan, as total (internal + flow)
+      // energy: the tubes' internal-energy source, plus frictional heating if on, plus the flow's kinetic-energy gain
+      // v F - 1/2 m v^2 S_iz from the atoms' momentum F and particles S_iz. With frictionalHeating the two agree up to
+      // sub-footprint correlations and the Monte Carlo noise; without it they differ by the friction term.
+      const ks = snap.kinetic!, g = this.gas!.grid, eC = 1.602176634e-19;
+      let eT = 0, mT = 0, mAbs = 0, mMC = 0;
+      legs.forEach((l, k) => {
+        const Pr = l.profile(), pin = l.p.neutralPin, cxE = l.p.cxLoss?.energy ?? 1, cxM = l.p.cxLoss?.momentum ?? 1;
+        for (let i = 0; i < l.n; i++) {
+          const s = l.sources(Pr.n[i], Pr.v[i], Pr.T[i], Pr.nn[i], Pr.Ti[i], 0, i), V = fan.cellVolume(k, l, i);
+          const Ti = Math.max(Pr.Ti[i], 0.05), Tn = pin?.temp?.[i] ?? Math.min(l.p.neutralTemp!, Ti), vn = pin?.vpar?.[i] ?? 0, v = Pr.v[i];
+          const m = l.mi * (vn * (s.sIz + cxM * s.rCx) - v * cxM * s.rCx);
+          eT += ((1.5 * Tn * s.sIz - cxE * 1.5 * (Ti - Tn) * s.rCx) * eC + s.friction + v * m - 0.5 * l.mi * v * v * s.sIz) * V;
+          mT += m * V; mAbs += Math.abs(m) * V;
+        }
+      });
+      for (let c = 0; c < ks.ionMomentum.length; c++) if (ks.ionMomentum[c] !== 0) mMC += ks.ionMomentum[c] * g.Rc[Math.floor(c / g.nZ)] * g.dR * g.dZ;
+      row("resolution", "atom energy to the ions (internal + flow): tubes (pinned T_n) | Monte Carlo", eT, tw * ks.energy.toIons, Math.max(Math.abs(tw * ks.energy.toIons), 1e-300), 0.1);
+      row("resolution", "atom parallel momentum to the ions: tubes (pinned v_n) | Monte Carlo", mT, tw * mMC, Math.max(mAbs, 1e-300), 0.1);
+    }
+    if (!kin) {
+      const escNet = tot((x) => x.neutralEscaped);
+      row("handoff", "tube side exchange: Leg1D net | coupling out - in(tube)", escNet, tw * (snap.exchangeOut - snap.exchangeInTubes), tw * snap.exchangeOut);
+    }
     // Far loss handed to the gas: (R x far + far-SOL ions) is what the coupling deposits.
     let dropped = 0;
     { const l = legs[this.outer], wc = cpl.wallCellOf, own = cpl.cellOf[this.outer]; for (let i = 0; i < l.n; i++) if ((wc.length === l.n ? wc[i] : own[i]) < 0) dropped += fl[i] * fan.cellVolume(this.outer, l, i); }
     row("handoff", "side recycling: R far + far-SOL ions | coupling deposit", R * (farVol - dropped) + this.farIon, tw * snap.sideRecycled, R * farVol + this.farIon);
     row("handoff", "side recycling: far loss with no deposit cell", dropped, 0, farVol);
     // Target recycling: atoms the tubes keep + molecules into the gas = R x target flux.
-    const tubeRecyc = gT.reduce((s, x, k) => s + fan.total(k, legs[k].p.recycling * x), 0);
-    row("handoff", "target recycling: tube atoms + 2 D2 to gas | R target", tubeRecyc + (snap.mol ? 2 * tw * snap.mol.fromTarget : 0), R * target, R * target);
+    // Kinetic atoms (pinned tubes): the coupling deposits all of it, atoms and D2, into the gas.
+    if (kin) row("handoff", "target recycling: atoms + 2 D2 into the gas | R target", tw * (snap.recycled - snap.sideRecycled), R * target, R * target);
+    else {
+      const tubeRecyc = gT.reduce((s, x, k) => s + fan.total(k, legs[k].p.recycling * x), 0);
+      row("handoff", "target recycling: tube atoms + 2 D2 to gas | R target", tubeRecyc + (snap.mol ? 2 * tw * snap.mol.fromTarget : 0), R * target, R * target);
+    }
     // Global nuclei, on the snapshot: what leaves the system (pumped, absorbed at targets / far wall, floor sink).
     const sk = this.sinks({ neutral: snap.sol, molecules: snap.mol });
     const through = Math.max(fuelIn, sk.total), external = Math.max(this.fuel, sk.total);
@@ -598,24 +703,39 @@ export class EdgeSimulation {
     // against the confined plasma's particle input (external fuel + core leak), not against its own size: the gas
     // recirculates up to 1e5x the pumped flux (ARC), and a lag of 8e-4 of the recirculation was the whole fuelling
     // (audit 2026-11-25). The external fuel itself is held to the stricter "nuclei: external fuel" row below.
-    const mol = snap.mol, molNuc = mol ? tot((x) => x.moleculeNuclei) : 0;
+    // D2: exchange mode, the nuclei the tubes take from their D2 (atoms into their own neutrals + ions) vs twice what the
+    // 2-D field loses to them; kinetic (pinned), the atoms the D2 releases go into the gas from the 2-D D2 field, so only
+    // the ions are the tubes' own: the ions the tubes make from their D2 vs those the 2-D D2 makes in them.
+    const mol = snap.mol;
+    let molNuc = 0;
+    if (mol && kin) legs.forEach((l, k) => { const Pr = l.profile(); for (let i = 0; i < l.n; i++) molNuc += Pr.sMol[i] * fan.cellVolume(k, l, i); });
+    else if (mol) molNuc = tot((x) => x.moleculeNuclei);
     let wallReturn = 0;
     if (mol) for (let c = 0; c < snap.sol.wallReturn.length; c++) wallReturn += snap.sol.wallReturn[c];
+    // Atoms: exchange mode, what the tubes take in from their lagged backgrounds vs what the 2-D field loses to them;
+    // kinetic, what the tubes ionise from their pinned atoms vs what the Monte Carlo has their plasma ionise.
+    if (kin && !snap.kinetic) throw new Error("EdgeSimulation.ledger: kinetic snapshot without a Monte Carlo result");
     const lags = {
-      atoms: [tw * snap.exchangeInTubes, tw * snap.exchangeIn],
-      d2: mol ? [molNuc, 2 * tw * mol.destroyed] : [0, 0],
+      atoms: kin ? [tw * snap.ionisedTubes, tw * snap.kinetic!.balance.ionised] : [tw * snap.exchangeInTubes, tw * snap.exchangeIn],
+      d2: mol ? [molNuc, tw * (kin ? mol.ionsMade : 2 * mol.destroyed)] : [0, 0],
       wall: mol ? [2 * tw * mol.fromWall, tw * wallReturn] : [0, 0],
       leak: useLeak ? [this.leak, this.lostTo({ neutral: snap.sol, molecules: mol }, this.coreRate)] : [0, 0],
       far: [this.farIon, this.lostTo({ neutral: snap.sol, molecules: mol }, this.farRate)],
     };
-    row("lag", "atoms into the tubes: their backgrounds | the 2-D field", lags.atoms[0], lags.atoms[1], through);
+    row("lag", kin ? "atoms ionised: by the tubes (pinned) | in the Monte Carlo" : "atoms into the tubes: their backgrounds | the 2-D field", lags.atoms[0], lags.atoms[1], through);
     if (mol) {
-      row("lag", "D2 nuclei: received by the tubes | destroyed by them in 2-D", lags.d2[0], lags.d2[1], through);
+      row("lag", kin ? "D2 ions: made in the tubes | by the 2-D D2 in them" : "D2 nuclei: received by the tubes | destroyed by them in 2-D", lags.d2[0], lags.d2[1], through);
       row("lag", "D2 wall source (nuclei): used | implied by the atom wall flux", lags.wall[0], lags.wall[1], through);
     }
     row("lag", "core leak: in the core source | ionised in the core now", lags.leak[0], lags.leak[1], through);
     row("lag", "far-SOL ions: recycled | ionised now", lags.far[0], lags.far[1], through);
     if (this.simpleSol) { const now = this.simpleSolDecay(); row("lag", "far decay length (simple SOL): in use | from the plasma now", this.farDecay, now, now); }
+    // Reflection recycling (per tube, relaxed between iterations): target-flux-weighted D2 share and atom temperature.
+    const rl = cpl.reflectionLag();
+    if (rl) {
+      if (this.cfg.gas?.reflection?.split) row("lag", "reflection D2 share (target-flux weighted): in use | R_N now", rl.fMol[0], rl.fMol[1], Math.max(rl.fMol[1], 1e-6 * R * target));
+      if (this.cfg.gas?.reflection?.atomEnergy) row("lag", "reflected atom T (target-flux weighted): in use | now", rl.atomTemp[0], rl.atomTemp[1], rl.atomTemp[1]);
+    }
     // Global nuclei balance: external fuel = pumped + absorbed at targets / far wall (R < 1) + the floor sink.
     row("balance", "nuclei: external fuel | pumped + absorbed + floor sink", this.fuel, sk.total, external);
     row("balance", "nuclei: floor sink (numerical, should be negligible)", sk.floor, 0, external);
@@ -623,7 +743,7 @@ export class EdgeSimulation {
     // the sum of the lags. If it fails, some nuclei channel is in no row of this ledger.
     const sumLags = Object.values(lags).reduce((s, [a, b]) => s + (b - a), 0);
     row("balance", "particles: plasma + tube atoms dN/dt | 0", dNdt, 0, through);
-    row("balance", "nuclei identity: fuel - sinks | sum of lags + dN/dt", this.fuel - sk.total, sumLags + dNdt, Math.max(tw * snap.exchangeOut, lags.d2[1], R * target), 1e-6);
+    row("balance", "nuclei identity: fuel - sinks | sum of lags + dN/dt", this.fuel - sk.total, sumLags + dNdt, Math.max(tw * snap.exchangeOut, lags.atoms[1], lags.d2[1], R * target), 1e-6);
     return rows;
   }
 

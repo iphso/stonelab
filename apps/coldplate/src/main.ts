@@ -201,6 +201,12 @@ function show(r: SolveResult, model: string, Re: number, where: string) {
   $("tiles").innerHTML = tiles.join("");
   const notes: string[] = [];
   if (r.unsteady && r.unsteady.fluctuation > 1e-3) notes.push(`The flow did not settle: outputs are time-averages over ${r.unsteady.steps} steps (fluctuation ${(r.unsteady.fluctuation * 100).toFixed(1)}% of max speed).`);
+  // Turbulent separation from round pins moves with wall resolution (TURBULENT_BLUFF_CELLS, resolution.ts):
+  // Ames pin fins read -30% / -22% / -11% friction at 16 / 24 / 32 cells across.
+  if (model === "sst" && r.bluff && r.bluff.medianCells < 32) {
+    const need = (num("cellSize") * r.bluff.medianCells) / 32;
+    notes.push(`Round pins are about ${r.bluff.medianCells.toFixed(0)} cells across; turbulent separation needs about 32, so the pressure drop may be low by 10-30%. A cell size near ${need.toPrecision(2)} mm would resolve them.`);
+  }
   if (Math.abs(r.closure) > 1e-6) notes.push(`Energy balance closes to ${r.closure.toExponential(1)}.`);
   if (notes.length) status(notes.join(" "), "warn");
   const f = $("fields");

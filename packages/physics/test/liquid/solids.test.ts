@@ -50,3 +50,25 @@ describe("solidField", () => {
     expect(field.wgsl).toContain("d = max(d, -sdCylinderY(");
   });
 });
+
+describe("hidden solids", () => {
+  it("stay in the sim's field but leave the renderer's visible field and materials", () => {
+    const field = solidField({
+      shapes: [
+        { kind: "box", min: [0, 0, 0], max: [1, 1, 1], material: "brick" },
+        { kind: "box", min: [2, 0, 0], max: [3, 1, 1], material: "crane", hidden: true },
+      ],
+    });
+    expect(field.sdf([2.5, 0.5, 0.5])).toBeLessThan(0);
+    expect(field.wgsl).toContain("vec3f(2.5, 0.5, 0.5)");
+    const visible = field.renderWgsl.slice(field.renderWgsl.indexOf("fn visibleSdf"), field.renderWgsl.indexOf("fn sceneMaterial"));
+    expect(visible).toContain("vec3f(0.5, 0.5, 0.5)");
+    expect(visible).not.toContain("vec3f(2.5, 0.5, 0.5)");
+    expect(field.renderWgsl).toContain("const SOLID_HI = vec3f(1.0, 1.0, 1.0)");
+  });
+
+  it("change nothing when none is hidden", () => {
+    const field = solidField({ shapes: [{ kind: "box", min: [0, 0, 0], max: [1, 1, 1] }] });
+    expect(field.renderWgsl).toContain("return sceneSdf(p);");
+  });
+});

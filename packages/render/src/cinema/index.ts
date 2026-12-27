@@ -12,4 +12,5 @@ export * from "./core.js";
 export * from "./readback.js";
 export * from "./cache.js";
 export * from "./render-cache.js";
+export * from "./shake.js";
 export { Mp4Sink, type Mp4SinkOptions } from "./sink.js";

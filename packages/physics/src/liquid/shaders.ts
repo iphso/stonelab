@@ -1,4 +1,4 @@
-import { NEAR_VIRTUAL_WGSL } from "./narrowband-wgsl.js";
+import { NEAR_VIRTUAL_WGSL, VIRTUAL_EXCESS_WGSL } from "./narrowband-wgsl.js";
 import { HASH_WGSL } from "webgpu-compute-kit";
 import { SIM_PARAMS } from "./params.js";
 import { FRACTION_INSIDE_WGSL } from "./solids.js";
@@ -9,12 +9,35 @@ import type { UniFluidsConfig } from "./unifluids.js";
  * its cells in the pressure solve, which slows its convergence for no visible gain. */
 const MIN_APERTURE = 0.05;
 
+/** Cells round a moving body the narrow band keeps particles in (nearBody): the body only ever moves
+ * into particle-carried water, never into the grid-carried interior. */
+export const BODY_BAND = 3;
+
 /** Scene solids from the signed distance field (solids.ts): face apertures from the field at
  * each face's four corners, solid cells where all eight corners are inside -- so a cell is
  * solid exactly when its six faces are closed, and no pressure unknown is left without an
  * open face. Everything outside the tank is solid. */
-function solidPredicatesWgsl(sdfWgsl: string): string {
-  return /* wgsl */ `${sdfWgsl}
+function solidPredicatesWgsl(sdfWgsl: string | undefined, bodies: ShaderConfig["bodies"]): string {
+  // With moving bodies the scene's field is the static solids' (staticSdf) and the bodies'.
+  const statics = sdfWgsl ? sdfWgsl.replace(/fn sceneSdf\(/, "fn staticSdf(") : "fn staticSdf(p: vec3f) -> f32 { return 1e9; }";
+  const field = bodies
+    ? `${statics}
+${bodies.wgsl}
+fn sceneSdf(p: vec3f) -> f32 { return min(staticSdf(p), bodiesSdf(p)); }
+// The solids' velocity at p: a body's where it is the solid there, else 0 (the static solids and the tank are at
+// rest -- a face of the quay or the ground beside a body is not the body's: given its velocity, it pumped water).
+fn solidVelocityAt(p: vec3f) -> vec3f {
+  let b = bodyNearest(p);
+  if (b.y > 2.0 * params.dx || staticSdf(p) <= b.y) { return vec3f(0.0); }
+  return bodyVelocityOf(u32(b.x), p);
+}
+// Within BODY_BAND cells of a body: the narrow band keeps particles there (narrowband.ts).
+fn nearBody(p: vec3f) -> bool { return bodiesSdf(p) < ${BODY_BAND}.0 * params.dx; }`
+    : `${sdfWgsl}
+fn staticSdf(p: vec3f) -> f32 { return sceneSdf(p); }
+fn solidVelocityAt(p: vec3f) -> vec3f { return vec3f(0.0); }
+fn nearBody(p: vec3f) -> bool { return false; }`;
+  return /* wgsl */ `${field}
 ${FRACTION_INSIDE_WGSL}
 fn sceneSolid(p: vec3f) -> bool { return sceneSdf(p) < 0.0; }
 fn nodeSdf(n: vec3i) -> f32 { return sceneSdf(vec3f(n) * params.dx); }
@@ -64,6 +87,9 @@ fn solidNormal(p: vec3f) -> vec3f {
 /** Only the tank walls: every interior face fully open. */
 const NO_SOLIDS_WGSL = /* wgsl */ `
 fn sceneSdf(p: vec3f) -> f32 { return 1e9; }
+fn staticSdf(p: vec3f) -> f32 { return 1e9; }
+fn solidVelocityAt(p: vec3f) -> vec3f { return vec3f(0.0); }
+fn nearBody(p: vec3f) -> bool { return false; }
 fn sceneSolid(p: vec3f) -> bool { return false; }
 fn isSolidCell(c: vec3i) -> bool { return !cellInRange(c); }
 fn faceAperture(axis: u32, c: vec3i) -> f32 { return select(1.0, 0.0, isWallFace(axis, c)); }
@@ -115,6 +141,11 @@ export interface ShaderConfig {
    * than one density-weighted mixture velocity. airBand > 0: only the air near the water is
    * simulated (pressure unknowns); the rest is still air at its hydrostatic pressure. */
   uniFluids?: UniFluidsConfig;
+  /** Moving rigid bodies (bodies.ts): their count (Params.bodies holds BODY_VEC4 vec4s each) and
+   * their WGSL (bodiesWgsl: `bodiesSdf`, `bodyNearest`, `bodyVelocityAt`). Omitted: none. */
+  bodies?: { count: number; wgsl: string };
+  /** Scene.speedLimit: G2P caps each particle's speed at this (m/s). Omitted: no cap. */
+  speedLimit?: number;
 }
 
 /** ShaderConfig.open from a scene's open sides. */
@@ -125,7 +156,7 @@ export function openSides(open: Partial<Record<"x0" | "x1" | "y1" | "z0" | "z1",
 
 export function prelude(cfg: ShaderConfig): string {
   return /* wgsl */ `
-${SIM_PARAMS.wgsl("Params")}
+${cfg.bodies ? SIM_PARAMS.wgsl("Params").replace(/\}\s*$/, `  bodies: array<vec4f, ${6 * cfg.bodies.count}>,\n}\n`) : SIM_PARAMS.wgsl("Params")}
 @group(0) @binding(0) var<uniform> params: Params;
 
 const WG: u32 = ${WG}u;
@@ -258,7 +289,15 @@ ${cfg.seaWgsl ?? NO_SEA_RELAX_WGSL}
 fn cellCenter(c: vec3i) -> vec3f {
   return (vec3f(c) + vec3f(0.5)) * params.dx;
 }
-${cfg.solidWgsl ? solidPredicatesWgsl(cfg.solidWgsl) : NO_SOLIDS_WGSL}
+${cfg.solidWgsl || cfg.bodies ? solidPredicatesWgsl(cfg.solidWgsl, cfg.bodies) : NO_SOLIDS_WGSL}
+
+// The solids' velocity normal to face (axis, fc), at its centre (0 but at a moving body).
+fn solidFaceVelocity(axis: u32, fc: vec3i) -> f32 {
+  if (isWallFace(axis, fc)) { return 0.0; }
+  var x = (vec3f(fc) + vec3f(0.5)) * params.dx;
+  x[axis] = f32(fc[axis]) * params.dx;
+  return solidVelocityAt(x)[axis];
+}
 
 fn cellOf(p: vec3f) -> vec3i {
   return vec3i(floor(p * params.invDx));
@@ -458,6 +497,8 @@ ${LINEAR_ENTRY}
   var u = 0.0;
   var ok = 0u;
   if (closed) {
+    // (a moving body's face moves with it; the tank's walls and static solids are at rest)
+    u = solidFaceVelocity(axis, fc.xyz);
     ok = 1u;
   } else {
 ${cfg.uniFluids ? `    // Two fluids (unifluids.ts): the liquid's own face velocity -- the air's (advected into
@@ -626,7 +667,10 @@ ${LINEAR_ENTRY}
     let aperture = apertures[f];
     phi = phi + aperture * facePhi[f];
     open = open + aperture;
-    div = div + select(-1.0, 1.0, (n & 1u) == 1u) * aperture * gridVel[f];
+    // (and through its closed part, the solids' own: 0 but where a body moves)
+    var flux = aperture * gridVel[f];
+    if (aperture < 1.0) { flux = flux + (1.0 - aperture) * solidFaceVelocity(u32(fc.w), fc.xyz); }
+    div = div + select(-1.0, 1.0, (n & 1u) == 1u) * flux;
 ${cfg.uniFluids ? `    // Past an open side or the air band: the air's hydrostatic pressure (the solve takes
     // those cells as p = 0). Solid neighbours have beta 0.
     let nc = neighbourCell(c, n);
@@ -654,13 +698,15 @@ export function projectSource(cfg: ShaderConfig): string {
 @group(0) @binding(3) var<storage, read> pressure: array<f32>;
 @group(0) @binding(4) var<storage, read_write> gridVel: array<f32>;
 @group(0) @binding(5) var<storage, read_write> valid: array<u32>;
+@group(0) @binding(6) var<storage, read> apertures: array<f32>;
 ${CELL_WGSL}
 ${LINEAR_ENTRY}
   if (id >= params.numFaces) { return; }
   let fc = faceCoords(id);
   let axis = u32(fc.w);
-  if (isSolidFace(axis, fc.xyz)) {
-    gridVel[id] = 0.0;
+  let aperture = apertures[id];
+  if (aperture == 0.0) {
+    gridVel[id] = solidFaceVelocity(axis, fc.xyz);
     valid[id] = 1u;
     return;
   }
@@ -680,7 +726,7 @@ ${LINEAR_ENTRY}
   // exactly Eq. 16: u -= dt * beta * (p+ - p-) / dx, which zeroes each liquid cell's
   // discrete divergence.
   // (beta carries the face's aperture for the solve; the velocity update does not.)
-  gridVel[id] = gridVel[id] - params.dt * beta[id] / faceAperture(axis, fc.xyz) * (pPlus - pMinus) / params.dx;
+  gridVel[id] = gridVel[id] - params.dt * beta[id] / aperture * (pPlus - pMinus) / params.dx;
   valid[id] = 1u;
 }
 `;
@@ -773,9 +819,12 @@ fn g2pAdvect(id: u32) {
   // CFL-limited step shrank until the frame loop fell into slow motion.
   if (sceneSdf(p) < 0.1 * params.dx) {
     let n = solidNormal(p);
-    v = v - min(dot(v, n), 0.0) * n;
+    // (relative to the solid: a moving body's face pushes what it meets)
+    v = v - min(dot(v - solidVelocityAt(p), n), 0.0) * n;
   }
-  // Drained, or gone out through an open side.
+${cfg.speedLimit ? `  // Scene.speedLimit: the backstop on a runaway particle (the CFL step follows the fastest one).
+  v = v * min(1.0, ${cfg.speedLimit.toFixed(6)} / max(length(v), 1e-6));
+` : ""}  // Drained, or gone out through an open side.
   if (sceneSink(p) || any(p < vec3f(0.0)) || any(p > params.domain)) {
     // Drained: dead with zero velocity (the max-speed reduction reads it).
     positions[id] = vec4f(-1.0);
@@ -882,8 +931,10 @@ export function volumeCorrectionSource(cfg: ShaderConfig): string {
 ${cfg.twoPhase ? `@group(0) @binding(4) var<storage, read_write> shift: array<atomic<i32>>;
 const AIR_SEARCH: i32 = 16;` : ""}
 ${cfg.narrowBand ? `@group(0) @binding(4) var<storage, read> virtualCells: array<u32>;
+@group(0) @binding(5) var<storage, read> virtualMass: array<i32>;
 ${NEAR_VIRTUAL_WGSL}` : ""}
 ${CELL_WGSL}
+${cfg.narrowBand ? VIRTUAL_EXCESS_WGSL : ""}
 // Volume-drift correction (see classifySource's doc comment): a signed divergence target
 // for cells with liquid (or wall) at least two cells deep in every direction, added to the
 // dx^2-scaled right-hand side. One cell deep is not enough: the face shared with a
@@ -919,7 +970,11 @@ ${LINEAR_ENTRY}
   if (id >= params.numCells) { return; }
   let c = cellCoords(id);
   if (!isLiquid(c)) { return; }
-${cfg.narrowBand ? "  if (nearVirtual(c)) { return; }" : ""}
+${cfg.narrowBand ? `  if (nearVirtual(c)) {
+    // (deep in the virtual region: from the mass it carries; see VIRTUAL_EXCESS_WGSL)
+    rhs[id] = rhs[id] + params.dx * params.dx * params.densityCorrection * virtualExcess(c) / (params.dt * params.dt);
+    return;
+  }` : ""}
 ${cfg.twoPhase ? `  // The first air cell above; none within reach (deep water under a sealed lid): no correction.
   for (var k = 1; k <= AIR_SEARCH; k = k + 1) {
     let a = c + vec3i(0, k, 0);

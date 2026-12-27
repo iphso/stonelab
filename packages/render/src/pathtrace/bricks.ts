@@ -14,7 +14,7 @@
 // wallFade() is at most 1. The bounds are taken over 4^3 sub-blocks, then each brick gathers the
 // sub-blocks within its reach: two cells (trilinear and tricubic lookups), plus as far as shutter blur
 // carries a lookup (it reads the fields at p - v(p) t, |t| up to half the shutter: the brick's fastest
-// gas, times that, capped at MAX_REACH cells).
+// gas, times that, capped at MAX_REACH cells), plus the detail warp's largest shift (fire.ts warpAt()).
 import { MIST_WGSL, VIEW_WGSL } from "../fire/renderer.js";
 
 export const BRICK = 8;
@@ -65,7 +65,7 @@ function gatherSource(n: readonly number[], ns: readonly number[], dims: readonl
   return `
 @group(0) @binding(0) var<storage, read> raw: array<vec4f>;
 @group(0) @binding(1) var<storage, read_write> bricks: array<vec2f>;
-@group(0) @binding(2) var<uniform> U: vec4f; // half the shutter (s), cell size (m)
+@group(0) @binding(2) var<uniform> U: vec4f; // half the shutter (s), cell size (m), detail warp reach (m)
 fn sub(q: vec3i) -> vec4f { return raw[q.x + ${ns[0]} * (q.y + ${ns[1]} * q.z)]; }
 @compute @workgroup_size(4, 4, 4)
 fn main(@builtin(global_invocation_id) g: vec3u) {
@@ -82,7 +82,7 @@ fn main(@builtin(global_invocation_id) g: vec3u) {
   for (var z = v0.z; z <= v1.z; z = z + 1) { for (var y = v0.y; y <= v1.y; y = y + 1) { for (var x = v0.x; x <= v1.x; x = x + 1) {
     vmax = max(vmax, sub(vec3i(x, y, z)).z);
   } } }
-  let r = 2 + i32(min(ceil(vmax * U.x / U.y), ${MAX_REACH - 2}.0));
+  let r = 2 + i32(min(ceil((vmax * U.x + U.z) / U.y), ${MAX_REACH - 2}.0));
   let q0 = max(c0 - r, vec3i(0)) / ${SUB};
   let q1 = min(c0 + ${BRICK - 1} + r, last) / ${SUB};
   var m = vec2f(0.0);
@@ -130,13 +130,14 @@ export class BrickMajorants {
   }
 
   /** Encodes the rebuild from `vol` (the packed volume) under the view uniforms `view` (the frame's),
-   * with the gas velocity `vel` (m/s at cell centres) and `halfShutter` (s; 0 = no motion blur). */
-  encode(encoder: GPUCommandEncoder, view: GPUBuffer, vol: GPUTexture, vel: GPUTexture, halfShutter: number): void {
+   * with the gas velocity `vel` (m/s at cell centres) and `halfShutter` (s; 0 = no motion blur); `warp` (m)
+   * is the farthest the detail warp moves a lookup. */
+  encode(encoder: GPUCommandEncoder, view: GPUBuffer, vol: GPUTexture, vel: GPUTexture, halfShutter: number, warp = 0): void {
     if (!this.reduceGroup || this.bound[0] !== view || this.bound[1] !== vol || this.bound[2] !== vel) {
       this.reduceGroup = this.device.createBindGroup({ layout: this.reduce.getBindGroupLayout(0), entries: [{ binding: 0, resource: { buffer: view } }, { binding: 1, resource: vol.createView() }, { binding: 2, resource: vel.createView() }, { binding: 3, resource: { buffer: this.raw } }] });
       this.bound = [view, vol, vel];
     }
-    this.device.queue.writeBuffer(this.uniform, 0, new Float32Array([halfShutter, this.dx, 0, 0]));
+    this.device.queue.writeBuffer(this.uniform, 0, new Float32Array([halfShutter, this.dx, warp, 0]));
     const pass = encoder.beginComputePass({ label: "brick majorants" });
     pass.setPipeline(this.reduce);
     pass.setBindGroup(0, this.reduceGroup);

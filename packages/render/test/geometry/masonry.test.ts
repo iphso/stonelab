@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MILL, blastPieces, blastPlan, blastStatics, brickBuilding, headJoints, masonryDust, gatherImpacts, BRICK_COURSE, type Blast, type Piece } from "../../src/geometry/index.js";
+import { MILL, blastPieces, blastPlan, blastStatics, brickBuilding, headJoints, masonryDust, dustPuffs, gatherImpacts, Rng, type DustSource, BRICK_COURSE, type Blast, type Piece } from "../../src/geometry/index.js";
 import { DebrisSim } from "../../src/geometry/debris.js";
 
 const BLAST: Blast = { storey: 1, bays: [3, 4, 5], light: 0.3, sweep: 0.1, masonry: { aprons: [3, 4, 5], piers: [4], speed: 6, chunk: 12, seed: 1 } };
@@ -104,6 +104,14 @@ describe("masonry", () => {
     const dust = masonryDust(bm.masonry!);
     expect(dust.length).toBeGreaterThanOrEqual(bm.masonry!.panels.length * 2);
     for (const d of dust) { expect(d.dust).toBeGreaterThan(0); expect(d.at).toBeGreaterThan(0.3); }
+    // no flat boxes on the wall: soft balls only, which hold about the box's dust between them
+    for (const d of dust) expect(d.round).toBe(true);
+    const box: DustSource = { lo: [0, 0, 0], hi: [4.4, 1.2, 0.5], dust: 0.6, velocity: [0, -0.8, 0.4], at: 0.4, life: 0.35 };
+    const balls = dustPuffs(box, 0.45, new Rng(3));
+    expect(balls.length).toBeGreaterThan(8);
+    const held = balls.reduce((s, b) => s + b.dust * 0.5 * (4 / 3) * Math.PI * ((b.hi[0] - b.lo[0]) / 2) ** 3, 0);
+    expect(held / (0.6 * 4.4 * 1.2 * 0.5)).toBeGreaterThan(0.75);
+    expect(held / (0.6 * 4.4 * 1.2 * 0.5)).toBeLessThan(1.25);
     const hits = Array.from({ length: 40 }, (_, i) => ({ at: [i % 4 * 0.1, 0, Math.floor(i / 4) * 2] as [number, number, number], dv: 2 + (i % 5), mass: 3 }));
     const g = gatherImpacts(hits, 0.6, 12);
     expect(g.length).toBe(10);

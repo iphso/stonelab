@@ -88,7 +88,8 @@ export interface ChtOptions {
    *  non-equilibrium near-wall transport (impinging_jet: wall-jet Nu 16% low). With `sstDt` (s) the flow is time-stepped
    *  instead (`sstEvery` implicit steps per update, default 5) and the time-stepped state is kept,
    *  with one f64 projection, rather than a steady SIMPLEC finish, which can stall at the f32 floor
-   *  and drift (Boutin rung 15). If the stepped flow never settles, `sstAverage` > 0 time-averages
+   *  and drift (Boutin rung 15). If the stepped flow never settles, `sstAverage` (default 100; 0 keeps
+   *  the last snapshot) time-averages
    *  velocity, pressure and nu_t over that many further updates (URANS) and uses the mean; the mean
    *  keeps accumulating over later couplings, each of which continues the stepping from the last
    *  instantaneous state (20 updates to adapt to the new mu(T), then `sstAverage` more), so the
@@ -100,11 +101,16 @@ export interface ChtOptions {
    *  port Re of ~1000 shed, and a steady state may not exist), step the flow in time instead --
    *  `warm` implicit steps of `dt`, then the mean velocity and pressure over `average` more steps,
    *  with one f64 projection -- and solve the energy on the mean. Later couplings go straight to
-   *  stepping (`warm` / 4 steps) until the fluctuation falls below 1e-3, then try the steady solve
-   *  again. Default on ({ dt: 2e-3, warm: 200, average: 300 }); `false` keeps the stalled steady
+   *  stepping (`warm` / 4 steps, from the last instantaneous state) until the fluctuation falls below
+   *  1e-3, then try the steady solve again. While it stays above, the mean keeps accumulating over the
+   *  couplings that follow the first (whose mu is the inlet's), and the run stops when the rms
+   *  temperature change is below `tolTAverage`: one window's mean differs from the next by several K
+   *  at single points however many couplings are run. Default on ({ dt: 2e-3, warm: 200, average: 300 }); `false` keeps the stalled steady
    *  state. The result's `unsteady` says it happened and the last fluctuation: above ~1e-3 of max |u|
    *  the outputs are time-averages of an unsteady flow; below, time-stepping reached the steady state
-   *  that SIMPLEC stalled short of (the demo U plate: 12% -> 1e-4 over 10 couplings). */
+   *  that SIMPLEC stalled short of. (Each coupling must step on from the instantaneous state: restarting
+   *  from the mean damps the unsteadiness itself, and settled the demo Z plate on a steady state its flow
+   *  does not keep.) */
   unsteadyAverage?: false | { dt?: number; warm?: number; average?: number };
   log?: (s: string) => void;
 }
@@ -182,7 +188,7 @@ export async function solveChtGpu(device: GPUDevice, p: ChtProblem, opts: ChtOpt
   const maxC = variable ? opts.maxCoupling ?? 12 : 1;
   const gpuOpts = opts.gpuFlow === undefined || opts.gpuFlow === true ? {} : opts.gpuFlow;
   const tight = opts.energyTol ?? 1e-10;
-  const gs = gpuOpts ? new GpuSimplec(device, flow, { ...gpuOpts, ...(opts.flow?.alphaU ? { alphaU: opts.flow.alphaU } : {}) }) : null;
+  const gs = gpuOpts ? new GpuSimplec(device, flow, { ...gpuOpts, ...(opts.flow?.alphaU ? { alphaU: opts.flow.alphaU } : {}), ...(opts.flow?.scheme ? { scheme: opts.flow.scheme } : {}) }) : null;
   const tOpts = opts.turbulence === true ? {} : opts.turbulence || null;
   if (tOpts && !gs) throw new Error("solveChtGpu: turbulence needs the GPU flow solver");
   const sst = tOpts ? new SstModel(flow, tOpts) : null;
@@ -193,7 +199,7 @@ export async function solveChtGpu(device: GPUDevice, p: ChtProblem, opts: ChtOpt
   const relaxLate = tOpts && tOpts.sstDt && tOpts.relax === undefined ? 0.95 : null;
   if (sst) sst.applyNearWall(); // mu_eff from the initial (inflow) eddy viscosity into flow.mu
   if (sst && gs) gs.setMu(flow.mu);
-  const gsst = sst && gs && tOpts!.gpuSst !== false ? await GpuSst.create(device, gs, sst) : null;
+  let gsst = sst && gs && tOpts!.gpuSst !== false ? await GpuSst.create(device, gs, sst) : null;
   // Turbulent conductivity needs a per-cell k even for a constant-k coolant.
   const kTurb = sst ? kCell ?? new Float64Array(g.n).fill(NaN) : kCell;
   const kLam = (T: number) => (typeof kF === "number" ? kF : kF(T));
@@ -205,6 +211,9 @@ export async function solveChtGpu(device: GPUDevice, p: ChtProblem, opts: ChtOpt
   let inst: { vel: Float64Array[]; p: Float64Array } | null = null;
   let acc: { vel: Float64Array[]; p: Float64Array; nut: Float64Array; n: number } | null = null;
   let unsteady: ChtResult["unsteady"], stepping = false;
+  // The laminar running mean: sums since the last restart, the first window's fluctuation, and the state to step on from.
+  let lam: { vel: Float64Array[]; p: Float64Array; n: number; fluct: number } | null = null;
+  let lamInst: { vel: Float64Array[]; p: Float64Array } | null = null;
   const ua = opts.unsteadyAverage === false ? null : { dt: 2e-3, warm: 200, average: 300, ...(opts.unsteadyAverage ?? {}) };
   for (; it < maxC; it++) {
     const t0 = performance.now();
@@ -212,7 +221,7 @@ export async function solveChtGpu(device: GPUDevice, p: ChtProblem, opts: ChtOpt
     if (gsst && it > 0) gsst.uploadMuLam();
     if (sst && gs) {
       // Segregated RANS: a few SIMPLEC iterations on the current mu_eff, then one k-omega update.
-      const dtS = tOpts!.sstDt ?? 0, nAvgOpt = dtS ? tOpts!.sstAverage ?? 0 : 0;
+      const dtS = tOpts!.sstDt ?? 0, nAvgOpt = dtS ? tOpts!.sstAverage ?? 100 : 0;
       // Averaged runs: the flow never settles, so the spin-up is bounded (600 updates, then 20 per
       // later coupling, which continues from the previous instantaneous state).
       const every = tOpts!.sstEvery ?? (dtS ? 5 : 20), maxS = tOpts!.maxSst ?? (nAvgOpt > 0 ? (inst ? 20 : 600) : it === 0 ? 3000 : 600);
@@ -228,9 +237,36 @@ export async function solveChtGpu(device: GPUDevice, p: ChtProblem, opts: ChtOpt
       // max |u| per step or iteration below `sstFlowTol` (default 1e-5).
       let du = Infinity, settled = false;
       const prev = flow.vel.map((v) => Float64Array.from(v));
+      // Steady spin-up backoff. Each solve() below is a short chunk that, on divergence, restarts only
+      // from its own start; in a start-up transient that start can already be on the diverging path
+      // (Forrest 2014 rung, Re 27-48k: NaN at alpha_U 0.8 after 4-7 updates, every chunk's own backoff
+      // down to 0.2 failing; the same case from alpha_U 0.6 converges, to the same Nu). So keep the
+      // state at the start of the spin-up and, when a chunk ends non-finite, go back to it -- flow,
+      // k, omega and nu_t -- at 0.7x the momentum relaxation (down to 0.2).
+      const spin = !dtS ? { vel: flow.vel.map((v) => Float64Array.from(v)), p: Float64Array.from(flow.p), d: flow.dcoef.map((d) => Float64Array.from(d)), k: Float64Array.from(sst.k), omega: Float64Array.from(sst.omega), nut: Float64Array.from(sst.nut), mu: Float64Array.from(flow.mu), muWall: Float64Array.from(flow.muWall), alphaU: gs.alphaU } : null;
       for (let s = 0; s < maxS; s++) {
         if (dtS) for (let k = 0; k < every; k++) await gs.step({ tol: 1e-5, maxOuter: 30 });
-        else await gs.solve({ tol: 1e-9, maxOuter: every, stall: 1e9, project: false });
+        else {
+          const fr = await gs.solve({ tol: 1e-9, maxOuter: every, stall: 1e9, project: false });
+          const last = fr.history[fr.history.length - 1];
+          if (spin && last && !(Number.isFinite(last[0]) && Number.isFinite(last[1])) && spin.alphaU > 0.2) {
+            spin.alphaU = Math.max(0.2, 0.7 * spin.alphaU);
+            opts.log?.(`  SST update ${sstUpdates}: flow diverged; spin-up restarts at alpha_U ${spin.alphaU.toFixed(2)}`);
+            flow.vel.forEach((v, a) => { v.set(spin.vel[a]!); prev[a]!.set(spin.vel[a]!); });
+            flow.p.set(spin.p);
+            flow.dcoef.forEach((d, a) => d.set(spin.d[a]!));
+            sst.k.set(spin.k); sst.omega.set(spin.omega); sst.nut.set(spin.nut);
+            flow.muWall.set(spin.muWall);
+            gs.setMu(spin.mu);
+            gs.restart(spin.alphaU);
+            // A fresh GPU SST: its k and omega multigrid coarse levels were built from the diverged
+            // coefficients (refreshed only every few updates), and would poison the restart.
+            if (gsst) { gsst.destroy(); gsst = await GpuSst.create(device, gs, sst); }
+            s = -1;
+            du = Infinity;
+            continue;
+          }
+        }
         if (gsst) {
           // GPU: the update also measures the flow change since the previous one.
           const r = await gsst.update();
@@ -256,10 +292,9 @@ export async function solveChtGpu(device: GPUDevice, p: ChtProblem, opts: ChtOpt
       if (nAvg > 0) {
         // URANS: the flow does not settle (e.g. header jets at high flow); average velocity, pressure
         // and nu_t over nAvg more updates and use the mean state for the energy equation. The mean
-        // runs on across couplings (it restarts only while the temperature, and so mu(T), still moves
-        // by more than 1 K per coupling), so the Picard iteration on mu(T) and the sampling of the
+        // runs on across couplings (after the first, whose mu(T) is the inlet's), so the Picard iteration on mu(T) and the sampling of the
         // time average converge together instead of each coupling re-drawing a short, noisy window.
-        if (!acc || dT > 1) acc = { vel: flow.vel.map((v) => new Float64Array(v.length)), p: new Float64Array(flow.p.length), nut: new Float64Array(g.n), n: 0 };
+        if (!acc || it === 1) acc = { vel: flow.vel.map((v) => new Float64Array(v.length)), p: new Float64Array(flow.p.length), nut: new Float64Array(g.n), n: 0 };
         let fluct = 0;
         for (let m = 0; m < nAvg; m++) {
           for (let k = 0; k < every; k++) await gs.step({ tol: 1e-5, maxOuter: 30 });
@@ -308,6 +343,11 @@ export async function solveChtGpu(device: GPUDevice, p: ChtProblem, opts: ChtOpt
       if (!stepping) opts.log?.(`coupling ${it}: steady flow did not converge (${fr!.outer} outer); time-averaging instead`);
       gs.setDt(ua.dt);
       const warm = stepping ? Math.ceil(ua.warm / 4) : ua.warm;
+      if (stepping && lamInst) {
+        flow.vel.forEach((v, a) => v.set(lamInst!.vel[a]!));
+        flow.p.set(lamInst.p);
+        gs.upload();
+      }
       for (let s = 0; s < warm; s++) await gs.step({ tol: 1e-5, maxOuter: 30 });
       const sv = flow.vel.map((v) => new Float64Array(v.length)), sp = new Float64Array(flow.p.length);
       for (let m = 0; m < ua.average; m++) {
@@ -317,16 +357,26 @@ export async function solveChtGpu(device: GPUDevice, p: ChtProblem, opts: ChtOpt
         for (let c = 0; c < sp.length; c++) sp[c] += flow.p[c]!;
       }
       let vm = 0, fluct = 0;
-      flow.vel.forEach((v, a) => { for (let f = 0; f < v.length; f++) { const mean = sv[a]![f]! / ua.average; fluct = Math.max(fluct, Math.abs(v[f]! - mean)); vm = Math.max(vm, Math.abs(mean)); v[f] = mean; } });
-      for (let c = 0; c < sp.length; c++) flow.p[c] = sp[c]! / ua.average;
+      flow.vel.forEach((v, a) => { for (let f = 0; f < v.length; f++) { const mean = sv[a]![f]! / ua.average; fluct = Math.max(fluct, Math.abs(v[f]! - mean)); vm = Math.max(vm, Math.abs(mean)); } });
+      fluct /= Math.max(vm, 1e-30);
+      lamInst = { vel: flow.vel.map((v) => Float64Array.from(v)), p: Float64Array.from(flow.p) };
+      // Add this window to the running mean. Restart it instead after the first coupling, when the flow
+      // has settled, and while a transient is dying away (a window under half as unsteady as the first).
+      if (lam && it > 1 && fluct > 1e-3 && fluct > 0.5 * lam.fluct) {
+        for (let a = 0; a < 3; a++) for (let f = 0; f < sv[a]!.length; f++) lam.vel[a]![f] += sv[a]![f]!;
+        for (let c = 0; c < sp.length; c++) lam.p[c] += sp[c]!;
+        lam.n += ua.average;
+      } else lam = { vel: sv, p: sp, n: ua.average, fluct };
+      flow.vel.forEach((v, a) => { for (let f = 0; f < v.length; f++) v[f] = lam!.vel[a]![f]! / lam!.n; });
+      for (let c = 0; c < sp.length; c++) flow.p[c] = lam.p[c]! / lam.n;
       gs.setDt(0);
       gs.upload();
       fr = await gs.solve({ maxOuter: 0 });
-      unsteady = { steps: (unsteady?.steps ?? 0) + ua.average, fluctuation: fluct / Math.max(vm, 1e-30) };
+      unsteady = { steps: lam.n, fluctuation: fluct };
       // Settled (the stall was SIMPLEC's, not the flow's): later couplings try the steady solve again
       // from this state; it usually converges from here. Still fluctuating: keep stepping.
       stepping = unsteady.fluctuation > 1e-3;
-      opts.log?.(`coupling ${it}: averaged ${ua.average} steps of ${ua.dt} s after ${warm}; last snapshot differs from the mean by up to ${unsteady.fluctuation.toExponential(1)} of max |u|`);
+      opts.log?.(`coupling ${it}: averaged ${ua.average} steps of ${ua.dt} s after ${warm}, ${lam.n} in the mean; last snapshot differs from the mean by up to ${unsteady.fluctuation.toExponential(1)} of max |u|`);
     }
     if (saved && !fr!.converged) {
       flow.vel.forEach((v, a) => v.set(saved.vel[a]!));
@@ -381,19 +431,22 @@ export async function solveChtGpu(device: GPUDevice, p: ChtProblem, opts: ChtOpt
     const loose = variable ? Math.min(1e-5, Math.max(tight, (0.1 * dT) / (20 * Math.max(range, 1e-3)))) : tight;
     let er = await ge.solve({ scheme: "vanleer", initial: it > 0 ? T : undefined, tol: loose, changeTol: loose < tight * 1.01 ? undefined : 1 });
     dT = 0;
-    for (let c = 0; c < g.n; c++) dT = Math.max(dT, Math.abs(er.T[c]! - T[c]!));
-    // A URANS mean changes between couplings by its sampling noise as well as by mu(T), and the noise
-    // falls only as the running mean grows, so averaged runs stop at `tolTAverage` (default 0.5% of
-    // the temperature rise) rather than `tolT`.
-    const tolC = averaged ? Math.max(opts.tolT ?? 1e-2, opts.tolTAverage ?? 5e-3 * range) : opts.tolT ?? 1e-2;
-    const done = !variable || dT < tolC || it === maxC - 1;
+    let dT2 = 0;
+    for (let c = 0; c < g.n; c++) { const d = Math.abs(er.T[c]! - T[c]!); dT = Math.max(dT, d); dT2 += d * d; }
+    const dTrms = Math.sqrt(dT2 / g.n);
+    // A time average changes between couplings by its sampling noise as well as by mu(T). The noise
+    // falls only as the running mean grows, and at single points in the wakes it stays several K, so
+    // averaged runs stop when the rms change is below `tolTAverage` (default 0.5% of the temperature
+    // rise), once the mean spans at least two couplings.
+    const meanDone = (averaged ? it > 1 && acc !== null : !sst && stepping && lam !== null && lam.n > (ua ? ua.average : 0)) && dTrms < Math.max(opts.tolT ?? 1e-2, opts.tolTAverage ?? 5e-3 * range);
+    const done = !variable || dT < (opts.tolT ?? 1e-2) || meanDone || it === maxC - 1;
     let passes = er.outer, ms = er.ms, gms = er.gpuMs;
     if (done && er.residual > tight) {
       er = await ge.solve({ scheme: "vanleer", initial: er.T, tol: tight });
       passes += er.outer; ms += er.ms; gms += er.gpuMs;
     }
     T = er.T;
-    opts.log?.(`coupling ${it}: flow outer ${fr!.outer} (conv ${fr!.converged}), energy tol ${loose.toExponential(0)}: ${passes} passes, max dT ${dT.toExponential(2)} K; flow ${((t1 - t0) / 1e3).toFixed(1)} s (projection ${flow.lastProjection ? `${flow.lastProjection.iterations} its ${(flow.lastProjection.ms / 1e3).toFixed(1)} s, mass ${flow.lastProjection.mass.toExponential(0)}` : "-"}), assembly ${((t2 - t1) / 1e3).toFixed(1)}, energy setup ${((t3 - t2) / 1e3).toFixed(1)} + passes ${(ms / 1e3).toFixed(1)} (GPU ${(gms / 1e3).toFixed(1)})`);
+    opts.log?.(`coupling ${it}: flow outer ${fr!.outer} (conv ${fr!.converged}), energy tol ${loose.toExponential(0)}: ${passes} passes, max dT ${dT.toExponential(2)} K, rms ${dTrms.toExponential(1)}; flow ${((t1 - t0) / 1e3).toFixed(1)} s (projection ${flow.lastProjection ? `${flow.lastProjection.iterations} its ${(flow.lastProjection.ms / 1e3).toFixed(1)} s, mass ${flow.lastProjection.mass.toExponential(0)}` : "-"}), assembly ${((t2 - t1) / 1e3).toFixed(1)}, energy setup ${((t3 - t2) / 1e3).toFixed(1)} + passes ${(ms / 1e3).toFixed(1)} (GPU ${(gms / 1e3).toFixed(1)})`);
     if (done) {
       it++;
       break;

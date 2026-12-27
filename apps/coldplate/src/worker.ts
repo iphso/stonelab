@@ -10,6 +10,7 @@ import { solveChtGpu, waterConductivity, waterViscosity, type ChtProblem, type C
 import { parallelPlate, plateMetrics, type PlateSpec } from "@stonelab/physics/coldplate/cases/parallelPlate";
 import { boxMesh, cylinderMesh, findPlateOpenings, importPlate, importedMetrics, mergeMeshes, type ImportSpec, type MeshPart } from "@stonelab/physics/coldplate/geometry";
 import type { Box, Grid3 } from "@stonelab/physics/coldplate/grid";
+import { bluffBodies } from "@stonelab/physics/coldplate/resolution";
 import { parseMeshFile, writeStl, type Mesh } from "@stonelab/physics/mesh/io";
 import { MATERIALS, FLUID, type ImportProblem, type PlateProblem, type SolveResult, type Slice, type Side } from "./types.js";
 
@@ -186,11 +187,14 @@ self.onmessage = async (ev: MessageEvent) => {
         });
         const g = p.grid;
         log(`grid ${g.nx} x ${g.ny} x ${g.nz} = ${g.n} cells; leaks ${JSON.stringify(p.diagnostics.leaks)}; cut-cell wall links ${p.diagnostics.wallLinks?.cut ?? 0}`);
+        const bb = bluffBodies(g, (c) => p.mat[c] === p.fluidMaterial);
+        if (bb.count) log(`rounded obstacles: ${bb.count} cross-sections, median ${bb.medianCells.toFixed(1)} cells across`);
         const r = await solveChtGpu(d, p, options(model, log));
         const m = importedMetrics(p, r.flow.vel, r.flow.p, r.T);
         void sc;
         res = {
           cells: g.n, seconds: (performance.now() - t0) / 1e3, couplings: r.couplings, unsteady: r.unsteady, closure: r.audit.closure,
+          ...(bb.count ? { bluff: { count: bb.count, medianCells: bb.medianCells } } : {}),
           dp: m.dp, heaterMax: m.heaterMax - 273.15, heaterMean: m.heaterMean - 273.15, resistance: m.resistance, outletBulk: m.outletBulk - 273.15,
           power: p.power, flowRate: p.flowRate,
           xf: Float64Array.from(g.xf), yf: Float64Array.from(g.yf),

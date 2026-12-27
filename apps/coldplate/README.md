@@ -52,5 +52,10 @@ validation baseline's numbers exactly in 25 s on the workstation GPU (75 s befor
 
 The browser is now as fast as Node on this case.
 
+Since linear upwind became the default convection scheme (2026-12-12) this case no longer settles, and the
+answer is a time average: R 138.8-139.1 mK/W, dp 0.20-0.21 kPa; the flow spread still moves by a few points between runs (16-19%, 19.7% over 3900
+steps). In Chrome on a busy workstation (2026-12-26) it takes 117 s, and the pin-fin example (SST, also
+averaged) 11 minutes, against 52 s and 3 minutes for the old scheme, whose dissipation kept both steady.
+
 At 1 L/min the laminar header jets do not settle, and the solver time-averages them. That takes
 about 2 minutes per coupling in the browser, so the default flow is 0.3 L/min.

@@ -14,6 +14,17 @@
 import { createStorageBuffer, defineKernel, readBuffers, uniformStruct, type BoundSpecKernel } from "webgpu-compute-kit";
 import { fillDiag, type Level } from "./mg.js";
 
+/** createStorageBuffer, but throws when `bytes` exceeds the device's buffer or storage-binding limit.
+ *  WebGPU reports that as an uncaptured error and hands back an invalid buffer, after which every
+ *  submission silently does nothing (a solver then "converges" on its initial residuals). Request the
+ *  device with raiseLimits ["maxBufferSize", "maxStorageBufferBindingSize"] for large grids. */
+export function checkedStorageBuffer(device: GPUDevice, bytes: number): GPUBuffer {
+  const lim = Math.min(device.limits.maxBufferSize, device.limits.maxStorageBufferBindingSize);
+  if (bytes > lim) throw new Error(`GPU buffer of ${(bytes / 2 ** 20).toFixed(0)} MiB exceeds the device limit (${(lim / 2 ** 20).toFixed(0)} MiB): request the device with raiseLimits ["maxBufferSize", "maxStorageBufferBindingSize"]`);
+  return createStorageBuffer(device, bytes);
+}
+
+
 const WG = 256;
 const MAX_GROUPS = 1024;
 
@@ -365,7 +376,7 @@ export class GpuStencilSolver {
     const L0 = levels[0]!;
     const n = (this.n = L0.nx * L0.ny * L0.nz);
     const groups = Math.min(MAX_GROUPS, Math.ceil(n / WG));
-    const buf = (len: number) => createStorageBuffer(device, Math.max(16, len * 4));
+    const buf = (len: number) => checkedStorageBuffer(device, Math.max(16, len * 4));
     this.sc = buf(S.COUNT);
     const partials = createStorageBuffer(device, groups * 16);
     // Krylov vectors.
@@ -376,7 +387,7 @@ export class GpuStencilSolver {
     // Multigrid buffers: level-0 right side and unknown are bound per use (pb = p or s, z = ph or sh).
     this.coef = levels.map((L) => {
       const { a, b } = packLevel(L);
-      const ga = createStorageBuffer(device, a.byteLength), gb = createStorageBuffer(device, b.byteLength);
+      const ga = checkedStorageBuffer(device, a.byteLength), gb = checkedStorageBuffer(device, b.byteLength);
       device.queue.writeBuffer(ga, 0, a);
       device.queue.writeBuffer(gb, 0, b);
       return { a: ga, b: gb };

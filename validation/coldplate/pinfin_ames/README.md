@@ -131,3 +131,35 @@ one difference left is the Re trend: from Re 10 000 to 30 000 OpenFOAM's f falls
 OpenFOAM and 8% of the reference SST; Nu_av the reference SST's, -5%). **Re 30 000: matches resolved
 OpenFOAM to 4.8%**; the 20% excess over the reference SST is shared with OpenFOAM (closed as a model gap).
 
+
+**Linear-upwind default (2026-12-12).**
+
+Under the linear-upwind momentum default, the apertures case is URANS, and the wakes shed. The friction factor f converges from below as the grid is refined:
+
+| D/h | f | Fluctuation |
+|---|---|---|
+| 16 | 0.066 | 0.92 |
+| 24 | 0.074 | 0.35 |
+| 32 | 0.084 | 0.26 |
+
+At D/h 32, f is −11% against the experiment and −5% against Code_Saturne's URANS SST (0.0883). Per-row f at D/h 32: 0.176 0.108 0.085 0.088 0.078 0.078 0.079 0.114.
+
+This is the same trend OpenFOAM's `linearUpwind` showed on snapped pins: 0.048 and 0.055 at D/h 16 and 32, and 0.0996 at D/h 64. The cause is under-resolved separation on smooth curved walls with a low-dissipation scheme. It is not a cut-cell error:
+
+- The laminar Re 100 shedding cylinder (`../geometry_import/run_cylinder_shed.ts`) gives the reference Cd and St with apertures.
+- A full-pitch periodic domain (`PER=1`) gives the same f as the half-pitch symmetry domain (0.0651 vs 0.0662 at D/h 16).
+
+`SCHEME=vanleer` reproduces the steady table above.
+
+Logs:
+- `run_2026-12-12_lu_ap_s2.log`
+- `run_2026-12-12_lu_ap_per_s1.log`
+
+Grid-adequacy warning (2026-12-14): the Cold Plate Lab app flags turbulent (SST) solves whose round
+pins are under 32 cells across (`packages/physics/src/coldplate/resolution.ts`, `bluffBodies`), from the
+D/h trend above: the pressure drop may read 10-30% low, and the note suggests a cell size that would
+resolve the pins. Sharp-edged posts and fins along the flow are not flagged.
+
+Closed-face convection (2026-12-16, rung 22: convection reads a face closed by a cut wall as its open
+neighbours, not 0): f 0.0689 at D/h 16 (was 0.066) and 0.0726 at D/h 24 (was 0.074), Nu_av 34.0 and 32.2
+(`run_2026-12-16_closedconv_s*.log`). The pins barely move; the grid-adequacy warning stands.

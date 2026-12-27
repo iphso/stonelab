@@ -20,6 +20,8 @@ export interface SimulationOptions {
   pressureTolerance?: number;
   /** See SolverSettings.sparseGrid (default true). */
   sparseGrid?: boolean;
+  /** See SolverSettings.pressureSmoother. */
+  pressureSmoother?: SolverSettings["pressureSmoother"];
   /** See SolverSettings.pressureFusion. */
   pressureFusion?: string;
   /** See SolverSettings.pressureOmega. */
@@ -47,12 +49,16 @@ export interface SimulationOptions {
   twoPhaseModel?: SolverSettings["twoPhaseModel"];
   /** See SolverSettings.uniFluids. */
   uniFluids?: SolverSettings["uniFluids"];
+  /** The scene builder's own options (a variant of the scene: TsunamiOptions, ...). */
+  sceneOptions?: object;
 }
 
 /** Builds a scene and its solver exactly as the app does. */
-export function createSimulation(device: GPUDevice, sceneKey: SceneKey, options: SimulationOptions = {}): { scene: Scene; solver: FlipSolver } {
+/** `seeding`: the starting particles, if already known (FlipSolver's; full FLIP only). A cache
+ * replay passes blank ones of the cached count, so it skips the CPU seeding it would overwrite. */
+export function createSimulation(device: GPUDevice, sceneKey: SceneKey, options: SimulationOptions = {}, seeding?: Seeding): { scene: Scene; solver: FlipSolver } {
   const scene = buildScene(sceneKey, options);
-  return { scene, solver: new FlipSolver(device, scene, solverSettings(scene, options)) };
+  return { scene, solver: new FlipSolver(device, scene, solverSettings(scene, options), seeding) };
 }
 
 /** createSimulation for big grids, in phases: before each, `onPhase` gets a description and
@@ -91,7 +97,8 @@ export async function buildSimulation(
 
 // Each scene has its own default resolution (a narrow pipe needs finer cells than a tank).
 function buildScene(sceneKey: SceneKey, options: SimulationOptions): Scene {
-  const scene: Scene = SCENES[sceneKey].build(options.res, options.cfl ?? 4);
+  const build = SCENES[sceneKey].build as (cellsPerMeter?: number, targetCfl?: number, sceneOptions?: object) => Scene;
+  const scene: Scene = build(options.res, options.cfl ?? 4, options.sceneOptions);
   scene.baseCellsPerMeter = SCENES[sceneKey].build().cellsPerMeter;
   if (options.airDensity !== undefined) {
     if (scene.airDensity !== undefined) scene.airDensity = options.airDensity;
@@ -118,6 +125,7 @@ export function solverSettings(scene: Scene, options: SimulationOptions): Solver
     adaptivePressure: options.adaptivePressure ?? DEFAULT_SETTINGS.adaptivePressure,
     pressureTolerance: options.pressureTolerance ?? DEFAULT_SETTINGS.pressureTolerance,
     sparseGrid: options.sparseGrid ?? DEFAULT_SETTINGS.sparseGrid,
+    pressureSmoother: options.pressureSmoother,
     pressureFusion: options.pressureFusion,
     pressureOmega: options.pressureOmega,
     pressureTail: options.pressureTail,

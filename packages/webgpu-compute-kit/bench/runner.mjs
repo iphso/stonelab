@@ -52,9 +52,15 @@ export async function launchGpuBrowser(options = {}) {
     executablePath: options.executablePath ?? findChrome(),
     headless,
     defaultViewport: null,
+    // One waitForFunction is one protocol call, so the default (180 s) cut off long runs before
+    // their own timeouts.
+    protocolTimeout: 3_600_000,
     args: [
       "--enable-unsafe-webgpu",
-      "--enable-features=Vulkan",
+      // ANGLE on Vulkan too: with WebGPU on Vulkan but Chrome's compositor on GL, sharing a canvas
+      // between them fails on some drivers (NVIDIA 580, Chrome 144) and every page that draws loses
+      // its device with a misleading VK_ERROR_OUT_OF_DEVICE_MEMORY.
+      "--enable-features=Vulkan,DefaultANGLEVulkan,VulkanFromANGLE",
       "--ignore-gpu-blocklist",
       // Keep timers and rendering at full speed even though the window is never focused.
       "--disable-background-timer-throttling",

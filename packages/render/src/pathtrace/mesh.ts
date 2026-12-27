@@ -21,10 +21,13 @@
 import { buildBvh, bakeCavity, type Bvh } from "../geometry/bvh.js";
 import type { Mesh } from "../geometry/mesh.js";
 import { shippingContainer } from "../geometry/container.js";
-import { brickBuilding, blastPlan, blastPieces, blastStatics, buildingHeight, intactBlastWindows, MILL, type Blast, type BlastPlan, type BuildingMesh, type BuildingSpec } from "../geometry/building.js";
+import { car, gantryCrane, lighthouse, roofClutter, trees, type TreeProto } from "../geometry/harbour.js";
+import { DRESSED_BUILDING, type Dressing } from "@stonelab/physics/liquid/scene";
+import { brickBuilding, buildingDepth, buildingWidth, blastPlan, blastPieces, blastStatics, buildingHeight, intactBlastWindows, MILL, type Blast, type BlastPlan, type BuildingMesh, type BuildingSpec } from "../geometry/building.js";
 import type { Piece } from "../geometry/shatter.js";
 import { DebrisSim, type Gas } from "../geometry/debris.js";
 import { MeshBuilder } from "../geometry/mesh.js";
+import { BOOT_TOP, setRigidMotion, type ShipMeshes } from "../geometry/ship.js";
 import { NOISE_WGSL } from "../geometry/noise.wgsl.js";
 
 /** A shipping container in the set (see geometry/container.ts). */
@@ -44,6 +47,8 @@ export interface ContainerProp {
   rust?: number;
   dirt?: number;
   fade?: number;
+  /** Uniform scale (default 1; 0.02 in a 1:50 set) of the container itself; `at` and `lift` stay in world units. */
+  scale?: number;
 }
 
 const INST_VEC4 = 8;
@@ -94,9 +99,19 @@ export function topSpeed(mesh: Mesh): number {
   return top;
 }
 
-/** One placed instance: a turn about y and a translation, and its 12 material parameters (paint rgb, seed;
- * weathering x4; an extra vec4 per material family). */
-export interface Placed { built: Built; at: [number, number, number]; yaw: number; params: number[] }
+/** One placed instance: a turn about y (or, given `rot`, any turn: a quaternion x, y, z, w) and a
+ * translation, and its 12 material parameters (paint rgb, seed; weathering x4; an extra vec4 per material
+ * family). */
+export interface Placed {
+  built: Built;
+  at: [number, number, number];
+  yaw: number;
+  rot?: readonly number[];
+  params: number[];
+  /** Uniform scale, object -> world (default 1): real-size meshes in a scale model's set (1:50 -> 0.02).
+   * Folded into the world -> object rows, so rays keep their t and normals only need normalizing. */
+  scale?: number;
+}
 
 /** World (x, y, z) -> the gas there (velocity m/s, density kg/m^3 into out[0..3]); see debris.ts's Gas. */
 export type WorldGas = (t: number, x: number, y: number, z: number, out: Float64Array) => void;
@@ -177,9 +192,164 @@ export function containerPlacements(props: ContainerProp[], cache: Map<string, B
       cache.set(k, b);
       log?.(`container mesh ${k}: ${b.mesh.indices.length / 3} triangles, ${b.bvh.nodeCount} nodes, ${(performance.now() - t0).toFixed(0)} ms`);
     }
-    out.push({ built: b, at: [p.at[0], p.lift ?? 0, p.at[1]], yaw: p.yaw ?? 0, params: [...(p.color ?? [0.3, 0.06, 0.035]), p.seed ?? 0, p.rust ?? 0.5, p.dirt ?? 0.5, p.fade ?? 0.3, p.highCube ? 2.896 : 2.591, 0, 0, 0, 0] });
+    out.push({ built: b, at: [p.at[0], p.lift ?? 0, p.at[1]], yaw: p.yaw ?? 0, scale: p.scale, params: [...(p.color ?? [0.3, 0.06, 0.035]), p.seed ?? 0, p.rust ?? 0.5, p.dirt ?? 0.5, p.fade ?? 0.3, p.highCube ? 2.896 : 2.591, 0, 0, 0, 0] });
   }
   return out;
+}
+
+/** A scene's set dressing (physics liquid/scene.ts Dressing) as instances: real-size buildings (the brick mill
+ * generator, sized to each footprint, with roof clutter), containers, cranes and trees (grown prototypes if given,
+ * geometry/harbour.ts trees), scaled into the scene. A building is DRESSED_BUILDING's, as the scene's solids for it
+ * are (physics liquid/scene.ts dressedBuildingSolids): its walls 0.6 m (real) outside its footprint, its parapet's top
+ * at the dressing's top. */
+export function dressingPlacements(d: Dressing, cache: Map<string, Built> = new Map(), log?: (s: string) => void, treeProtos?: TreeProto[]): Placed[] {
+  const k = d.scale, out: Placed[] = [];
+  const built = (key: string, make: () => Mesh) => {
+    let b = cache.get(key);
+    if (!b) {
+      const t0 = performance.now();
+      b = prepareMesh(make());
+      cache.set(key, b);
+      log?.(`set mesh ${key}: ${b.mesh.indices.length / 3} triangles, ${(performance.now() - t0).toFixed(0)} ms`);
+    }
+    return b;
+  };
+  const e = DRESSED_BUILDING.outset;
+  const sashes: [number, number, number][] = [[0.05, 0.12, 0.08], [0.6, 0.6, 0.56], [0.08, 0.1, 0.2], [0.3, 0.08, 0.05], [0.5, 0.48, 0.42]];
+  for (const bd of d.buildings ?? []) {
+    const [x0, z0, x1, z1] = bd.footprint;
+    const [along, across] = bd.yaw === 0 ? [x1 - x0, z1 - z0] : [z1 - z0, x1 - x0];
+    const W = along / k + 2 * e, D = across / k + 2 * e;
+    const h = bd.seed % 5;
+    // (the storeys fill the wall exactly: the parapet's top, 1.25 m over them (building.ts), is the dressing's top,
+    // and the roof DRESSED_BUILDING.roofDrop under it, as the scene's solids have them)
+    const wall = (bd.top - bd.base) / k - 1.25;
+    const storeys = Math.max(2, Math.round(wall / (3.2 + 0.1 * h)));
+    const storeyHeight = wall / storeys;
+    const bays = Math.max(2, Math.round(W / (3.3 + 0.15 * (bd.seed % 4))));
+    const bayWidth = W / bays;
+    const spec: BuildingSpec = {
+      bays, sideBays: Math.max(2, Math.floor(D / bayWidth)), bayWidth, depth: D,
+      storeys, storeyHeight,
+      wall: 0.5, reveal: 0.16, windowWidth: Math.min(bayWidth - 1.2, 1.2 + 0.12 * h), sill: 0.85, head: storeyHeight - 0.75,
+      panes: h % 2 ? [2, 3] : [3, 3], plinth: 0.6, seed: bd.seed,
+    };
+    // the building, and the clutter on its roof (1 m under the parapet's top)
+    const b = built(`building:${JSON.stringify(spec)}`, () =>
+      new MeshBuilder().merge(brickBuilding(spec).mesh).merge(roofClutter(buildingWidth(spec), buildingDepth(spec), buildingHeight(spec) + 0.25, bd.seed)).build(),
+    );
+    const at: [number, number, number] = bd.yaw === 0 ? [x0 - e * k, bd.base, z1 + e * k] : [x1 + e * k, bd.base, z1 + e * k];
+    out.push({ built: b, at, yaw: bd.yaw, scale: k, params: [...sashes[bd.seed % sashes.length]!, bd.seed, 0, 0.5 + 0.1 * h, bd.render ?? 0, buildingHeight(spec), 0, 0, 0, 0] });
+  }
+  out.push(...containerPlacements((d.containers ?? []).map((c) => ({ at: c.at, lift: c.lift, yaw: c.yaw, length: 40 as const, color: c.color, seed: c.seed, rust: 0.4, dirt: 0.5, fade: 0.35, scale: k })), cache, log));
+  for (const l of d.lighthouses ?? []) {
+    const m = lighthouse(l.height, l.radius);
+    const key = `lighthouse:${l.height}:${l.radius}`;
+    out.push({ built: built(`${key}:white`, () => m.white), at: l.at, yaw: 0, scale: k, params: [0.72, 0.71, 0.67, 5, 0.15, 0.35, 0.2, l.height, 0, 0, 0, 0] });
+    out.push({ built: built(`${key}:bands`, () => m.bands), at: l.at, yaw: 0, scale: k, params: [...l.bands, 6, 0.2, 0.35, 0.25, l.height, 0, 0, 0, 0] });
+  }
+  for (const c of d.cranes ?? []) {
+    const b = built(`crane:${JSON.stringify(c)}`, () => gantryCrane({ legX: c.legX, legZ: c.legZ, height: c.height, boom: c.boom }));
+    out.push({ built: b, at: c.at, yaw: 0, scale: k, params: [...c.color, 3, 0.25, 0.4, 0.3, c.height, 0, 0, 0, 0] });
+  }
+  if (d.trees?.length) {
+    const b = built(`trees:${d.trees.length}:${treeProtos?.length ?? 0}`, () => trees(d.trees!.map((t) => ({ at: [t.at[0] / k, t.at[1] / k, t.at[2] / k], height: t.height })), 7, treeProtos));
+    out.push({ built: b, at: [0, 0, 0], yaw: 0, scale: k, params: [0.05, 0.085, 0.03, 9, 0, 0.15, 0.1, 12, 0, 0, 0, 0] });
+  }
+  return out;
+}
+
+/** An instance's object -> world rotation (rows): its quaternion, else its turn about y. */
+function rotationOf(p: Pick<Placed, "rot" | "yaw">): number[][] {
+  if (p.rot) {
+    const [x, y, z, w] = [p.rot[0]!, p.rot[1]!, p.rot[2]!, p.rot[3]!];
+    return [
+      [1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)],
+      [2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)],
+      [2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)],
+    ];
+  }
+  const a = (p.yaw * Math.PI) / 180;
+  const c = Math.cos(a), s = Math.sin(a);
+  return [[c, 0, s], [0, 1, 0], [-s, 0, c]];
+}
+
+/** A ship's paints (linear): topsides, bottom, deck, house, gear; weathering per part. */
+export interface ShipLook {
+  topsides?: [number, number, number]; bottom?: [number, number, number]; deck?: [number, number, number]; house?: [number, number, number]; gear?: [number, number, number];
+  rust?: number; dirt?: number; seed?: number;
+  /** The lamps' radiance (working floods and navigation lights; 0: off). Default 400. */
+  lights?: number;
+  /** Wet paint, 0..1 (darker and glossy: a ship in a gale is streaming); the hull and deck take this, the
+   * house and gear less. Default 0. */
+  wet?: number;
+  /** The nets', floats' and fish boxes' colour (the gear's clutter). Default a faded green. */
+  net?: [number, number, number];
+}
+
+/** A ship's parts (geometry/ship.ts), built once. */
+/** A lamp as a point light for the tracer (ShipSet.lampsAt). */
+export interface PointLamp { at: [number, number, number]; face: [number, number, number]; colour: [number, number, number]; beam: number }
+/** The lamp materials' colours (meshSurface's, mat 30-33). */
+const LAMP_COLOURS: Record<number, [number, number, number]> = { 30: [1, 0.86, 0.66], 31: [1, 0.08, 0.04], 32: [0.05, 1, 0.35], 33: [1, 0.95, 0.88] };
+
+export class ShipSet {
+  readonly parts: { built: Built; paint: [number, number, number]; rust: number; dirt: number; fade: number; height: number; lights: number; wet: number; grime: [number, number] }[];
+  constructor(readonly ship: ShipMeshes, look: ShipLook = {}) {
+    // (light weathering: the container material's rust and touch-up patches are sized for a 6 m box, and
+    // read as blocks across a 40 m hull)
+    const r = look.rust ?? 0.22, d = look.dirt ?? 0.4;
+    const lights = look.lights ?? 400;
+    const wet = look.wet ?? 0;
+    // the heights (hull frame) grime gathers up from on the plating: the deck under the house and the first
+    // tier's roof (water and dirt run down to each deck level and stand there); 0: none
+    const tiers = ship.vessel.tiers();
+    const houseGrime: [number, number] = [tiers[0] ? tiers[0].bottom + 0.3 : 0, tiers[1] ? tiers[0]!.top : 0];
+    // the topsides darken down to the boot top (the waterline's scum, paint that is always wet); the bottom
+    // takes the boot top's height for its band of fouling under it
+    const boot: [number, number] = [ship.vessel.spec.draft + BOOT_TOP, 0];
+    const part = (m: Mesh, paint: [number, number, number], rust: number, dirt: number, fade: number, wetness: number, grime: [number, number] = [0, 0]) => {
+      const built = prepareMesh(m);
+      return { built, paint, rust, dirt, fade, height: built.hi[1]! - built.lo[1]!, lights, wet: wet * wetness, grime };
+    };
+    this.parts = [
+      part(ship.topsides, look.topsides ?? [0.016, 0.022, 0.04], r, d, 0.08, 1, boot),
+      part(ship.bottom, look.bottom ?? [0.16, 0.05, 0.034], r * 0.6, d * 1.2, 0.05, 1, boot),
+      part(ship.deck, look.deck ?? [0.06, 0.075, 0.06], r * 1.5, d * 1.3, 0.1, 1),
+      part(ship.house, look.house ?? [0.1, 0.088, 0.068], r * 0.8, d, 0.06, 0.6, houseGrime),
+      part(ship.gear, look.gear ?? [0.5, 0.13, 0.02], r * 1.5, d, 0.1, 0.8),
+      ...(ship.net ? [part(ship.net, look.net ?? [0.09, 0.16, 0.1], r * 0.3, d * 1.5, 0.2, 0.9)] : []),
+    ];
+  }
+  /** The lamps as point lights at a pose (as `place`): world position, the way each faces, its colour times
+   * its intensity (the lens's radiance times its area: what it gives off along its axis, per steradian), and
+   * its beam (a cosine power: floods throw forward, navigation lights all round their side). */
+  lampsAt(p: ArrayLike<number>, q: ArrayLike<number>): PointLamp[] {
+    const R = rotationOf({ rot: Array.from(q) as number[], yaw: 0 });
+    const cg = this.ship.vessel.cg;
+    const mul = (v: ArrayLike<number>) => [0, 1, 2].map((k) => R[k]![0]! * v[0]! + R[k]![1]! * v[1]! + R[k]![2]! * v[2]!);
+    const lit = this.parts[0]!.lights;
+    return this.ship.lamps.map((l) => {
+      const r = mul([l.at[0] - cg[0], l.at[1] - cg[1], l.at[2] - cg[2]]);
+      const col = LAMP_COLOURS[l.kind] ?? [1, 1, 1];
+      const area = l.kind === 30 ? 0.13 : 0.06;
+      return { at: [p[0]! + r[0]!, p[1]! + r[1]!, p[2]! + r[2]!], face: mul(l.face) as [number, number, number], colour: col.map((c) => c * lit * area) as [number, number, number], beam: l.kind === 30 ? 3 : 0.5 };
+    });
+  }
+  /** The parts placed at a pose: the centre of gravity at `p` (world), turned by `q`, moving at v and
+   * spinning at w (world; for the motion blur; omit for still). */
+  place(p: ArrayLike<number>, q: ArrayLike<number>, v: ArrayLike<number> = [0, 0, 0], w: ArrayLike<number> = [0, 0, 0], seed = 7): Placed[] {
+    q = Array.from(q);
+    const cg = this.ship.vessel.cg;
+    // the hull frame's origin in the world: p - R cg
+    const R = rotationOf({ rot: q as number[], yaw: 0 });
+    const at = [0, 1, 2].map((k) => p[k]! - (R[k]![0]! * cg[0] + R[k]![1]! * cg[1] + R[k]![2]! * cg[2])) as [number, number, number];
+    return this.parts.map((pt, i) => {
+      setRigidMotion(pt.built.mesh, cg, q, v, w);
+      pt.built.speed = topSpeed(pt.built.mesh);
+      return { built: pt.built, at, yaw: 0, rot: q as number[], params: [...pt.paint, seed + i, pt.rust, pt.dirt, pt.fade, pt.height, pt.lights, pt.wet, ...pt.grime] };
+    });
+  }
 }
 
 /** The meshes and their instances, packed for the GPU. */
@@ -207,17 +377,13 @@ export class MeshScene {
     for (const [k, p] of list.entries()) if (p.built.speed > 0 && k < 24) { mask |= 1 << k; speed = Math.max(speed, p.built.speed); }
     for (const p of list) {
       const b = p.built;
-      const a = (p.yaw * Math.PI) / 180;
-      const c = Math.cos(a), s = Math.sin(a);
       const t = p.at;
-      // object -> world: R_y(a) then translate; world -> object: R_y(-a) (x - t)
-      const rows = [
-        [c, 0, -s, -(c * t[0] - s * t[2])],
-        [0, 1, 0, -t[1]],
-        [s, 0, c, -(s * t[0] + c * t[2])],
-      ];
+      const sc = p.scale ?? 1;
+      // object -> world: scale by sc, R, then translate; world -> object: R^T (x - t) / sc
+      const R = rotationOf(p);
+      const rows = [0, 1, 2].map((k) => [R[0]![k]!, R[1]![k]!, R[2]![k]!, -(R[0]![k]! * t[0] + R[1]![k]! * t[1] + R[2]![k]! * t[2])].map((v) => v / sc));
       for (const x of [b.lo[0]!, b.hi[0]!]) for (const y of [b.lo[1]!, b.hi[1]!]) for (const z of [b.lo[2]!, b.hi[2]!]) {
-        const w = [c * x + s * z + t[0], y + t[1], -s * x + c * z + t[2]];
+        const w = [0, 1, 2].map((r) => sc * (R[r]![0]! * x + R[r]![1]! * y + R[r]![2]! * z) + t[r]!);
         for (let k = 0; k < 3; k++) { wlo[k] = Math.min(wlo[k]!, w[k]!); whi[k] = Math.max(whi[k]!, w[k]!); }
       }
       const u32 = new Uint32Array(2);
@@ -470,6 +636,8 @@ struct Surf {
   n: vec3f,     // shading normal, facing the incoming ray
   ng: vec3f,    // geometric normal, same side
   glass: f32,   // 1: a thin pane (Fresnel mirror or straight through, alb = its transmission)
+  emit: vec3f,  // radiance it gives off (lamps; 0 elsewhere)
+  glow: vec3f,  // dim light it gives off without ending the path (a lit room behind a window)
 }
 
 // fBm stretched to fill 0..1 (raw gradient-noise fBm has a standard deviation near 0.15)
@@ -508,6 +676,32 @@ fn meshSurface(p: vec3f, rd: vec3f) -> Surf {
   var s: Surf;
   s.n = n; s.ng = ng;
   s.glass = 0.0;
+  s.emit = vec3f(0.0);
+  if (mat >= 30u && mat <= 33u) {
+    // lamps (a ship's working floods and navigation lights): a lens over the lamp, giving off its
+    // colour times the instance's lamp radiance (params[8])
+    let lit = mInst[base + 7u].x;
+    var col = vec3f(1.0, 0.86, 0.66);                 // 30: sodium-warm flood
+    if (mat == 31u) { col = vec3f(1.0, 0.08, 0.04); }   // port sidelight
+    if (mat == 32u) { col = vec3f(0.05, 1.0, 0.35); }   // starboard sidelight
+    if (mat == 33u) { col = vec3f(1.0, 0.95, 0.88); }   // masthead
+    s.emit = col * lit;
+    s.alb = vec3f(0.02);
+    s.f0 = vec3f(0.04);
+    s.rough = 0.1;
+    return s;
+  }
+  if (mat == 34u) {
+    // a ship's window: dark glass, mirror-smooth and wet, the sky in it; the room behind lit a dim warm
+    // amber (a wheelhouse keeps its lights low), brighter low in the pane where the consoles are
+    let wseed = i32(mInst[base + 5u].w) * 17 + 51;
+    let low = 1.0 - smoothstep(0.0, 0.9, fract(po.y));
+    s.alb = vec3f(0.006, 0.007, 0.008);
+    s.f0 = vec3f(0.045);
+    s.rough = 0.03;
+    s.glow = vec3f(1.0, 0.58, 0.26) * mInst[base + 7u].x * 0.00012 * (0.2 + 1.6 * low * low) * (0.6 + 0.8 * mFbm(po * 1.5, wseed, 2));
+    return s;
+  }
   if (mat >= 20u && mat <= 24u) {
     // masonry debris: each vertex's masks are its rest position on the face (masonry.ts restMask); the face's
     // rest axes in object space follow from how that changes across the triangle
@@ -521,7 +715,7 @@ fn meshSurface(p: vec3f, rd: vec3f) -> Surf {
       mRubB = normalize((e2 * d1.x - e1 * d2.x) / det);
     }
   }
-  if (mat >= 8u) { return buildingSurface(s, mat, i, po, nObj, wear, cav); }
+  if (mat >= 8u && mat != 35u && mat != 36u) { return buildingSurface(s, mat, i, po, nObj, wear, cav); }
   s.f0 = vec3f(0.04);
   s.rough = 0.55;
   let H = max(wx.w, 2.0); // the container's height
@@ -557,7 +751,82 @@ fn meshSurface(p: vec3f, rd: vec3f) -> Surf {
   let lc = fract(vec2f(along, po.y) / cellSz);
   let inPatch = pr.x < 0.22 * fadeAmt * 2.0 && all(abs(lc - vec2f(0.5)) < vec2f(0.15 + 0.3 * pr.y, 0.15 + 0.3 * pr.z)) && vert > 0.5;
 
-  if (mat <= 2u) {
+  // (ship plating: the plates dished between the frames, as a slope for the bump below; a hull's bottom: the
+  // water sheeting off it)
+  var dent = vec3f(0.0);
+  var sheet = 0.0;
+  if (mat == 35u) {
+    // a ship's plating: welded panels (dark seam lines, the plate between them a shade off), rust weeping
+    // from the seams and from fittings and running down, salt dried in pale streaks; the edge wear and
+    // the creases rust as on everything else (rust, from wear and cav: not the container's rails and runs)
+    let alongS = select(po.x, po.z, abs(nObj.x) > 0.7);
+    let pw = vec2f(2.4, 1.3);
+    let pc = vec2f(alongS, po.y) / pw;
+    let pf = fract(pc);
+    let pid = floor(pc);
+    let ph2 = rHash(i32(pid.x), i32(pid.y), seed, 91);
+    let tone = f32(ph2 & 255u) / 255.0;
+    let seamD = min(min(pf.x, 1.0 - pf.x) * pw.x, min(pf.y, 1.0 - pf.y) * pw.y);
+    let seamL = (1.0 - smoothstep(0.004, 0.03, seamD)) * vert;
+    // weeping: thin stretched streaks hanging down from the seam above, and from a fitting or two per panel
+    let dTop = (1.0 - pf.y) * pw.y;
+    let streakN = mFbm(vec3f(alongS * 4.0, po.y * 0.5, 3.0), seed + 61, 3);
+    let fx = (f32((ph2 >> 8u) & 255u) / 255.0) * pw.x;
+    let fitting = (1.0 - smoothstep(0.02, 0.12, abs(pf.x * pw.x - fx))) * step(0.55, f32((ph2 >> 16u) & 255u) / 255.0);
+    let weep = clamp(smoothstep(0.6, 0.84, streakN) * exp(-dTop / 0.6) * 0.7 + fitting * exp(-dTop / 1.4) * (0.4 + 0.6 * streakN), 0.0, 1.0) * vert;
+    let salt = smoothstep(0.62, 0.86, mFbm(vec3f(alongS * 1.5, po.y * 0.4, 7.0), seed + 71, 3)) * vert * (0.4 + 0.6 * blotch);
+    var col = paint.rgb * (0.8 + 0.3 * blotch) * (0.9 + 0.2 * fine) * (0.9 + 0.2 * tone);
+    col = mix(col, col * 0.45, seamL * 0.8);
+    // (on dark paint the stains stay faint: a black hull shows its rust and salt as a sheen, not stripes)
+    let lumP = clamp(dot(paint.rgb, vec3f(0.3, 0.6, 0.1)) * 3.0 + 0.2, 0.2, 1.0);
+    col = mix(col, vec3f(0.2, 0.08, 0.03) * (0.7 + 0.6 * fine), weep * (0.3 + 0.7 * rustAmt) * lumP);
+    col = mix(col, col * 1.4 + vec3f(0.01), salt * 0.6);
+    // grime gathered up from a deck level (the house: the deck under it and the first tier's roof):
+    // dark and oily at the foot, fading over a metre or so, ragged along its top edge
+    let gb = mInst[base + 7u].zw;
+    var grime = 0.0;
+    if (gb.x > 0.0) { grime = exp(-max(po.y - gb.x, 0.0) / 0.9); }
+    if (gb.y > 0.0 && po.y > gb.y - 0.05) { grime = max(grime, 0.75 * exp(-(po.y - gb.y) / 0.6)); }
+    grime = clamp(grime * (0.55 + 0.6 * streakN) * (0.8 + 0.4 * blotch), 0.0, 1.0) * vert;
+    col = mix(col, vec3f(0.03, 0.026, 0.02) * (0.8 + 0.4 * fine), grime * 0.8);
+    // rust runs from the freeing ports and the hawse (the mesh's wear streaks under them): orange-brown,
+    // broken up and narrowing as they run down; strong enough to read on the dark hull
+    let runK = mFbm(vec3f(alongS * 5.0, po.y * 0.3, 5.0), seed + 81, 3);
+    let portRun = smoothstep(0.22, 0.6, wear) * smoothstep(0.4, 0.62, runK + 0.15 * wear) * vert;
+    col = mix(col, mix(vec3f(0.09, 0.035, 0.015), vec3f(0.24, 0.09, 0.03), fine) * (0.7 + 0.5 * grain), portRun * 0.85);
+    // the plates dished between frames and seams ("hungry horse"): catches the light at a low angle
+    let dd = (0.012 + 0.02 * tone) * vert;
+    let sa = sin(3.14159 * pf.x); let sb = sin(3.14159 * pf.y);
+    let ga = dd * 3.14159 / pw.x * cos(3.14159 * pf.x) * sb;
+    let gv = dd * 3.14159 / pw.y * sa * cos(3.14159 * pf.y);
+    dent = select(vec3f(ga, gv, 0.0), vec3f(0.0, gv, ga), abs(nObj.x) > 0.7);
+    let chip = smoothstep(0.5, 0.8, wear * (0.4 + fine)) * (1.0 - smoothstep(0.2, 0.5, portRun));
+    col = mix(col, vec3f(0.2, 0.19, 0.18), chip * 0.5);
+    s.alb = col;
+    s.rough = mix(0.4, 0.7, clamp(fadeAmt * blotch * 1.2 + salt * 0.4 + weep * 0.3, 0.0, 1.0));
+    rust = clamp((smoothstep(0.3, 0.8, wear * (0.5 + rustN)) + smoothstep(0.45, 0.9, cav) * smoothstep(0.35, 0.65, rustN)) * rustAmt * smoothstep(0.25, 0.6, rustF + 0.3 * rustAmt), 0.0, 1.0);
+    dirt = clamp(cav * 0.5 * dirtAmt, 0.0, 1.0);
+  } else if (mat == 36u) {
+    // a hull's bottom: antifouling, a dull oxide red, uneven; fouling in a band under the boot top (slime and
+    // weed, thickest just under it, in patches); scrapes along it where quays, fenders and the trawl wire
+    // rubbed through to primer and bare steel; and streaming wet, the water sheeting off it in runs
+    let bootY = mInst[base + 7u].z;
+    let alongB = select(po.x, po.z, abs(nObj.x) > 0.7);
+    var col = paint.rgb * (0.72 + 0.55 * blotch) * (0.85 + 0.3 * fine);
+    col = mix(col, vec3f(dot(col, vec3f(0.33))), 0.15);
+    let dB = max(bootY - po.y, 0.0);
+    let foulN = mFbm(po * vec3f(1.3, 3.5, 1.3), seed + 91, 4);
+    let foul = smoothstep(0.4, 0.62, foulN + 0.4 * exp(-dB / 0.3)) * exp(-dB / 0.6) * step(0.0, bootY) * vert;
+    col = mix(col, mix(vec3f(0.035, 0.045, 0.02), vec3f(0.09, 0.1, 0.04), fine), foul * 0.9);
+    let scrN = mFbm(vec3f(alongB * 0.22, po.y * 6.5, 9.0), seed + 95, 4);
+    let scrape = smoothstep(0.6, 0.72, scrN) * smoothstep(0.35, 0.6, fine + 0.25 * blotch) * vert;
+    col = mix(col, mix(vec3f(0.16, 0.15, 0.14), vec3f(0.2, 0.085, 0.035), smoothstep(0.4, 0.7, rustN)), scrape * 0.8);
+    s.alb = col;
+    s.rough = mix(0.62, 0.85, foul);
+    rust = clamp(rust * 0.5 + scrape * 0.4 * smoothstep(0.45, 0.7, rustN), 0.0, 1.0);
+    dirt = 0.0;
+    sheet = smoothstep(0.45, 0.7, mFbm(vec3f(alongB * 2.5, po.y * 0.25, 13.0), seed + 97, 3)) * (1.0 - foul * 0.6);
+  } else if (mat <= 2u) {
     // paint: blotchy, sun-faded (chalky, rougher), chips at edges through to primer
     var col = paint.rgb * (0.82 + 0.36 * blotch) * (0.9 + 0.2 * fine);
     let faded = col * 0.82 + vec3f(0.022, 0.021, 0.02);
@@ -603,6 +872,20 @@ fn meshSurface(p: vec3f, rd: vec3f) -> Surf {
   s.alb = mix(s.alb, dirtCol, dirt * 0.75);
   s.rough = mix(s.rough, 0.95, dirt);
   s.f0 = mix(s.f0, vec3f(0.03), dirt);
+  // wet (params[9]: a ship in a gale is streaming): a film of water over everything darkens it and takes the
+  // roughness down to the water's, broken up a little where it runs off
+  let wet = mInst[base + 7u].y;
+  if (wet > 0.0) {
+    s.alb = s.alb * mix(1.0, 0.5, wet);
+    s.rough = mix(s.rough, 0.06 + 0.12 * fine, wet * (0.75 + 0.25 * blotch));
+    s.f0 = max(s.f0, vec3f(0.02 * wet));
+  }
+  // a hull's bottom out of the sea: all of it wet, the water sheeting off it glassy in the runs
+  if (mat == 36u) {
+    s.rough = mix(min(s.rough, 0.22), 0.03, sheet);
+    s.alb = s.alb * mix(1.0, 0.8, sheet);
+    s.f0 = max(s.f0, vec3f(0.025));
+  }
   // bump: orange peel in the paint, pitting and scale in the rust (a noise gradient, object space)
   let amp = 0.012 + 0.05 * rust;
   let fq = 40.0 + 60.0 * rust;
@@ -612,6 +895,7 @@ fn meshSurface(p: vec3f, rd: vec3f) -> Surf {
   let gy = rNoise3(seed + 41, (po + vec3f(0.0, e, 0.0)) * fq) - n0;
   let gz = rNoise3(seed + 41, (po + vec3f(0.0, 0.0, e)) * fq) - n0;
   var gObjB = vec3f(gx, gy, gz) / 0.5 * amp;
+  gObjB = gObjB + dent;
   gObjB = gObjB - nObj * dot(gObjB, nObj);
   let gW = r0 * gObjB.x + r1 * gObjB.y + r2 * gObjB.z;
   s.n = normalize(s.n - gW * sign(dot(s.n, n)));
@@ -621,7 +905,7 @@ fn meshSurface(p: vec3f, rd: vec3f) -> Surf {
 
 
 // --- the brick mill (geometry/building.ts): materials 8..17. Instance: paint = sash paint + seed;
-// wx = (soot 0..1 over time, dirt, -, height); ex = the scorched span (x0, x1 along the front, sill, head).
+// wx = (soot 0..1 over time, dirt, render coat 0..1 (paint over the brick), height); ex = the scorched span (x0, x1 along the front, sill, head).
 fn mHash4(a: i32, b: i32, seed: i32, salt: i32) -> vec4f {
   let h = rHash(a, b, seed, salt);
   return vec4f(f32(h & 255u), f32((h >> 8u) & 255u), f32((h >> 16u) & 255u), f32(h >> 24u)) / 255.0;
@@ -729,6 +1013,23 @@ fn buildingSurface(s0: Surf, mat0: u32, i: u32, po0: vec3f, nObj0: vec3f, wear: 
     // the mortar is raked back: the brick's arris rolls toward it
     bump = (tu * b.edge.x + tv * b.edge.y) * 0.5 * (1.0 - b.mortar);
     s.alb = col;
+    // a painted render over the brick (wx.z: 0 bare, 1 rendered), its colour picked by the seed from a
+    // harbour town's limewash palette, lightly blotched, streaked, and flaking back to the brick in a few broad patches, most of them low down
+    if (mat == 8u && wx.z > 0.0) {
+      let pick = mHash4(seed, 3, 11, 29);
+      var wash = vec3f(0.74, 0.7, 0.6);
+      if (pick.x < 0.2) { wash = vec3f(0.72, 0.56, 0.32); }
+      else if (pick.x < 0.4) { wash = vec3f(0.62, 0.66, 0.66); }
+      else if (pick.x < 0.55) { wash = vec3f(0.66, 0.42, 0.3); }
+      else if (pick.x < 0.7) { wash = vec3f(0.78, 0.76, 0.7); }
+      // (mostly sound: a few broad patches gone, more of it low down where the damp gets in)
+      let flake = smoothstep(0.74, 0.84, mFbm(po * 1.1, seed + 37, 4) + 0.4 * low);
+      let rendered = wash * (0.9 + 0.14 * blotch) * (0.95 + 0.07 * fine) * (1.0 - 0.2 * runs);
+      let keep = wx.z * (1.0 - flake);
+      s.alb = mix(col, rendered, keep);
+      s.rough = mix(s.rough, 0.9, keep);
+      bump = bump * (1.0 - keep);
+    }
   } else if (fresh) {
     // broken brickwork: the brick's body (brighter than its weathered face; now and then a clinker's dark core)
     // and lime mortar. A section across the courses (or a hole's end in the wall) shows them in bands; a joint
@@ -887,3 +1188,56 @@ fn brdfSample(s: Surf, wo: vec3f) -> vec3f {
 
 /** MESH_WGSL at FirePathTracer's bindings (11, 12, 13). */
 export const MESH_WGSL = meshWgsl(11);
+
+/** The debris a scene's flood carries (physics liquid/scene.ts Dressing.debris), drawn at its bodies' poses each
+ * frame: 40 ft containers, cars (geometry/harbour.ts car) and boats (a ShipSet's parts, repainted per boat), real
+ * size, scaled into the scene. Meshes are shared between bodies, so debris has no motion blur. */
+export class DebrisSet {
+  private readonly cache = new Map<string, Built>();
+  constructor(
+    readonly debris: NonNullable<Dressing["debris"]>,
+    readonly scale: number,
+    private readonly boat: ShipSet | null = null,
+    /** A boat's box centre in its hull frame (real m: midships, half its depth up from the keel). */
+    private readonly boatCentre: [number, number, number] = [0, 1.2, 0],
+    log?: (s: string) => void,
+  ) {
+    for (const d of debris) {
+      if (d.kind === "container") this.get(`container:${d.seed % 3}`, () => shippingContainer({ length: 40, seed: 1 + (d.seed % 3) }), log);
+      if (d.kind === "car") this.get(`car:${d.seed % 4}`, () => car(d.seed % 4), log);
+    }
+  }
+  private get(key: string, make: () => Mesh, log?: (s: string) => void): Built {
+    let b = this.cache.get(key);
+    if (!b) {
+      const t0 = performance.now();
+      b = prepareMesh(make());
+      this.cache.set(key, b);
+      log?.(`debris mesh ${key}: ${b.mesh.indices.length / 3} triangles, ${(performance.now() - t0).toFixed(0)} ms`);
+    }
+    return b;
+  }
+  /** Every piece at its body's pose: `pose(i)` gives body i's centre (scene m) and orientation (x, y, z, w). */
+  place(pose: (body: number) => { p: ArrayLike<number>; q: ArrayLike<number> }): Placed[] {
+    const k = this.scale, out: Placed[] = [];
+    for (const d of this.debris) {
+      const { p, q } = pose(d.body);
+      const rot = Array.from(q);
+      const R = rotationOf({ rot, yaw: 0 });
+      // the mesh's origin: the body's centre less the turned offset of that centre in the mesh (real m, scaled)
+      const from = (c: readonly number[]) => [0, 1, 2].map((r) => p[r]! - k * (R[r]![0]! * c[0]! + R[r]![1]! * c[1]! + R[r]![2]! * c[2]!)) as [number, number, number];
+      if (d.kind === "container") {
+        out.push({ built: this.cache.get(`container:${d.seed % 3}`)!, at: from([0, 2.591 / 2, 0]), yaw: 0, rot, scale: k, params: [...d.color, d.seed, 0.55, 0.5, 0.3, 2.591, 0, 0, 0, 0] });
+      } else if (d.kind === "car") {
+        out.push({ built: this.cache.get(`car:${d.seed % 4}`)!, at: from([0, 0.75, 0]), yaw: 0, rot, scale: k, params: [...d.color, d.seed, 0.08, 0.3, 0.15, 1.5, 0, 0, 0, 0] });
+      } else if (this.boat) {
+        const at = from(this.boatCentre);
+        this.boat.parts.forEach((pt, i) => {
+          const paint = i === 0 ? d.color : pt.paint;
+          out.push({ built: pt.built, at, yaw: 0, rot, scale: k, params: [...paint, d.seed * 5 + i, pt.rust * 1.4, pt.dirt, pt.fade, pt.height, 0, 0, 0, 0] });
+        });
+      }
+    }
+    return out;
+  }
+}

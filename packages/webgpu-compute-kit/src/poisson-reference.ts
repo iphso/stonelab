@@ -170,6 +170,56 @@ export const SMOOTH_OMEGA = 6 / 7;
  * iterations), 4% faster per solve. */
 export const COARSEST_SWEEPS = 4;
 
+/** Red-black Gauss-Seidel sweeps before and after the coarse correction (the "rbgs" smoother). */
+export const RBGS_SWEEPS = 2;
+
+/** One in-place Gauss-Seidel sweep over the cells with (i + j + k) % 2 === color. */
+function sweepColor(level: Level, invDiag: Float32Array, b: Float32Array, x: Float32Array, color: number): void {
+  const ax = new Float32Array(x.length);
+  applyA(level, x, ax);
+  forCells(level.dims, (i, j, k) => {
+    const c = cellIndex(level.dims, i, j, k);
+    if (level.flags[c] && (i + j + k) % 2 === color) x[c]! += invDiag[c]! * (b[c]! - ax[c]!);
+  });
+}
+
+/** The "rbgs" V-cycle: (R B)^sweeps from zero, coarse correction, (B R)^sweeps. Levels with at
+ * most `tailCells` cells (never level 0) use the damped-Jacobi cycle, as on the GPU. */
+export function vCycleRbgs(levels: Level[], invDiags: Float32Array[], b: Float32Array, options: { sweeps?: number; tailCells?: number } = {}, l = 0): Float32Array {
+  const level = levels[l]!;
+  const invDiag = invDiags[l]!;
+  if (l > 0 && b.length <= (options.tailCells ?? 1024)) return vCycle(levels, invDiags, b, l);
+  const x = new Float32Array(b.length);
+  const sweeps = options.sweeps ?? RBGS_SWEEPS;
+  const pre = (n: number) => {
+    for (let s = 0; s < n; s++) for (const color of [0, 1]) sweepColor(level, invDiag, b, x, color);
+  };
+  const post = (n: number) => {
+    for (let s = 0; s < n; s++) for (const color of [1, 0]) sweepColor(level, invDiag, b, x, color);
+  };
+  if (l === levels.length - 1) {
+    pre(COARSEST_SWEEPS);
+    post(COARSEST_SWEEPS);
+    return x;
+  }
+  pre(sweeps);
+  const ax = new Float32Array(b.length);
+  applyA(level, x, ax);
+  const cd = levels[l + 1]!.dims;
+  const bc = new Float32Array(cd[0] * cd[1] * cd[2]);
+  forCells(level.dims, (i, j, k) => {
+    const c = cellIndex(level.dims, i, j, k);
+    if (level.flags[c]) bc[cellIndex(cd, i >> 1, j >> 1, k >> 1)]! += 0.5 * (b[c]! - ax[c]!);
+  });
+  const xc = vCycleRbgs(levels, invDiags, bc, options, l + 1);
+  forCells(level.dims, (i, j, k) => {
+    const c = cellIndex(level.dims, i, j, k);
+    if (level.flags[c]) x[c]! += xc[cellIndex(cd, i >> 1, j >> 1, k >> 1)]!;
+  });
+  post(sweeps);
+  return x;
+}
+
 function smooth(level: Level, invDiag: Float32Array, b: Float32Array, xIn: Float32Array | null, xOut: Float32Array): void {
   const n = xOut.length;
   const ax = new Float32Array(n);
@@ -241,7 +291,7 @@ const dot = (a: Float32Array, b: Float32Array) => {
 export function solveReference(
   fine: Level,
   b: Float32Array,
-  options: { preconditioner: "multigrid" | "jacobi"; maxIterations: number; relativeRz?: number; singular?: boolean },
+  options: { preconditioner: "multigrid" | "jacobi"; maxIterations: number; relativeRz?: number; singular?: boolean; smoother?: "jacobi" | "rbgs" },
 ): SolveResult {
   const n = b.length;
   const levels = [fine];
@@ -257,7 +307,7 @@ export function solveReference(
     for (let c = 0; c < n; c++) if (fine.flags[c]) rhs[c]! -= sum / count;
   }
   const precondition = (r: Float32Array) =>
-    options.preconditioner === "multigrid" ? vCycle(levels, invDiags, r) : Float32Array.from(r, (v, c) => v * invDiags[0]![c]!);
+    options.preconditioner === "multigrid" ? (options.smoother === "rbgs" ? vCycleRbgs : vCycle)(levels, invDiags, r) : Float32Array.from(r, (v, c) => v * invDiags[0]![c]!);
   const x = new Float32Array(n);
   const r = Float32Array.from(rhs);
   let z = precondition(r);

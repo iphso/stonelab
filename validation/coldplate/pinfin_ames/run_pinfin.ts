@@ -27,6 +27,9 @@ const rho = 1.177, mu = 1.846e-5, cp = 1006, Pr = 0.71, lam = (mu * cp) / Pr, nu
 const VBG = (Re * nu) / D, V0 = ((P - D) / P) * VBG;
 const q = 500, Tin = 300, tb = 0.02 * D, kb = 0.2;
 const xIn = -10 * D, xOut = 32.5 * D, W = P / 2;
+// PER=1: one full pitch wide with periodic sides (y from -W to W; odd rows straddle the wrap), so the
+// wakes may shed antisymmetrically; default: the half pitch between symmetry planes.
+const PER = process.env.PER === "1", y0 = PER ? -W : 0, Wd = PER ? 2 * W : W;
 
 // Grid: uniform h = D / (16 s) over the pins (X/D -2.5 .. 20), stretched up- and downstream.
 const n = Math.round(16 * scale), h = D / n;
@@ -35,12 +38,13 @@ const xs = axisFaces([
   { length: 22.5 * D, n: Math.round(22.5 * n) },
   { length: xOut - 20 * D, n: Math.round(36 * scale), cluster: "start", beta: 1.6 },
 ], xIn);
-const ys = axisFaces([{ length: W, n: Math.round(1.25 * n) }]);
+const ys = axisFaces([{ length: Wd, n: Math.round((PER ? 2.5 : 1.25) * n) }], y0);
 const zs = axisFaces([{ length: tb, n: 2 }, { length: H, n: Math.round(2 * n), cluster: "both", beta: 1.4 }], -tb);
 const grid = new Grid3(xs, ys, zs);
 
 // Pins: row r at X = r P, centred on y = 0 (even rows) or y = W (odd rows); cut cells on their walls.
 const pins = Array.from({ length: NR }, (_, r) => ({ x: r * P, y: r % 2 ? W : 0 }));
+if (PER) for (let r = 1; r < NR; r += 2) pins.push({ x: r * P, y: -W });
 const mesh = mergeMeshes(pins.map((c) => cylinderMesh(2, 0, H + D, c.x, c.y, D / 2, 512)));
 const inPin = voxelizeMesh(grid, mesh, 1).inside;
 const BOARD = 0, AIR = 1, PIN = 2;
@@ -56,13 +60,13 @@ const cut = process.env.CUT === "ap" ? cutCellApertures(grid, (c) => mat[c] !== 
 const inPinXY = (x: number, y: number) => pins.some((c) => (x - c.x) ** 2 + (y - c.y) ** 2 < (D / 2) ** 2);
 
 const p: ChtProblem = {
-  grid, mat, fluidMaterial: AIR, wallDist: wd.wallDist, Tin, cut,
+  grid, mat, fluidMaterial: AIR, wallDist: wd.wallDist, Tin, cut, ...(PER ? { periodic: [false, true, false] as const } : {}),
   materials: [{ name: "board", k: kb }, { name: "air", k: lam }, { name: "pin (adiabatic)", k: 1e-4 }],
   coolant: { name: "air", rho, cp, k: lam, mu },
   flowBoundaries: [
-    { name: "inlet", side: "x-", kind: "inlet", velocity: V0, rect: [0, W, 0, H] },
-    { name: "outlet", side: "x+", kind: "outlet", p: 0, rect: [0, W, 0, H] },
-    { name: "y-", side: "y-", kind: "symmetry" }, { name: "y+", side: "y+", kind: "symmetry" },
+    { name: "inlet", side: "x-", kind: "inlet", velocity: V0, rect: [y0, y0 + Wd, 0, H] },
+    { name: "outlet", side: "x+", kind: "outlet", p: 0, rect: [y0, y0 + Wd, 0, H] },
+    ...(PER ? [] : [{ name: "y-", side: "y-", kind: "symmetry" } as const, { name: "y+", side: "y+", kind: "symmetry" } as const]),
   ],
   // Flux into the board under the air only (the pins sit on unheated footprints, as the workshop's
   // adiabatic pin walls); the board's sides and the rest of the domain are adiabatic.
@@ -71,7 +75,7 @@ const p: ChtProblem = {
 
 await selectNvidiaGpu("auto", 2048);
 await installNodeWebGpu();
-const { device } = await requestComputeDevice({ raiseLimits: ["maxStorageBuffersPerShaderStage"] });
+const { device } = await requestComputeDevice({ raiseLimits: ["maxStorageBuffersPerShaderStage", "maxBufferSize", "maxStorageBufferBindingSize"] });
 const t0 = performance.now();
 const tUnit = D / VBG, avg = Number(process.env.SSTAVG ?? 100);
 // Workshop URANS inflow: k = 1.5 (I V_BG)^2, omega from l = 0.1 kappa D_H (D_H = 2 H).
@@ -84,6 +88,7 @@ const r = await solveChtGpu(device, p, {
     ...(process.env.PRT ? { prt: process.env.PRT === "kays" ? ("kays" as const) : Number(process.env.PRT) } : {}),
     ...(avg > 0 ? { sstDt: Number(process.env.SSTDT ?? 0.1) * tUnit, sstAverage: avg } : {}),
   },
+  ...(process.env.SCHEME ? { flow: { scheme: process.env.SCHEME as "vanleer" | "linearUpwind" | "central" } } : {}),
   log: process.env.LOG ? console.log : undefined,
 });
 const secs = (performance.now() - t0) / 1e3;
@@ -109,7 +114,7 @@ const fRow = pMid.slice(0, NR).map((v, r) => (v - pMid[r + 1]!) / (2 * rho * VBG
 
 // Endwall Nu: Tw from the board's top face (cell centre minus the conduction drop over half a cell).
 const kAir = grid.zc.findIndex((z) => z > 0), kTop = kAir - 1;
-const Sin = W * H, heatedTot = (() => { let s = 0; for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) if (!inPinXY(grid.xc[i]!, grid.yc[j]!)) s += grid.dx[i]! * grid.dy[j]!; return s; })();
+const Sin = Wd * H, heatedTot = (() => { let s = 0; for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) if (!inPinXY(grid.xc[i]!, grid.yc[j]!)) s += grid.dx[i]! * grid.dy[j]!; return s; })();
 const Lx = xOut - xIn;
 let nuSum = 0, aSum = 0;
 const rows: { x: number; nu: number }[] = [];

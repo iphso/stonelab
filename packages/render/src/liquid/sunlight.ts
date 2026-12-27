@@ -1,5 +1,5 @@
 import { createStorageBuffer, createUniformBuffer, uniformStruct, type BoundKernel, type PassSequence, type PipelineCache } from "webgpu-compute-kit";
-import { FIELD_WGSL, OPTICS_WGSL, SEA_JOIN, SEA_SEAM, seaFieldWgsl, solidTraceWgsl } from "./render-shaders.js";
+import { FIELD_WGSL, OPTICS_WGSL, SEA_JOIN, seaFieldWgsl, seaSeam, seamInwardWgsl, solidTraceWgsl } from "./render-shaders.js";
 import type { SolidField } from "@stonelab/physics/liquid/solids";
 import { oceanDetailWgsl, swellMapWgsl, swellWgsl, type Ocean, type SwellMapRect } from "@stonelab/physics/liquid/ocean";
 import { seaInwardWgsl } from "@stonelab/physics/liquid/sea";
@@ -210,6 +210,7 @@ ${SEA_NOW.wgsl("SeaNow")}
 ${swellWgsl(ocean, "sea.origin")}
 ${swellMapWgsl(ocean, swellMap, "fieldSampler")}
 ${seaInwardWgsl(seaSides, "view.domain.xz")}
+${seamInwardWgsl(ocean, seaSides, "view.domain.xz")}
 
 // How much of the simulated water's height at the tank's edge the open sea's surface takes
 // on at xz (render-shaders.ts seaHeight).
@@ -221,7 +222,7 @@ fn seaY(xz: vec2f) -> f32 {
   return sea.level + sea.ramp * swellAt(xz, sea.time).x + seaEdge[0] * seaJoin(xz);
 }
 fn seaHeightNow(p: vec3f) -> f32 { return seaY(p.xz); }
-${seaFieldWgsl("sea.on > 0.5")}
+${seaFieldWgsl("sea.on > 0.5", seaSeam(ocean))}
 fn seaSlope(xz: vec2f) -> vec2f {
   let e = 1e-3;
   let join = seaEdge[0] * vec2f(seaJoin(xz + vec2f(e, 0.0)) - seaJoin(xz - vec2f(e, 0.0)), seaJoin(xz + vec2f(0.0, e)) - seaJoin(xz - vec2f(0.0, e))) / (2.0 * e);
@@ -236,8 +237,8 @@ fn seaSlope(xz: vec2f) -> vec2f {
 // blend into the swell (seaField), smooth at the rays' scale, lit the bed under it evenly:
 // a plain band between the open sea's caustics and the simulated water's.
 fn seamNormal(p: vec3f, n: vec3f) -> vec3f {
-  if (sea.on < 0.5 || seaInward(p.xz) >= 2.0 * ${SEA_SEAM.toFixed(2)}) { return n; }
-  let w = 1.0 - smoothstep(0.0, 2.0 * ${SEA_SEAM.toFixed(2)}, seaInward(p.xz));
+  if (sea.on < 0.5 || seamInward(p.xz) >= 2.0 * ${seaSeam(ocean).toFixed(2)}) { return n; }
+  let w = 1.0 - smoothstep(0.0, 2.0 * ${seaSeam(ocean).toFixed(2)}, seamInward(p.xz));
   let spacing = view.raySpacing;
   let detail = oceanDetailAt(p.xz, vec2f(spacing, 0.0), vec2f(0.0, spacing)).yz;
   return normalize(n - vec3f(detail.x, 0.0, detail.y) * (w * sea.ramp));

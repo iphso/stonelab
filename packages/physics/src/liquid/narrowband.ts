@@ -17,6 +17,7 @@ import { SIM_PARAMS } from "./params.js";
 import { PARTICLES_PER_CELL, type GridLayout } from "./scene.js";
 import { g2pAdvectSource, prelude, SAMPLE_WGSL, WG, type ShaderConfig } from "./shaders.js";
 import { withSeaDeparture } from "./sea.js";
+import { CELL_MASS_UNITS } from "./narrowband-wgsl.js";
 
 /**
  * Narrow-band FLIP (Ferstl, Ando, Wojtan, Westermann, Thuerey: "Narrow Band FLIP for Liquid
@@ -64,9 +65,10 @@ export const NB_COUNT = { LIVE: 0, COMPACTED: 1, APPEND: 2, RESEED: 3, RESEED_BA
 /** Steps between compactions (deleted particles are marked dead in between). */
 const COMPACT_EVERY = 4;
 
-/** virtualMass fixed point: units per cell of liquid at the seeded density, and per particle
- * (exact, so absorbing and releasing particles moves mass without rounding). */
-export const CELL_MASS_UNITS = 1 << 20;
+/** virtualMass fixed point (narrowband-wgsl.ts): units per cell of liquid at the seeded
+ * density, and per particle (exact, so absorbing and releasing particles moves mass without
+ * rounding). */
+export { CELL_MASS_UNITS };
 const PARTICLE_MASS_UNITS = CELL_MASS_UNITS / PARTICLES_PER_CELL;
 if (!Number.isInteger(PARTICLE_MASS_UNITS)) throw new Error("PARTICLES_PER_CELL must divide CELL_MASS_UNITS");
 
@@ -201,7 +203,8 @@ function interiorSource(cfg: ShaderConfig, pass: 0 | 1 | 2, band: number): strin
 fn hit(c: vec3i) -> bool {
   // Air: open (non-solid) and not liquid. Outside the tank is wall, not air, except past an
   // open side.
-  return outsideOpen(c) || (cellInRange(c) && !isSolidCell(c) && (cellType[cellIndex(c)] & 2u) == 0u);
+  // (and a moving body's surroundings: particles there, so it never moves into grid-carried water)
+  return outsideOpen(c) || (cellInRange(c) && ((!isSolidCell(c) && (cellType[cellIndex(c)] & 2u) == 0u) || nearBody(cellCenter(c))));
 }`
       : `@group(0) @binding(1) var<storage, read> nearIn: array<u32>;
 fn hit(c: vec3i) -> bool { return cellInRange(c) && nearIn[cellIndex(c)] != 0u; }`;

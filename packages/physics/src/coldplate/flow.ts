@@ -67,6 +67,15 @@ export type FlowPatch = {
   | { kind: "symmetry" }
 );
 
+/** Momentum convection scheme -> FlowSolver.momentum's flag: van Leer TVD (true), central (false), or
+ *  linear upwind ("lu": phi_U + (phi_D - phi_UU) / 4, unlimited, OpenFOAM's linearUpwind). The TVD
+ *  limiter clips to first-order upwind wherever a Cartesian velocity component has an extremum, which
+ *  in a turning flow is everywhere: the exact free vortex lost power through it at a rate that does not
+ *  fall with the grid next to cut walls, and the turbulent 90-degree bend (rung 21) lost twice
+ *  OpenFOAM's total pressure through the turn, and a laminar channel at 45 degrees to the grid had
+ *  2.7x its friction (linear upwind +17%). The default is linear upwind (2026-12-12). */
+export const schemeFlag = (s: "vanleer" | "central" | "linearUpwind" | undefined): boolean | "lu" => ((s ?? "linearUpwind") === "linearUpwind" ? "lu" : s === "vanleer");
+
 export interface FlowProblem {
   grid: Grid3;
   /** 1 for fluid cells. */
@@ -116,8 +125,8 @@ export interface FlowOptions {
   alphaP?: number;
   /** Weight of the deferred correction: 1 full second order, 0 upwind. */
   central?: number;
-  /** Second-order face value of the deferred correction (default "vanleer"). */
-  scheme?: "vanleer" | "central";
+  /** Second-order face value of the deferred correction (default "linearUpwind"). */
+  scheme?: "vanleer" | "central" | "linearUpwind";
   /** Gauss-Seidel sweeps per momentum solve. */
   momentumSweeps?: number;
   /** Pressure-correction PCG tolerance (relative to the mass imbalance; SIMPLEC needs only a rough
@@ -166,6 +175,9 @@ export class FlowSolver {
   /** Per-cell viscosity for the shear on a wall face of that cell (a wall function's effective
    *  viscosity, tau_w = muWall u / (d/2)); NaN = use `mu`. */
   readonly muWall: Float64Array;
+  /** Convection reads a cut-wall-closed face's velocity as its open neighbours' (momentum's uConv);
+   *  false: the wall's 0 (the discretisation before 2026-12-16, for comparison). */
+  closedFaceConvection = true;
   /** Per side (6): tangential code per boundary cell, 0 wall, 1 symmetry, 2 inlet, 3 outlet. */
   readonly sym: Uint8Array[] = [];
   /** Periodic axes. */
@@ -358,7 +370,7 @@ export class FlowSolver {
 
   /** Assembles component a's momentum equations, sets its d coefficients, relaxes with `sweeps`
    *  Gauss-Seidel sweeps (0: assembly only); returns the scaled residual before the sweeps. */
-  momentum(a: number, alpha: number, central: number, sweeps: number, limited: boolean): number {
+  momentum(a: number, alpha: number, central: number, sweeps: number, limited: boolean | "lu"): number {
     // Allocation-free scalar assembly: one pass per face, geometry recomputed from the tensor grid and
     // the fluid mask (the same per-face function a GPU kernel evaluates).
     const g = this.g;
@@ -394,6 +406,26 @@ export class FlowSolver {
       return ff + (c2 - co) * stride[x]!;
     };
     const wrapB = (t: number, n: number) => (t < 0 ? t + n : t >= n ? t - n : t);
+    /** The velocity convection carries from face ff, read from a stencil along axis ax: its own, except
+     *  on a face closed by a cut wall (apertures, fixed, open fraction 0). Fluid sliding past a stair of
+     *  the cut wall trades momentum between the open faces on either side of the stair, not with the
+     *  wall's 0: with 0, every stair took the streamwise momentum out of the fluid turning round it and
+     *  the pressure put it back, a loss that did not fall with the grid (an inviscid bend lost 0.1 of a
+     *  velocity head at 20 cells across). Seen across (ax != a), a closed face stands for its open
+     *  neighbours along a (the face upstream of the stair); seen along a, for its open neighbours across
+     *  (the faces the flow turns into) -- so the CVs on the two sides of a stair exchange the same mean
+     *  value. Diffusion still sees the no-slip 0. */
+    const closedConv = this.closedFaceConvection && !!apa;
+    const uConv = (ff: number, ax: number): number => {
+      if (!closedConv || st[ff] !== FIXED || apa![ff]! > 0) return ua[ff]!;
+      let s = 0, m = 0;
+      for (const x of ax === a ? [b1, b2] : [a])
+        for (const dir of [-1, 1]) {
+          const q = nbOf(ff, x, dir);
+          if (q >= 0 && st[q] !== FIXED && apa![q]! > 0) { s += ua[q]!; m++; }
+        }
+      return m ? s / m : 0;
+    };
     const drive = this.prob.drive && this.prob.drive.axis === a ? this.gradP : 0;
     const bf = this.bodyForce?.[a];
     // Porous resistance per unit volume of each cell for this component, mu d + rho |U| f / 2.
@@ -424,11 +456,17 @@ export class FlowSolver {
     /** phi_face - phi_upwind for a CV face between faces f and nbF = f + dir * stride[axis]. */
     const dc = (f: number, nbF: number, dir: number, axis: number, Fo: number, linear: number): number => {
       const up = Fo >= 0 ? f : nbF, dn = Fo >= 0 ? nbF : f;
-      if (!limited) return linear - ua[up]!;
+      if (!limited) return linear - uConv(up, axis);
       const step = Fo >= 0 ? -dir : dir;
       const far = nbOf(up, axis, step);
+      // Linear upwind beside a closed face, far-upwind or downwind (its 0 is not this component's value
+      // beyond a wall; as data in the upwind gradient it made each wall-adjacent node dissipate, the
+      // free vortex's loss not falling with the grid): the central value. Off the domain (outlets,
+      // inlets): upwind.
+      if (limited === "lu" && far >= 0 && (st[far] === FIXED || st[dn] === FIXED)) return linear - uConv(up, axis);
       if (far < 0) return 0;
-      const dTu = ua[up]! - ua[far]!, dTd = ua[dn]! - ua[up]!;
+      const dTu = uConv(up, axis) - uConv(far, axis), dTd = uConv(dn, axis) - uConv(up, axis);
+      if (limited === "lu") return 0.25 * (dTu + dTd); // linear upwind: phi_U + grad_U . d, central gradient
       return dTu * dTd > 0 ? (dTu * dTd) / (dTu + dTd) : 0;
     };
     const ijk = [0, 0, 0];
@@ -479,9 +517,9 @@ export class FlowSolver {
             }
             const coef = Dd + Math.max(-Fo, 0);
             ap += coef; // a_P = sum a_nb: the continuity term F_out - F_in is dropped (zero at convergence)
-            if (st[nbF] === FIXED) src += coef * ua[nbF]!;
+            if (st[nbF] === FIXED) src += closedConv ? Dd * ua[nbF]! + Math.max(-Fo, 0) * uConv(nbF, a) : coef * ua[nbF]!;
             else { aN[o6 + side] = coef; nb[o6 + side] = nbF; }
-            src -= central * Fo * dc(f, nbF, sg, a, Fo, uc);
+            src -= central * Fo * dc(f, nbF, sg, a, Fo, st[nbF] === FIXED ? 0.5 * (ua[f]! + uConv(nbF, a)) : uc);
             src -= sg * p[cellC]! * Aa * Af; // the CV face at the centre of cell C carries p_C (open part)
           }
           if (outlet) {
@@ -574,12 +612,12 @@ export class FlowSolver {
                 if (hasL && fl[cellL]) { muS += mu[cellL]!; muN++; }
                 if (hasU && fl[cellU]) { muS += mu[cellU]!; muN++; }
                 const muE = muN > 0 ? muS / muN : muF;
-                const coef = (phi * muE * area) / dist + Math.max(-Fo, 0);
+                const Dv = (phi * muE * area) / dist, coef = Dv + Math.max(-Fo, 0);
                 ap += coef;
-                if (st[nbF] === FIXED) src += coef * ua[nbF]!;
+                if (st[nbF] === FIXED) src += closedConv ? Dv * ua[nbF]! + Math.max(-Fo, 0) * uConv(nbF, b) : coef * ua[nbF]!;
                 else { aN[o6 + 2 + 2 * bi + side] = coef; nb[o6 + 2 + 2 * bi + side] = nbF; }
                 const wgt = (0.5 * Db[tb]!) / dist0; // weight of the neighbour
-                src -= central * Fo * dc(f, nbF, sg, b, Fo, (1 - wgt) * ua[f]! + wgt * ua[nbF]!);
+                src -= central * Fo * dc(f, nbF, sg, b, Fo, (1 - wgt) * ua[f]! + wgt * uConv(nbF, b));
               } else {
                 // Domain side normal to b: tangential condition from the side map of the adjacent cell.
                 const s = 2 * b + side;
@@ -745,8 +783,11 @@ export class FlowSolver {
   }
 
   solve(opts: FlowOptions = {}): FlowResult {
-    const alphaU = opts.alphaU ?? 0.8, alphaP = opts.alphaP ?? 1, central = opts.central ?? 1;
+    let alphaU = opts.alphaU ?? 0.8;
+    const alphaP = opts.alphaP ?? 1, central = opts.central ?? 1;
     const sweeps = opts.momentumSweeps ?? 3, maxOuter = opts.maxOuter ?? 2000, tol = opts.tol ?? 1e-8;
+    // On divergence: restore the starting state and relax momentum harder (as GpuSimplec.solve).
+    const start = { vel: this.vel.map((v) => Float64Array.from(v)), p: Float64Array.from(this.p), gradP: this.gradP };
     const g = this.g;
     const n = g.n;
     const mimb = new Float64Array(n);
@@ -757,7 +798,7 @@ export class FlowSolver {
     let converged = false;
     for (; outer < maxOuter; outer++) {
       let rm = 0;
-      for (let a = 0; a < 3; a++) this.momentum(a, alphaU, central, sweeps, (opts.scheme ?? "vanleer") === "vanleer");
+      for (let a = 0; a < 3; a++) this.momentum(a, alphaU, central, sweeps, schemeFlag(opts.scheme));
       // Each component's residual over its own scale, floored at 1e-3 of the largest: a component that
       // is ~0 everywhere (the cross-stream velocity of a developed flow) is otherwise round-off / round-off.
       const smax = Math.max(...this.lastMomentum.map((m) => m[1]));
@@ -765,6 +806,16 @@ export class FlowSolver {
       const tot = this.massImbalance(mimb);
       const rmass = tot / mScale;
       history.push([rmass, rm]);
+      if (!Number.isFinite(rm) || !Number.isFinite(rmass)) {
+        if (alphaU <= 0.2) break;
+        const a = Math.max(0.2, 0.7 * alphaU);
+        opts.log?.(`outer ${outer}: diverged at alphaU ${alphaU.toFixed(2)}; restarting at ${a.toFixed(2)}`);
+        alphaU = a;
+        this.vel.forEach((v, i) => v.set(start.vel[i]!));
+        this.p.set(start.p);
+        this.gradP = start.gradP;
+        continue;
+      }
       if (opts.log && (outer % 50 === 0)) opts.log(`outer ${outer}: mass ${rmass.toExponential(2)} momentum ${rm.toExponential(2)}`);
       if (outer > 2 && rmass < tol && rm < tol) {
         converged = true;
@@ -799,10 +850,10 @@ export class FlowSolver {
   /** PCG iterations, final relative residual and time of the last `project` pressure solve. */
   lastProjection?: { iterations: number; ms: number; relResidual: number; /** Scaled mass residual after. */ mass: number };
 
-  project(opts: { alphaU?: number; central?: number; scheme?: "vanleer" | "central"; tol?: number } = {}): [number, number] {
+  project(opts: { alphaU?: number; central?: number; scheme?: "vanleer" | "central" | "linearUpwind"; tol?: number } = {}): [number, number] {
     const g = this.g;
     const alphaU = opts.alphaU ?? 0.8, central = opts.central ?? 1;
-    for (let a = 0; a < 3; a++) this.momentum(a, alphaU, central, 0, (opts.scheme ?? "vanleer") === "vanleer");
+    for (let a = 0; a < 3; a++) this.momentum(a, alphaU, central, 0, schemeFlag(opts.scheme));
     const mimb = new Float64Array(g.n);
     const before = this.massImbalance(mimb);
     const [i0, i1, j0, j1, k0, k1] = this.box;
@@ -934,6 +985,52 @@ export class FlowSolver {
   }
 
   /** p += alphaP pc on fluid cells; face velocities += d (pc_L - pc_U). */
+  /**
+   * Potential-flow start (OpenFOAM's potentialFoam): replaces the velocity on every non-fixed face by
+   * the irrotational, divergence-free field that carries the inflow to the outlets (u = -grad phi,
+   * one pressure-correction solve with d = 1 / centre distance); p is left unchanged. A solve from
+   * rest at high Reynolds number in a long or turning duct can diverge in its first iterations (the
+   * whole inflow forced through a stagnant field); from this start it does not (bend90, Re 40 000).
+   */
+  potentialInit(tol = 1e-8): SolveResult {
+    const g = this.g, D = [g.dx, g.dy, g.dz];
+    const saved = this.dcoef.map((d) => Float64Array.from(d));
+    for (let a = 0; a < 3; a++) {
+      const [d0, d1, d2] = this.fd[a]!;
+      const st = this.status[a]!, dco = this.dcoef[a]!, ua = this.vel[a]!, h = D[a]!;
+      const N = h.length;
+      for (let k = 0; k < d2; k++)
+        for (let j = 0; j < d1; j++)
+          for (let i = 0; i < d0; i++) {
+            const f = i + d0 * (j + d1 * k);
+            if (st[f] === FIXED) continue;
+            const t = a === 0 ? i : a === 1 ? j : k;
+            const dist = t === 0 ? (this.per[a] ? 0.5 * (h[0]! + h[N - 1]!) : 0.5 * h[0]!) : t === N ? 0.5 * h[N - 1]! : 0.5 * (h[t - 1]! + h[t]!);
+            ua[f] = 0;
+            dco[f] = 1 / dist;
+          }
+    }
+    this.syncPeriodic();
+    const mimb = new Float64Array(g.n);
+    this.massImbalance(mimb);
+    const [i0, i1, j0, j1, k0, k1] = this.box;
+    const pg = this.pGrid;
+    const rhs = new Float64Array(pg.n);
+    for (let k = k0; k < k1; k++)
+      for (let j = j0; j < j1; j++)
+        for (let i = i0; i < i1; i++) rhs[pg.idx(i - i0, j - j0, k - k0)] = -mimb[g.idx(i, j, k)]!;
+    const op = this.pressureOperator(rhs);
+    const pcs = new Float64Array(pg.n);
+    const r = solvePressure(op, rhs, pcs, tol);
+    const pc = new Float64Array(g.n);
+    for (let k = k0; k < k1; k++)
+      for (let j = j0; j < j1; j++)
+        for (let i = i0; i < i1; i++) pc[g.idx(i, j, k)] = pcs[pg.idx(i - i0, j - j0, k - k0)]!;
+    this.applyCorrection(pc, 0);
+    this.dcoef.forEach((d, a) => d.set(saved[a]!));
+    return r;
+  }
+
   private applyCorrection(pc: Float64Array, alphaP: number): void {
     const g = this.g;
     for (let c = 0; c < g.n; c++) if (this.prob.fluid[c]) this.p[c] += alphaP * pc[c]!;

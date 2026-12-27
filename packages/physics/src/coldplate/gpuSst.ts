@@ -16,13 +16,13 @@
 // from the GPU fine level every `refreshEvery` updates (a stale coarse level only weakens the
 // preconditioner). One-time data (wall distance, inflow values, initial fields) come from SstModel.
 
-import { createStorageBuffer, defineKernel, readBuffers } from "webgpu-compute-kit";
+import { defineKernel, readBuffers } from "webgpu-compute-kit";
 import { SST, CMU25, KAPPA, SPALDING_E, YPLUS_LAM } from "../turbulence/sst.js";
 
 import type { GpuSimplec } from "./gpuSimplec.js";
 import { G_RATIO, type SstModel } from "./rans.js";
 import { buildMg, strengthSemi, type Level } from "../stencil/mg.js";
-import { GpuStencilSolver, S, unpackLevel } from "../stencil/gpuStencil.js";
+import { checkedStorageBuffer, GpuStencilSolver, S, unpackLevel } from "../stencil/gpuStencil.js";
 
 const WG = 256;
 
@@ -135,7 +135,7 @@ export class GpuSst {
     segs.forEach((s, i) => geoArr.set(Array.from(s), offs[i]));
     const OPN = offs[offs.length - 1]!; // 1 on outlet faces (laid out as the velocities): inflow there brings the ambient value
     const [XC, YC, ZC, XF, YF, ZF, DX, DY, DZ, Y, YW, GW, ML, HN] = offs as number[] as [number, number, number, number, number, number, number, number, number, number, number, number, number, number];
-    const buf = (len: number) => createStorageBuffer(device, Math.max(16, len * 4));
+    const buf = (len: number) => checkedStorageBuffer(device, Math.max(16, len * 4));
     const geo = buf(tot);
     device.queue.writeBuffer(geo, 0, geoArr);
     const codeB = buf(n);
@@ -148,7 +148,7 @@ export class GpuSst {
     const nut = buf(n);
     device.queue.writeBuffer(nut, 0, Float32Array.from(sst.nut));
     // Per-cell closure data (2 vec4 per cell) plus one vec4 whose x is the k/omega relaxation.
-    const cell = createStorageBuffer(device, (2 * n + 1) * 16);
+    const cell = checkedStorageBuffer(device, (2 * n + 1) * 16);
     device.queue.writeBuffer(cell, 2 * n * 16, Float32Array.of(sst.relax, 0, 0, 0));
     const red = buf(8);
     const vprev = buf(sh.nv);
@@ -604,7 +604,7 @@ vp[index] = v;`,
     });
 
     // ---- assemble once to build the multigrid hierarchies, then the stencil solvers.
-    const tmp = [0, 1].map(() => ({ a: createStorageBuffer(device, 16 * n), b: createStorageBuffer(device, 16 * n), r: buf(n) }));
+    const tmp = [0, 1].map(() => ({ a: checkedStorageBuffer(device, 16 * n), b: checkedStorageBuffer(device, 16 * n), r: buf(n) }));
     const kClosure = closure.bind({ geo, codes: codeB, vel: sh.vel, stat: sh.stat, kw, cell });
     const asmK = [assemble(0, sst.kIn, sst.kOpen), assemble(1, sst.gForm ? sst.wIn ** -0.5 : sst.wIn, sst.gForm ? sst.wIn ** -0.5 : sst.wIn)] as const;
     {

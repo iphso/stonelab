@@ -29,6 +29,7 @@ import { E_CHARGE } from "../plasma/formulary";
 import { type Leg1D } from "../edge/leg1d";
 import { type NeutralGrid2D, type NeutralSolution } from "./diffusion2d";
 import { solveKinetic, type KineticInput, type KineticSolution } from "./kinetic";
+import { recyclingSplit, type ReflectionTable } from "./reflection";
 
 export interface CoupledTube {
   leg: Leg1D;
@@ -123,6 +124,16 @@ export interface CouplingOptions {
      * needs its own: 1 - a = S / (A vbar_D2 / 4). */
     albedo?: (R: number, Z: number) => number;
   };
+  /** Target recycling from the reflection coefficients R_N, R_E (neutrals/reflection.ts) of each tube's impact energy
+   * E0 = 2 T_i + 3 T_e, updated from the plasma at every step() (relaxed by relax, default 0.5) and checked as a lag
+   * by the caller (reflectionLag). Default off: one fixed molecules.fraction and atoms at neutralTemp.
+   * split: per-tube D2 share fMol = 1 - R_N in place of molecules.fraction (needs molecules; exchange mode sets the
+   *   tube's own atom recycling to R (1 - fMol), as it does for the fixed fraction).
+   * atomEnergy: the tube's recycled atoms at T = R_N min(2/3 (R_E/R_N) E0, T_i) + (1 - R_N) neutralTemp (Leg1D
+   *   atomEnergyTemp: energy terms and parallel diffusivity; the side escape keeps neutralTemp). Not with kinetic atoms,
+   *   whose own temperature is already pinned per cell. The reflected atoms' energy is not taken off the target's
+   *   deposited power (a bracket, not a conservative reflection model). */
+  reflection?: { table: ReflectionTable; split?: boolean; atomEnergy?: boolean; relax?: number };
 }
 
 export interface MoleculeReport {
@@ -153,8 +164,13 @@ export interface CouplingState {
   wallMolecules: number[];
   aaX: number[][];
   aaF: number[][];
-  tubes: { background?: number[]; pin?: number[]; molecules?: number[]; scale?: number }[];
+  tubes: { background?: number[]; pin?: number[]; molecules?: number[]; scale?: number; pinTemp?: number[]; pinVpar?: number[] }[];
+  /** Per-tube recycling in use with reflection (D2 share; recycled-atom temperature, eV). */
+  reflection?: { fMol: number[]; atomTemp: number[] };
 }
+
+/** An asynchronous Monte Carlo for kinetic mode, e.g. (g, inp) => gpuKinetic.solve(inp) (kinetic-gpu.ts). */
+export type KineticSolver = (grid: NeutralGrid2D, input: KineticInput) => Promise<KineticSolution>;
 
 export interface CouplingReport {
   iteration: number;
@@ -178,7 +194,7 @@ export interface CouplingReport {
 export class TubeNeutralCoupling {
   readonly grid: NeutralGrid2D;
   readonly tubes: CoupledTube[];
-  private readonly o: Required<Omit<CouplingOptions, "albedo" | "molecules" | "exchange" | "implicitNeighbours" | "anderson" | "andersonCap" | "warm" | "mapping" | "sideRecycleStop" | "kinetic">> & Pick<CouplingOptions, "albedo" | "molecules" | "exchange" | "implicitNeighbours" | "anderson" | "andersonCap" | "warm" | "mapping" | "sideRecycleStop" | "kinetic">;
+  private readonly o: Required<Omit<CouplingOptions, "albedo" | "molecules" | "exchange" | "implicitNeighbours" | "anderson" | "andersonCap" | "warm" | "mapping" | "sideRecycleStop" | "kinetic" | "reflection">> & Pick<CouplingOptions, "albedo" | "molecules" | "exchange" | "implicitNeighbours" | "anderson" | "andersonCap" | "warm" | "mapping" | "sideRecycleStop" | "kinetic" | "reflection">;
   /** The last kinetic atom solve (kinetic mode only). */
   lastKinetic?: KineticSolution;
   /** stepAsync: captures the Monte Carlo input, then hands back the solver's result. */
@@ -189,6 +205,10 @@ export class TubeNeutralCoupling {
   private molPrimed = false;
   /** Per-tube target flux (per unit upstream area) when the tube D2 densities were last set; see rescaleMolecules. */
   private molRefFlux: number[] = [];
+  /** Per-tube D2 share of the target recycling (molecules.fraction, or 1 - R_N with reflection.split). */
+  private fMolTube: Float64Array;
+  /** Per-tube recycled-atom temperature (eV) with reflection.atomEnergy; else neutralTemp. */
+  private atomTempTube: Float64Array;
   private readonly mi: number;
   /** Per tube: grid cell of each tube cell (-1 outside the mask). Read-only outside this class. */
   cellOf: Int32Array[] = [];
@@ -245,12 +265,16 @@ export class TubeNeutralCoupling {
       if (!t.leg.p.molecules) (t.leg.p as { molecules?: unknown }).molecules = { density: new Float64Array(t.leg.n), rates: o.molecules.rates };
     }
     if (o.kinetic && o.exchange) throw new Error("TubeNeutralCoupling: kinetic atoms need pinned tubes (exchange: false)");
+    this.fMolTube = new Float64Array(tubes.length).fill(o.molecules ? (o.molecules.fraction ?? 1) : 0);
+    this.atomTempTube = new Float64Array(tubes.length).fill(this.o.neutralTemp);
+    if (o.reflection?.split && !o.molecules) throw new Error("TubeNeutralCoupling: reflection.split needs molecules");
+    if (o.reflection?.atomEnergy && o.kinetic) throw new Error("TubeNeutralCoupling: reflection.atomEnergy is for fluid atoms (kinetic atoms carry their own temperature)");
     if (o.exchange) {
       // Molecules in exchange mode: the recycled fraction \`fraction\` leaves the target as D2 into the 2-D molecule
       // field at the strike cell (cold gas escapes the mm-wide tubes); the tube keeps (1 - fraction) as its own
       // atom recycling. Tube plasma destroys molecules (a 2-D sink); the atoms and ions they make go to the tube
       // (Leg1D \`molecules\`: sMolAtoms into its neutrals, sMol / MAR into the plasma).
-      if (o.molecules) for (const t of tubes) (t.leg.p as { recycling: number }).recycling = this.o.recycling * (1 - (o.molecules.fraction ?? 1));
+      if (o.molecules) for (const [ti, t] of tubes.entries()) (t.leg.p as { recycling: number }).recycling = this.o.recycling * (1 - this.fMolTube[ti]);
       for (const t of tubes) {
         if (!t.width) throw new Error("TubeNeutralCoupling: exchange mode needs every tube's width");
         if (t.leg.p.neutralPin) throw new Error("TubeNeutralCoupling: exchange mode tubes must not be pinned");
@@ -457,7 +481,7 @@ export class TubeNeutralCoupling {
 
   /** Solve the 2-D neutrals for the current plasma; returns the solution and the tube totals. */
   /** commit = false: evaluate only (the lagged molecule wall source is not advanced), e.g. for a ledger snapshot. */
-  solveNeutrals(o: { commit?: boolean } = {}): { sol: NeutralSolution; recycled: number; recombined: number; ionisedTubes: number; targetFluxes: number[]; mol?: MoleculeReport; exchangeOut: number; exchangeIn: number; exchangeInTubes: number; sideRecycled: number } {
+  solveNeutrals(o: { commit?: boolean } = {}): { sol: NeutralSolution; recycled: number; recombined: number; ionisedTubes: number; targetFluxes: number[]; mol?: MoleculeReport; exchangeOut: number; exchangeIn: number; exchangeInTubes: number; sideRecycled: number; kinetic?: KineticSolution } {
     const g = this.grid, nC = g.nR * g.nZ;
     const k = Float64Array.from(this.kBackground), nu = new Float64Array(nC), S = new Float64Array(nC);
     const Vc = (c: number) => g.Rc[Math.floor(c / g.nZ)] * g.dR * g.dZ;
@@ -465,7 +489,7 @@ export class TubeNeutralCoupling {
     let recycled = 0, recombined = 0, ionisedTubes = 0, exchangeOut = 0, exchangeIn = 0, exchangeInTubes = 0, sideRecycled = 0, molTarget = 0;
     const ex = !!this.o.exchange, vn = Math.sqrt((this.o.neutralTemp * E_CHARGE) / this.mi);
     const targetFluxes: number[] = [];
-    const M = this.o.molecules, fMol = M ? (M.fraction ?? 1) : 0;
+    const M = this.o.molecules;
     const Sm = new Float64Array(nC), km = Float64Array.from(this.kBackground), num = new Float64Array(nC);
     // Kinetic mode: per grid cell, tube ionisation and CX frequencies, and plasma-volume-weighted T_i, flow, b; source
     // temperature as a source-weighted mean (recycled atoms at neutralTemp, recombined at T_i).
@@ -526,7 +550,7 @@ export class TubeNeutralCoupling {
       const rec = this.o.recycling * d.targetFlux * At;
       targetFluxes.push(d.targetFlux * At);
       // Strike point: the grid cell of the last tube cell (snapped into the vessel by remap).
-      const c = cells[N - 1];
+      const c = cells[N - 1], fMol = this.fMolTube[ti];
       if (ex) { recycled += rec; if (M && c >= 0) { Sm[c] += (0.5 * fMol * rec) / Vc(c); molTarget += 0.5 * fMol * rec; } } // atoms recycled inside the tube; D2 into the 2-D field
       else if (c >= 0) { S[c] += ((1 - fMol) * rec) / Vc(c); Sm[c] += (0.5 * fMol * rec) / Vc(c); recycled += rec; molTarget += 0.5 * fMol * rec; if (K) kST![c] += (this.o.neutralTemp * (1 - fMol) * rec) / Vc(c); }
     });
@@ -568,7 +592,7 @@ export class TubeNeutralCoupling {
       albedo = (R, Z) => a0(R, Z) * (1 - wr);
       returnFraction = (R, Z) => { const a = a0(R, Z), abs = 1 - a * (1 - wr); return abs > 0 ? (a * wr) / abs : 0; };
     }
-    let sol: NeutralSolution;
+    let sol: NeutralSolution, kinetic: KineticSolution | undefined;
     if (K) {
       const Ts = new Float64Array(nC), Ti = new Float64Array(nC).fill(0.05), up = new Float64Array(nC), bR = new Float64Array(nC), bZ = new Float64Array(nC), bP = new Float64Array(nC).fill(1);
       for (let c = 0; c < nC; c++) {
@@ -579,13 +603,13 @@ export class TubeNeutralCoupling {
           if (nb > 0) { bR[c] = x / nb; bZ[c] = y / nb; bP[c] = z / nb; }
         }
       }
-      const kLoss = Float64Array.from(k, (x, c) => x - kIz![c]); // background (core, far SOL, floor)
+      const kLoss = Float64Array.from(this.kBackground); // background (core, far SOL, floor): k less the tubes' ionisation
       const kin: KineticInput = {
         S, sourceTemp: Ts, nuIz: kIz!, nuCx: kCx!, kLoss, Ti, flow: { upar: up, bR, bZ, bPhi: bP }, mass: this.mi, albedo, returnFraction,
         wall: K.wall ?? { kind: "thermal", temp: this.o.neutralTemp }, histories: K.histories, seed: K.seed ?? 12345, rouletteBelow: 0, cutoff: K.cutoff ?? 1e-12,
       };
       const ks = this.kineticHook ? this.kineticHook(kin) : solveKinetic(g, kin);
-      this.lastKinetic = ks;
+      this.lastKinetic = kinetic = ks;
       const B = ks.balance;
       // The volumetric loss: ionisation + background (+ the cutoff remainder, <= 1e-12 of the source).
       sol = { n: ks.n, balance: { source: B.source, loss: B.ionised + B.loss + B.truncated, wall: B.pumped, residual: B.residual }, wallFlux: ks.wallFlux, wallReturn: ks.wallReturn };
@@ -602,7 +626,7 @@ export class TubeNeutralCoupling {
       mol!.wallLag = u > 0 ? d / u : d > 0 ? Infinity : 0; // Infinity: the walls emitted nothing yet (first solve)
       if (o.commit !== false) this.wallMolecules = next;
     }
-    return { sol, recycled, recombined, ionisedTubes, targetFluxes, mol, exchangeOut, exchangeIn, exchangeInTubes, sideRecycled };
+    return { sol, recycled, recombined, ionisedTubes, targetFluxes, mol, exchangeOut, exchangeIn, exchangeInTubes, sideRecycled, kinetic };
   }
 
   /** Next ln-background from the current one (x) and its image (g): relaxed Picard, or Anderson
@@ -648,17 +672,81 @@ export class TubeNeutralCoupling {
   /** Kinetic mode with an asynchronous Monte Carlo (GpuKinetic.solve, kinetic-gpu.ts): step() with `solver` in place
    * of solveKinetic. The input is assembled from the current plasma exactly as step() would (a first pass that stops at
    * the Monte Carlo and commits nothing), solved, and the iteration then runs as in step(). */
-  async stepAsync(solveTube: (t: CoupledTube) => void, solver: (grid: NeutralGrid2D, input: KineticInput) => Promise<KineticSolution>): Promise<CouplingReport> {
-    if (!this.o.kinetic) throw new Error("TubeNeutralCoupling.stepAsync: kinetic mode only");
+  async stepAsync(solveTube: (t: CoupledTube) => void, solver: KineticSolver): Promise<CouplingReport> {
+    return this.withSolver(solver, () => this.step(solveTube));
+  }
+
+  /** solveNeutrals with an asynchronous Monte Carlo (kinetic mode), e.g. for a ledger snapshot. */
+  async solveNeutralsAsync(o: { commit?: boolean }, solver: KineticSolver): Promise<ReturnType<TubeNeutralCoupling["solveNeutrals"]>> {
+    return this.withSolver(solver, () => this.solveNeutrals(o));
+  }
+
+  get kineticMode(): boolean { return !!this.o.kinetic; }
+
+  /** Assemble the Monte Carlo input from the current state (a pass of solveNeutrals that stops at the Monte Carlo and
+   * commits nothing), solve it with `solver`, then run fn with that result standing in for solveKinetic. fn must make
+   * exactly the same input (it runs on the same state), which is checked. */
+  private async withSolver<T>(solver: KineticSolver, fn: () => T): Promise<T> {
+    if (!this.o.kinetic) throw new Error("TubeNeutralCoupling: an asynchronous Monte Carlo needs kinetic mode");
     let captured: KineticInput | undefined;
     const stop = {};
+    // The recycling split must be the one step() then uses: update it here, and step() skips its own update.
+    this.updateReflection(); this.reflectionPending = false;
     this.kineticHook = (inp) => { captured = inp; throw stop; };
     try { this.solveNeutrals({ commit: false }); } catch (e) { if (e !== stop) throw e; } finally { this.kineticHook = undefined; }
-    if (!captured) throw new Error("TubeNeutralCoupling.stepAsync: no kinetic input assembled");
-    const res = await solver(this.grid, captured);
-    this.kineticHook = () => res;
-    try { return this.step(solveTube); } finally { this.kineticHook = undefined; }
+    if (!captured) throw new Error("TubeNeutralCoupling: no kinetic input assembled");
+    const res = await solver(this.grid, captured), first = captured;
+    this.kineticHook = (inp) => {
+      if (inp.S.length !== first.S.length || inp.S.some((x, c) => x !== first.S[c]) || inp.nuIz.some((x, c) => x !== first.nuIz[c])) throw new Error("TubeNeutralCoupling: the Monte Carlo input changed between assembly and use");
+      return res;
+    };
+    try { return fn(); } finally { this.kineticHook = undefined; }
   }
+
+  private reflectionPending = true;
+  /** Per-tube recycling from the reflection coefficients at the current plasma (see CouplingOptions.reflection). */
+  reflectionNow(): { fMol: Float64Array; atomTemp: Float64Array } {
+    const R = this.o.reflection!, fMol = Float64Array.from(this.fMolTube), atomTemp = Float64Array.from(this.atomTempTube);
+    this.tubes.forEach((t, ti) => {
+      const d = t.leg.diagnostics(), x = recyclingSplit(R.table, Math.max(d.targetTemp, 0.05), Math.max(d.targetIonTemp ?? d.targetTemp, 0.05), this.o.neutralTemp);
+      if (R.split) fMol[ti] = x.fMol;
+      if (R.atomEnergy) atomTemp[ti] = x.atomTemp;
+    });
+    return { fMol, atomTemp };
+  }
+  /** Move the per-tube recycling toward reflectionNow() by reflection.relax (default 0.5) and hand it to the tubes. */
+  updateReflection(): void {
+    const R = this.o.reflection;
+    if (!R || !(R.split || R.atomEnergy)) return;
+    const now = this.reflectionNow(), w = R.relax ?? 0.5;
+    for (let ti = 0; ti < this.tubes.length; ti++) {
+      this.fMolTube[ti] += w * (now.fMol[ti] - this.fMolTube[ti]);
+      this.atomTempTube[ti] += w * (now.atomTemp[ti] - this.atomTempTube[ti]);
+    }
+    this.applyReflection();
+  }
+  private applyReflection(): void {
+    const R = this.o.reflection;
+    this.tubes.forEach((t, ti) => {
+      if (R?.split && this.o.exchange) (t.leg.p as { recycling: number }).recycling = this.o.recycling * (1 - this.fMolTube[ti]);
+      if (R?.atomEnergy) (t.leg.p as { atomEnergyTemp?: number }).atomEnergyTemp = this.atomTempTube[ti];
+    });
+  }
+  /** Lag of the per-tube recycling: target-flux-weighted sums of (in use, from the plasma now) for the D2 share and the
+   * recycled-atom temperature; zero at the coupled fixed point. Undefined without reflection. */
+  reflectionLag(): { fMol: [number, number]; atomTemp: [number, number] } | undefined {
+    const R = this.o.reflection;
+    if (!R || !(R.split || R.atomEnergy)) return undefined;
+    const now = this.reflectionNow();
+    let f0 = 0, f1 = 0, t0 = 0, t1 = 0;
+    this.tubes.forEach((t, ti) => {
+      const G = t.leg.diagnostics().targetFlux * this.faceArea(ti, t.leg.n);
+      f0 += G * this.fMolTube[ti]; f1 += G * now.fMol[ti]; t0 += G * this.atomTempTube[ti]; t1 += G * now.atomTemp[ti];
+    });
+    return { fMol: [f0, f1], atomTemp: [t0, t1] };
+  }
+  /** Per-tube D2 share and recycled-atom temperature in use (copies). */
+  recyclingInUse(): { fMol: number[]; atomTemp: number[] } { return { fMol: Array.from(this.fMolTube), atomTemp: Array.from(this.atomTempTube) }; }
 
   /** One coupling iteration: neutrals from the current plasma, then plasma from the new neutrals. */
   /** Between neutral solves, scale each tube's lagged D2 density by its target flux now over the flux it had when
@@ -677,7 +765,7 @@ export class TubeNeutralCoupling {
   }
 
   /** Multiply the neutral level the tubes take from the 2-D fields by `ratio`: the exchange backgrounds of the tubes in
-   * 2-D contact, every tube's D2 density, and the lagged D2 wall source. This is the global (inventory) mode of the
+   * 2-D contact (pinned mode: the pinned atom densities), every tube's D2 density, and the lagged D2 wall source. This is the global (inventory) mode of the
    * tube <-> gas fixed point, which Picard barely damps when the gas recirculates far more than is pumped (ARC: 1e5x);
    * a caller that knows the level from a global balance moves it directly (EdgeSimulation nsepControl "gas"). Leaves
    * the fixed point unchanged (at the fixed point the level is the 2-D field's own). Call shiftHistory(ln of the net
@@ -687,6 +775,8 @@ export class TubeNeutralCoupling {
     this.tubes.forEach((t, ti) => {
       const esc = t.leg.p.neutralEscape?.background;
       if (esc instanceof Float64Array && this.edgeFraction(ti) > 0) for (let i = 0; i < esc.length; i++) esc[i] *= ratio;
+      const pin = this.o.exchange ? undefined : t.leg.p.neutralPin?.density; // pinned tubes: the 2-D density itself
+      if (pin) for (let i = 0; i < pin.length; i++) pin[i] *= ratio;
       const md = t.leg.p.molecules?.density;
       if (md) for (let i = 0; i < md.length; i++) md[i] *= ratio;
     });
@@ -720,8 +810,10 @@ export class TubeNeutralCoupling {
       wallMolecules: Array.from(this.wallMolecules), aaX: this.aaX.map((x) => Array.from(x)), aaF: this.aaF.map((x) => Array.from(x)),
       tubes: this.tubes.map((t) => {
         const esc = t.leg.p.neutralEscape?.background;
-        return { background: esc instanceof Float64Array ? arr(esc) : undefined, pin: arr(t.leg.p.neutralPin?.density), molecules: arr(t.leg.p.molecules?.density), scale: t.leg.p.molecules?.scale };
+        const kp = t.leg.p.neutralPin;
+        return { background: esc instanceof Float64Array ? arr(esc) : undefined, pin: arr(kp?.density), molecules: arr(t.leg.p.molecules?.density), scale: t.leg.p.molecules?.scale, pinTemp: arr(kp?.temp), pinVpar: arr(kp?.vpar) };
       }),
+      ...(this.o.reflection ? { reflection: { fMol: Array.from(this.fMolTube), atomTemp: Array.from(this.atomTempTube) } } : {}),
     };
   }
 
@@ -740,16 +832,23 @@ export class TubeNeutralCoupling {
       put(t.leg.p.neutralPin?.density, s.pin, "pin", ti);
       put(t.leg.p.molecules?.density, s.molecules, "molecules", ti);
       if (t.leg.p.molecules && s.scale !== undefined) t.leg.p.molecules.scale = s.scale;
+      const kp = t.leg.p.neutralPin as { temp?: Float64Array; vpar?: Float64Array } | undefined;
+      if (kp && s.pinTemp) { if (s.pinTemp.length !== t.leg.n) throw new Error(`TubeNeutralCoupling.loadState: tube ${ti} pinTemp has ${s.pinTemp.length} cells, the tube ${t.leg.n}`); kp.temp = Float64Array.from(s.pinTemp); }
+      if (kp && s.pinVpar) { if (s.pinVpar.length !== t.leg.n) throw new Error(`TubeNeutralCoupling.loadState: tube ${ti} pinVpar has ${s.pinVpar.length} cells, the tube ${t.leg.n}`); kp.vpar = Float64Array.from(s.pinVpar); }
     });
     if (st.wallMolecules.length !== this.wallMolecules.length) throw new Error("TubeNeutralCoupling.loadState: grid size differs");
     this.wallMolecules = Float64Array.from(st.wallMolecules);
     this.iteration = st.iteration; this.molPrimed = st.molPrimed; this.molRefFlux = [...st.molRefFlux];
     this.aaX = st.aaX.map((x) => Float64Array.from(x)); this.aaF = st.aaF.map((x) => Float64Array.from(x));
+    // Reflection state: restored only when this run uses reflection (a start without it begins from the fixed split).
+    if (this.o.reflection && st.reflection) { this.fMolTube = Float64Array.from(st.reflection.fMol); this.atomTempTube = Float64Array.from(st.reflection.atomTemp); this.applyReflection(); }
     this.remap();
   }
 
   step(solveTube: (t: CoupledTube) => void): CouplingReport {
     this.iteration++;
+    if (this.reflectionPending) this.updateReflection();
+    this.reflectionPending = true;
     const nr = this.solveNeutrals();
     let change = 0, wsum = 0;
     // Pass 1: x = ln(current background), g = ln(target) for every tube cell.

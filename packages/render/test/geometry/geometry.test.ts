@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { iso6346CheckDigit, MeshBuilder, box, buildBvh, intersect, shippingContainer, bounds, cylinder, corrugation, triangulate, type Mesh } from "../../src/geometry/index.js";
+import { iso6346CheckDigit, MeshBuilder, box, buildBvh, intersect, shippingContainer, bounds, cylinder, corrugation, triangulate, roofClutter, gantryCrane, car, lighthouse, type Mesh } from "../../src/geometry/index.js";
 
 function brute(m: Mesh, o: number[], d: number[]): number {
   let best = Infinity;
@@ -88,3 +88,50 @@ describe("geometry", () => {
     }
   });
 });
+
+describe("harbour set pieces", () => {
+  it("roof clutter stands on the roof, inside the parapet", () => {
+    for (const seed of [1, 2, 3, 4]) {
+      const m = roofClutter(20, 15, 30, seed);
+      const b = bounds(m);
+      expect(m.indices.length).toBeGreaterThan(0);
+      expect(b.lo[1]).toBeGreaterThanOrEqual(29.8 - 1e-6); // chimneys start just under the roof
+      expect(b.hi[1]).toBeLessThan(45);
+      expect(b.lo[0]).toBeGreaterThanOrEqual(0);
+      expect(b.hi[0]).toBeLessThanOrEqual(20 + 1e-6);
+      expect(b.lo[2]).toBeGreaterThanOrEqual(-15);
+      expect(b.hi[2]).toBeLessThanOrEqual(0);
+    }
+  });
+
+  it("the crane spans its legs and boom", () => {
+    const b = bounds(gantryCrane({ legX: [3, 16], legZ: 5, height: 28, boom: [-27.5, 25] }));
+    expect(b.lo[0]).toBeCloseTo(-27.5, 0);
+    expect(b.hi[0]).toBeCloseTo(25, 0);
+    expect(b.lo[1]).toBeCloseTo(0, 1);
+    expect(b.hi[1]).toBeGreaterThan(40);
+  });
+});
+
+describe("debris and harbour lights", () => {
+  it("a car fills its 4.5 x 1.5 x 1.8 m box, tyres on the ground", () => {
+    for (const seed of [0, 1, 2, 3]) {
+      const b = bounds(car(seed));
+      expect(Math.abs(b.lo[1])).toBeLessThan(0.02);
+      expect(b.hi[1]).toBeLessThan(1.55);
+      expect(b.hi[0] - b.lo[0]).toBeGreaterThan(4.4);
+      expect(b.hi[0] - b.lo[0]).toBeLessThan(4.7);
+      expect(b.hi[2] - b.lo[2]).toBeLessThan(1.85);
+    }
+  });
+  it("a lighthouse stands on its foot, its lantern and roof on top", () => {
+    const { white, bands } = lighthouse(17, 2.5);
+    const w = bounds(white), r = bounds(bands);
+    expect(w.lo[1]).toBeCloseTo(0, 3);
+    expect(Math.max(w.hi[1], r.hi[1])).toBeGreaterThan(20);
+    expect(Math.max(w.hi[1], r.hi[1])).toBeLessThan(23);
+    // (the gallery overhangs the tower a metre)
+    expect(w.hi[0]).toBeLessThan(2.5 * 0.72 + 1.1);
+  });
+});
+

@@ -23,6 +23,28 @@ describe("frictional heating (Leg1D frictionalHeating, default off)", () => {
     expect(on.sources(1e20, -v, 10, 1e19, 8).friction).toBe(b.friction);
   });
 
+  it("with moving atoms (neutralPin temp/vpar): the plasma's total-energy gain is the Monte Carlo's tally, exactly", () => {
+    // Per ionisation the ions gain the atom's energy 3/2 T_n (T_n = 2/3 of its mean energy, drift included); per CX
+    // they gain it and lose a newborn atom of their own drifting Maxwellian, 3/2 T_i + 1/2 m v^2. Leg1D's internal
+    // energy source + friction + the flow's kinetic-energy gain v F - 1/2 m v^2 S_iz must add up to that.
+    const N = 80, Tn = 7, vn = -9e3, e = 1.602176634e-19;
+    const pin = { density: new Float64Array(N).fill(1e19), temp: new Float64Array(N).fill(Tn), vpar: new Float64Array(N).fill(vn) };
+    const on = new Leg1D({ ...base, frictionalHeating: true, neutralPin: pin }), off = new Leg1D({ ...base, neutralPin: pin });
+    for (const v of [3e4, -2e4, 0]) {
+      const s = on.sources(1e20, v, 10, 1e19, 8, 0, 5), Ti = 8, m = on.mi;
+      const F = m * (vn * (s.sIz + s.rCx) - v * s.rCx);
+      if (v !== 0) expect((F / m) / (s.momentum + v * s.sRec)).toBeCloseTo(1, 12); // Leg1D's momentum less recombination
+      const internal = (1.5 * Tn * s.sIz - 1.5 * (Ti - Tn) * s.rCx) * e + s.friction;
+      const total = internal + v * F - 0.5 * m * v * v * s.sIz;
+      const mc = 1.5 * Tn * e * (s.sIz + s.rCx) - (1.5 * Ti * e + 0.5 * m * v * v) * s.rCx;
+      expect(total / mc).toBeCloseTo(1, 12);
+      expect(off.sources(1e20, v, 10, 1e19, 8, 0, 5).friction).toBe(0);
+    }
+    // v_n = 0 is the plain 1/2 m v^2 term.
+    const pin0 = { ...pin, vpar: new Float64Array(N) }, z = new Leg1D({ ...base, frictionalHeating: true, neutralPin: pin0 }).sources(1e20, 3e4, 10, 1e19, 8, 0, 5);
+    expect(z.friction / (0.5 * on.mi * 9e8 * (z.rCx + z.sIz))).toBeCloseTo(1, 12);
+  });
+
   for (const twoT of [true, false]) {
     it(`${twoT ? "two" : "single"}-T leg: converges, books close with friction as its own row, friction <= flow work, the leg is hotter`, () => {
       const o = { ...base, twoTemperature: twoT, sheathModel: twoT ? ("kinetic" as const) : ("fixed" as const) };
@@ -85,11 +107,11 @@ describe("divertor-leg transport (Sol2D legTransport: D and chi x factor past ph
     (l.p as { nUpstream: number }).nUpstream = 1e8;
     return l;
   };
-  const build = (lt?: { from: number; factor: number }, far: "closed" | { decay: number } = { decay: 2e-3 }) => {
+  const build = (lt?: { from: number; factor: number }, far: "closed" | { decay: number } = { decay: 2e-3 }, radialRamp?: number, radialRampD?: number) => {
     const legs = [mk(1.5e19), mk(1e19), mk(0.7e19)];
     addCoreSources(legs[0], { sCore: 10, particles: 5e24, power: 1e8 });
     const tubes = legs.map((leg, i) => ({ leg, depth: (i + 0.5) * 1e-3, width: 1e-3, expansion: () => 1 }));
-    return { legs, s2: new Sol2D(tubes, { D: 0.2, chiE: 0.5, chiI: 0.5, far, ...(lt ? { legTransport: lt } : {}) }) };
+    return { legs, s2: new Sol2D(tubes, { D: 0.2, chiE: 0.5, chiI: 0.5, far, ...(lt ? { legTransport: lt } : {}), ...(radialRamp !== undefined ? { radialRamp } : {}), ...(radialRampD !== undefined ? { radialRampD } : {}) }) };
   };
 
   it("multiplies the exchange (pairs and far boundary) by exactly the factor past `from`, leaves it alone before; factor 1 is a no-op", () => {
@@ -124,6 +146,44 @@ describe("divertor-leg transport (Sol2D legTransport: D and chi x factor past ph
     expect(Math.abs(bb.imbalance.particles)).toBeLessThan(1e-12);
     expect(-bb.energy[0]).toBeGreaterThan(-ba.energy[0]);
   });
+  it("radialRamp: x (1 + a x / 1 cm) at the pair face's depth, 1 inside the separatrix; 0 is a no-op; conserves", () => {
+    const a = build(undefined, "closed"), b = build(undefined, "closed", 2), c = build(undefined, "closed", 0);
+    const u = a.legs.map((l) => Float64Array.from(l.u));
+    const Xa = a.s2.exchange(u), Xb = b.s2.exchange(u), Xc = c.s2.exchange(u);
+    expect(b.s2.ramp(-3e-3)).toBe(1); expect(b.s2.ramp(5e-3)).toBeCloseTo(2, 12);
+    let seen = 0;
+    for (let i = 0; i < a.legs[0].n; i++) for (const f of ["S", "Qe", "Qi", "M"] as const) {
+      expect(Xc[0][f][i]).toBe(Xa[0][f][i]);
+      if (Xa[0][f][i] === 0) continue;
+      seen++;
+      // Tube 0 (0.5 mm) meets only tube 1 (1.5 mm): face at 1 mm, factor 1.2; tube 2 meets only tube 1: face 2 mm, 1.4.
+      expect(Xb[0][f][i] / Xa[0][f][i]).toBeCloseTo(1.2, 12);
+      if (Xa[2][f][i] !== 0) expect(Xb[2][f][i] / Xa[2][f][i]).toBeCloseTo(1.4, 12);
+    }
+    expect(seen).toBeGreaterThan(0);
+    expect(b.s2.solve({ dt0: 1e-7, tol: 1e-8, maxSteps: 4000 }).converged).toBe(true);
+    const bb = b.s2.budget();
+    expect(Math.abs(bb.imbalance.energy)).toBeLessThan(1e-12); expect(Math.abs(bb.imbalance.particles)).toBeLessThan(1e-12);
+  });
+  it("radialRampD: D alone x (1 + aD x / 1 cm), chi keeping radialRamp; aD = radialRamp is a no-op; conserves", () => {
+    const a = build(undefined, "closed"), b = build(undefined, "closed", 2), same = build(undefined, "closed", 2, 2), d = build(undefined, "closed", 2, 6);
+    const u = a.legs.map((l) => Float64Array.from(l.u));
+    const Xa = a.s2.exchange(u), Xb = b.s2.exchange(u), Xs = same.s2.exchange(u), Xd = d.s2.exchange(u);
+    expect(d.s2.rampD(-1e-3)).toBe(1); expect(d.s2.rampD(5e-3)).toBeCloseTo(4 / 2, 12); expect(b.s2.rampD(5e-3)).toBe(1);
+    let seen = 0;
+    for (let i = 0; i < a.legs[0].n; i++) {
+      for (const f of ["S", "Qe", "Qi", "M"] as const) expect(Xs[0][f][i]).toBeCloseTo(Xb[0][f][i], 10);
+      if (Xa[0].S[i] === 0) continue;
+      seen++;
+      // Particle flux: face at 1 mm (tube 0) x 1.6, 2 mm (tube 2) x 2.2 over the bare exchange.
+      expect(Xd[0].S[i] / Xa[0].S[i]).toBeCloseTo(1.6, 12); if (Xa[0].M[i] !== 0) expect(Xd[0].M[i] / Xa[0].M[i]).toBeCloseTo(1.6, 12);
+      if (Xa[2].S[i] !== 0) expect(Xd[2].S[i] / Xa[2].S[i]).toBeCloseTo(2.2, 12);
+    }
+    expect(seen).toBeGreaterThan(0);
+    expect(d.s2.solve({ dt0: 1e-7, tol: 1e-8, maxSteps: 4000 }).converged).toBe(true);
+    const bd = d.s2.budget();
+    expect(Math.abs(bd.imbalance.energy)).toBeLessThan(1e-12); expect(Math.abs(bd.imbalance.particles)).toBeLessThan(1e-12);
+  });
 });
 
 describe("radial E x B drift (Sol2D exb: v_r = -sign lambda dT_e/ds / B_pol)", () => {
@@ -132,11 +192,11 @@ describe("radial E x B drift (Sol2D exb: v_r = -sign lambda dT_e/ds / B_pol)", (
     (l.p as { nUpstream: number }).nUpstream = 1e8;
     return l;
   };
-  const build = (exb?: { sign: 1 | -1; potential?: "sheath" | "ohm"; upwind?: boolean }) => {
+  const build = (exb?: { sign: 1 | -1; potential?: "sheath" | "ohm"; upwind?: boolean | "smooth" }, D = 0.2) => {
     const legs = [mk(1.5e19), mk(1e19), mk(0.7e19)];
     addCoreSources(legs[1], { sCore: 10, particles: 5e24, power: 1e8 });
     const tubes = legs.map((leg, i) => ({ leg, depth: (i + 0.5) * 1e-3, width: 1e-3, expansion: () => 1, bPol: () => 0.3 }));
-    return { legs, s2: new Sol2D(tubes, { D: 0.2, chiE: 0.5, chiI: 0.5, far: "closed", ...(exb ? { exb } : {}) }) };
+    return { legs, s2: new Sol2D(tubes, { D, chiE: 0.5, chiI: 0.5, far: "closed", ...(exb ? { exb } : {}) }) };
   };
   const vol = (s2: Sol2D, k: number, i: number) => { const t = s2.tubes[k]; return t.width * t.leg.Ac[i] * t.leg.ds[i]; };
 
@@ -194,6 +254,48 @@ describe("radial E x B drift (Sol2D exb: v_r = -sign lambda dT_e/ds / B_pol)", (
       legs.forEach((_, k) => { const bal = s2.diagnostics(k).balance; expect(Math.abs(bal.residual) / (Math.abs(bal.in) + Math.abs(bal.external))).toBeLessThan(1e-4); });
       const b = s2.budget();
       expect(Math.abs(b.imbalance.energy)).toBeLessThan(1e-12); expect(Math.abs(b.imbalance.particles)).toBeLessThan(1e-12);
+    }
+  });
+  it("smooth upwind: pairwise, between central and donor-cell, donor-cell at high Peclet; converges with Ohm's law both ways", () => {
+    const ref = build(); ref.s2.solve({ dt0: 1e-7, tol: 1e-8, maxSteps: 4000 });
+    const u = ref.legs.map((l) => Float64Array.from(l.u)), n = ref.legs[0].n;
+    const drift = (exb: Parameters<typeof build>[0], D = 0.2) => {
+      const X = build(exb, D).s2.exchange(u), X0 = build(undefined, D).s2.exchange(u);
+      return [0, 1, 2].map((k) => Array.from({ length: n }, (_, i) => (X[k].S[i] - X0[k].S[i]) * vol(ref.s2, k, i)));
+    };
+    const sm = drift({ sign: -1, potential: "ohm", upwind: "smooth" }), up = drift({ sign: -1, potential: "ohm", upwind: true }), ce = drift({ sign: -1, potential: "ohm" });
+    for (let i = 0; i < n; i++) {
+      expect(Math.abs(sm[0][i] + sm[1][i] + sm[2][i])).toBeLessThanOrEqual(1e-12 * Math.max(...[0, 1, 2].map((k) => Math.abs(sm[k][i]))) + 1e-300);
+      const lo = Math.min(up[0][i], ce[0][i]), hi = Math.max(up[0][i], ce[0][i]);
+      expect(sm[0][i]).toBeGreaterThanOrEqual(lo - 1e-12 * Math.abs(hi)); expect(sm[0][i]).toBeLessThanOrEqual(hi + 1e-12 * Math.abs(hi));
+    }
+    // Low cell Peclet number in this slab: the smooth face value sits a few per cent of the way from central to donor,
+    // furthest toward the target where d phi/ds is steepest.
+    const frac = Array.from({ length: n }, (_, i) => (sm[0][i] - ce[0][i]) / (up[0][i] - ce[0][i]));
+    expect(frac.every((f) => f >= 0 && f < 0.5)).toBe(true);
+    expect(frac[n - 1]).toBeGreaterThan(frac[n >> 1]); expect(frac[n - 1]).toBeGreaterThan(0.01);
+    // Diffusion -> 0: the Peclet number grows and the weighting goes to the donor cell.
+    const smD = drift({ sign: -1, potential: "ohm", upwind: "smooth" }, 1e-9), upD = drift({ sign: -1, potential: "ohm", upwind: true }, 1e-9);
+    for (let i = 0; i < n; i++) if (Math.abs(upD[0][i]) > 0) expect(smD[0][i] / upD[0][i]).toBeCloseTo(1, 6);
+    for (const sign of [-1, 1] as const) {
+      const { legs, s2 } = build({ sign, potential: "ohm", upwind: "smooth" });
+      expect(s2.solve({ dt0: 1e-7, tol: 1e-8, maxSteps: 4000 }).converged).toBe(true);
+      legs.forEach((_, k) => { const bal = s2.diagnostics(k).balance; expect(Math.abs(bal.residual) / (Math.abs(bal.in) + Math.abs(bal.external))).toBeLessThan(1e-4); });
+      const b = s2.budget();
+      expect(Math.abs(b.imbalance.energy)).toBeLessThan(1e-12); expect(Math.abs(b.imbalance.particles)).toBeLessThan(1e-12);
+    }
+  });
+});
+
+describe("Leg1D rate memo", () => {
+  it("is invisible: sources with a cell index (memoised) equal the uncached lookup bit for bit, whatever was cached before", () => {
+    const base = { length: 30, nCells: 80, qUpstream: 1e8, nUpstream: 5e19, hydrogen: H, twoTemperature: true, sheathModel: "kinetic" as const, sheathFlux: "consistent" as const };
+    const leg = new Leg1D(base), ref = new Leg1D(base);
+    const states = [[1e20, 3e4, 10, 1e19, 8], [3e19, -1e4, 2.5, 4e18, 2.5], [1e20, 3e4, 10.000000000000002, 1e19, 8], [5e18, 0, 0.01, 1e17, 0.02]];
+    for (let pass = 0; pass < 2; pass++) for (const [n, v, T, nn, Ti] of states) for (const cell of [0, 7, 79]) {
+      const a = leg.sources(n, v, T, nn, Ti, 0, cell), b = ref.sources(n, v, T, nn, Ti, 0, -1);
+      expect(a).toEqual(b);
+      expect(leg.neutralDiffusivity(cell, n, Math.max(T, 0.05), Math.max(Ti, 0.05))).toBe(ref.neutralDiffusivity(-1, n, Math.max(T, 0.05), Math.max(Ti, 0.05)));
     }
   });
 });

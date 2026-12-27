@@ -1,6 +1,7 @@
 // Shared by the offline (Node, Dawn) scripts.
 import { deflateSync } from "node:zlib";
 import { requestComputeDevice } from "webgpu-compute-kit";
+import { logGpuMemory } from "@stonelab/render/cinema/node";
 import { describeNvidiaGpu, installNodeWebGpu, selectNvidiaGpu } from "webgpu-compute-kit/node-gpu";
 
 export function parseArgs(argv = process.argv.slice(2)): Record<string, string | true> {
@@ -24,34 +25,9 @@ export async function nodeDevice(gpu = parseArgs().gpu): Promise<GPUDevice> {
     },
   });
   console.log(`GPU: ${adapter.info.vendor} ${adapter.info.architecture}, ${describeNvidiaGpu(load)}`);
-  if (parseArgs().buffers) logBuffers(device, adapter.limits.maxStorageBufferBindingSize);
+  // (`--buffers`: what the run held on the GPU, listed at exit)
+  if (parseArgs().buffers) logGpuMemory(device, adapter.limits.maxStorageBufferBindingSize);
   return device;
-}
-
-/** `--buffers`: at exit, list every buffer of 64 MB or more by label (largest first), with the total,
- * and flag any over the device's largest storage binding. For sizing film-scale sims. */
-function logBuffers(device: GPUDevice, maxBinding: number): void {
-  const made: { label: string; size: number }[] = [];
-  const create = device.createBuffer.bind(device);
-  device.createBuffer = (d: GPUBufferDescriptor) => {
-    made.push({ label: d.label ?? "(no label)", size: d.size });
-    return create(d);
-  };
-  process.on("exit", () => {
-    const mb = (b: number) => (b / 2 ** 20).toFixed(0).padStart(7) + " MB";
-    const byLabel = new Map<string, { size: number; count: number; largest: number }>();
-    for (const { label, size } of made) {
-      const e = byLabel.get(label) ?? { size: 0, count: 0, largest: 0 };
-      e.size += size; e.count++; e.largest = Math.max(e.largest, size);
-      byLabel.set(label, e);
-    }
-    const total = made.reduce((s, b) => s + b.size, 0);
-    console.log(`buffers: ${made.length} made, ${mb(total)} in all (not net of destroyed); largest storage binding ${mb(maxBinding)}`);
-    for (const [label, e] of [...byLabel].sort((a, b) => b[1].largest - a[1].largest)) {
-      if (e.largest < 64 * 2 ** 20) break;
-      console.log(`${mb(e.largest)}${e.count > 1 ? ` x${e.count}` : "   "}  ${label}${e.largest > maxBinding ? "  OVER THE BINDING LIMIT" : ""}`);
-    }
-  });
 }
 
 export async function readF32(device: GPUDevice, buffer: GPUBuffer): Promise<Float32Array> {

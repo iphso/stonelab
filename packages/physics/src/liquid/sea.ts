@@ -38,6 +38,15 @@ export interface Sea {
     period: number;
     /** Length of the relaxation zone in from each sea side (m). */
     zone: number;
+    /** Per-side zone lengths (m) in place of `zone`: [x0, x1, z0, z1]. A zone generates and absorbs
+     * waves well only if it is a good part of their length: a 10 m zone on a 170 m storm swell
+     * pinned the water at the side to the sea's surface but sent on a wave less than half its height
+     * (sim Hs 3-4 m of 8; npm run sea-height). The up- and downwave ends want long ones. */
+    zoneSides?: [number, number, number, number];
+    /** The relaxation weight's profile, (e^(c^n) - 1) / (e - 1) at depth c into the zone: this n.
+     * Default 3.5 (Jacobsen et al.'s, for zones a wavelength or more long: barely any weight in a
+     * zone's inner half). Lower spreads the forcing over more of a short zone. */
+    zoneProfile?: number;
     /** Way the waves travel, radians from +x towards +z. Default 0. */
     direction?: number;
     /** Directional spreading exponent s, in cos^(2s) of half the angle: higher is narrower,
@@ -47,9 +56,34 @@ export interface Sea {
     peakedness?: number;
     /** Discrete swell waves the solver drives (default 16). */
     components?: number;
+    /** The wind raising them (m/s, along `direction`): blows the spray and drifts the foam
+     * (whitewater.ts). Default 0, still air. */
+    wind?: number;
+    /** Choppiness: each swell wave moves the surface sideways as well as up and down, its water
+     * circling (Gerstner 1802; Tessendorf 2001's choppy waves), by this multiple of its height:
+     * crests drawn to points and troughs widened, as a steep wind sea's are. The solver's
+     * relaxation zone drives the water towards the same choppy surface. 0 (default): linear waves. */
+    chop?: number;
+    /** Seconds over which water standing above the sea's surface in the relaxation zone is
+     * drawn back down to it (scaled by the zone's weight). A high sea's crests, forced there
+     * towards waves they don't quite match, pile up into cones; this settles them. Default: none. */
+    settle?: number;
+    /** Over how far in from the sea sides (m) the renderer blends the simulated surface into the
+     * open sea's (render-shaders SEA_SEAM: 0.4 m, its default). A high sea wants most of the
+     * relaxation zone: the water there is forced, and never quite the sea's. */
+    seam?: number;
+    /** Per-side seam widths (m) in place of `seam`: [x0, x1, z0, z1] (the sides at x = 0, x = L,
+     * z = 0, z = W). A camera looking down a long tank sees its far end edge-on near the horizon,
+     * where the simulated water never quite meets the open sea; a wide seam there hands it over
+     * well before, while the near sides keep a narrow one. */
+    seamSides?: [number, number, number, number];
     /** Scales the rendered detail's energy. Default 1. */
     detail?: number;
     seed?: number;
+    /** A wave group focused on a place and time: the swell's phases drawn towards the ones that put every
+     * component's crest at `at` ([x, z], m) at `t` (s), by `strength` (0: the random phases, 1: all of them
+     * there, a crest of the summed amplitudes). Partly focused, a sea's bigger set arriving on cue. */
+    focus?: { at: [number, number]; t: number; strength: number };
   };
 }
 
@@ -139,6 +173,25 @@ ${terms.join("\n")}
 }`;
 }
 
+/** WGSL `fn seaZoneDepth(xz: vec2f) -> f32`: how deep into the relaxation zone a point is, 1 at a sea
+ * side (and outside it) to 0 at the zone's inner edge and beyond -- the deepest of the per-side zones
+ * (ocean.zoneSides: x0, x1, z0, z1) the point is in. */
+export function seaZoneWgsl(ocean: Ocean, sides: number, domain: string): string {
+  const z = ocean.zoneSides;
+  const terms = [
+    sides & 1 ? `  c = max(c, 1.0 - max(xz.x, 0.0) / ${f(z[0])});` : "",
+    sides & 8 ? `  c = max(c, 1.0 - max((${domain}).x - xz.x, 0.0) / ${f(z[1])});` : "",
+    sides & 4 ? `  c = max(c, 1.0 - max(xz.y, 0.0) / ${f(z[2])});` : "",
+    sides & 32 ? `  c = max(c, 1.0 - max((${domain}).y - xz.y, 0.0) / ${f(z[3])});` : "",
+  ].filter(Boolean);
+  return /* wgsl */ `
+fn seaZoneDepth(xz: vec2f) -> f32 {
+  var c = 0.0;
+${terms.join("\n")}
+  return clamp(c, 0.0, 1.0);
+}`;
+}
+
 /** No sea: nothing relaxed, nowhere in a zone. */
 export const NO_SEA_RELAX_WGSL = `fn seaRelax(p: vec3f, v: vec3f, wake: vec4f) -> vec3f { return v; }
 fn seaCalm(p: vec3f) -> f32 { return 1.0; }
@@ -158,7 +211,8 @@ export function seaRelaxWgsl(ocean: Ocean | null, sides: number, domain: [number
   return /* wgsl */ `
 ${swellWgsl(ocean, "params.seaOrigin")}
 ${seaInwardWgsl(sides, `vec2f(${f(domain[0])}, ${f(domain[1])})`)}
-fn seaCalm(p: vec3f) -> f32 { return smoothstep(${f(ocean.zone * 0.5)}, ${f(ocean.zone)}, seaInward(p.xz)); }
+${seaZoneWgsl(ocean, sides, `vec2f(${f(domain[0])}, ${f(domain[1])})`)}
+fn seaCalm(p: vec3f) -> f32 { return 1.0 - smoothstep(0.0, 0.5, seaZoneDepth(p.xz)); }
 fn seaSurfaceAt(xz: vec2f) -> f32 { return ${f(ocean.level)} + swellRamp(params.time) * swellHeight(xz, params.time); }
 fn seaVelocityAt(p: vec3f) -> vec3f {
   let ramp = swellRamp(params.time);
@@ -167,16 +221,20 @@ fn seaVelocityAt(p: vec3f) -> vec3f {
   return ramp * swellVelocity(p.xz, zb, params.time);
 }
 fn seaRelax(p: vec3f, v: vec3f, wake: vec4f) -> vec3f {
-  let d = seaInward(p.xz);
-  if (d >= ${f(ocean.zone)}) { return v; }
-  let c = 1.0 - max(d, 0.0) / ${f(ocean.zone)};
-  let weight = (exp(pow(c, 3.5)) - 1.0) / ${f(Math.E - 1)};
+  let c = seaZoneDepth(p.xz);
+  if (c <= 0.0) { return v; }
+  let weight = (exp(pow(c, ${f(ocean.zoneProfile)})) - 1.0) / ${f(Math.E - 1)};
   // Towards the waves and the wakes on them: the wakes' surface velocity the same all the
   // way down (they are long beside the tank's depth), their rise falling to none at the bed.
   // (Nudging the surface's height towards the sea's as well -- the waves made here run 0.1-0.2 s
   // behind the swell's (npm run sea-spectrum -- --lags) -- put energy in and didn't help.)
   let surface = seaSurfaceAt(p.xz) + wake.x;
   let rise = wake.w * clamp((p.y - ${f(ocean.floor)}) / max(surface - ${f(ocean.floor)}, 1e-3), 0.0, 1.0);
-  return mix(v, seaVelocityAt(p) + vec3f(wake.y, rise, wake.z), weight);
+  var goal = seaVelocityAt(p) + vec3f(wake.y, rise, wake.z);
+  // Water standing above the sea's surface there (a crest steeper than the swell's, a splash) is
+  // not lifted further: forced up as the swell's own surface rose, a high sea's crests in the zone
+  // were thrown up as jets several metres tall (the storm sea).
+  if (p.y > surface) { goal.y = min(goal.y, v.y${ocean.settle ? ` - (p.y - surface) / ${f(ocean.settle)}` : ""}); }
+  return mix(v, goal, weight);
 }`;
 }

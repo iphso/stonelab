@@ -218,6 +218,7 @@ export async function mountTideHero(canvas: HTMLCanvasElement, options: TideHero
   let resolveLost: (reason: string) => void = () => {};
   const lost = new Promise<string>((resolve) => (resolveLost = resolve));
   let destroyed = false;
+  let stop = () => {}; // stopFrames once there are frames: the device can be lost before that
 
   const { device, isLikelyLowMemory } = await requestComputeDevice({
     optionalFeatures: ["texture-formats-tier1"],
@@ -225,7 +226,7 @@ export async function mountTideHero(canvas: HTMLCanvasElement, options: TideHero
     onLost: (info) => {
       if (destroyed) return;
       destroyed = true;
-      stopFrames();
+      stop();
       resolveLost(`${info.reason}: ${info.message}`);
     },
     onUncapturedError: (error) => console.error("[tide hero] WebGPU error:", error.message),
@@ -809,6 +810,7 @@ export async function mountTideHero(canvas: HTMLCanvasElement, options: TideHero
     if (introPlaying) intro?.video.pause();
     cancelAnimationFrame(frameId);
   }
+  stop = stopFrames;
   function settle(): void {
     if (wanted && visible && document.visibilityState !== "hidden") startFrames();
     else stopFrames();

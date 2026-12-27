@@ -19,6 +19,13 @@ export interface Look {
    * very clear, 6: hazy) and the zenith's brightness. Without one, a gradient from zenith to
    * horizon (a studio backdrop). */
   sky?: { turbidity: number; brightness: number };
+  /** A deck of cloud over the gradient sky (not with `sky`): how much of the sky it covers (0..1),
+   * how dark its heaviest parts are (0..1, of the gradient's colour), and the size of its
+   * billows (m, on a deck 1 km up). It drifts with the simulated time. `gap`: a break in it
+   * round the sun (radians across, a ragged edge) where the sky shows through, `glow` times brighter
+   * towards the sun: the sun's own light (sunColor) then reads as coming through it. `scud`: cover of
+   * a ragged, darker layer far lower, drifting `scudDrift` (billow sizes a second, x and z). */
+  clouds?: { cover: number; darkness: number; scale: number; gap?: number; glow?: number; scud?: number; scudDrift?: [number, number] };
   /** The gradient sky straight up and at the horizon, and the haze below the horizon. */
   zenith: Vec3;
   horizon: Vec3;
@@ -130,6 +137,37 @@ export const LOOKS = {
     fog: 0.0008,
     exposure: 1,
   },
+  storm: {
+    label: "Storm",
+    // A gale under low overcast: no sky model, a slate gradient from a dark zenith to a pale band
+    // at the horizon, and a break in the cloud low ahead of the film's camera, the sun through it
+    // (crests against it read dark, the spray backlit, a glint path on the water); elsewhere the
+    // sky does the lighting.
+    // Dark, cool water (troughs nearly black), murky with churned-up air; a dark sky away from
+    // the break; haze from spray and rain a few hundred metres out, so the white water is the
+    // brightest thing in frame. For the full-scale storm sea (its film grades it harder still:
+    // post.contrast).
+    sun: [-0.93, 0.22, -0.28],
+    sunColor: [1.5, 1.38, 1.18],
+    zenith: [0.035, 0.042, 0.052],
+    horizon: [0.16, 0.18, 0.2],
+    below: [0.03, 0.04, 0.048],
+    sunGlow: 0.6,
+    clouds: { cover: 0.92, darkness: 0.75, scale: 2200, gap: 0.35, glow: 3.0, scud: 0.6, scudDrift: [0.05, 0.012] },
+    ambient: [0.12, 0.135, 0.16],
+    floor: FLOORS.sand,
+    floorA: [0.3, 0.3, 0.29],
+    floorB: [0.22, 0.22, 0.22],
+    groundA: [0.3, 0.3, 0.29],
+    groundB: [0.22, 0.22, 0.22],
+    // (near grey: red goes first, but not so far ahead that long paths through churned water -- light
+    // scattered about among a crest's bubbles -- come out a saturated teal; a storm sea under cloud is slate)
+    absorption: [0.62, 0.36, 0.3],
+    deep: [0.003, 0.009, 0.014],
+    glass: 0,
+    fog: 0.0015,
+    exposure: 1.15,
+  },
   sunset: {
     label: "Sunset",
     // Low, behind the tank from the default view: long shadows, and light through the water.
@@ -177,7 +215,32 @@ export const LOOKS = {
     fog: 0,
     exposure: 1,
   },
-
+  tsunami: {
+    label: "Tsunami",
+    // Late afternoon, the sun low over the sea and off to the side of the town's streets: it rakes along the
+    // facades that face across them and half backlights the wave. The shade stays lit by the sky (about two
+    // thirds of the round-3 ambient): the flood's white water is lit mostly by it, and with less it turned a
+    // grey-brown haze in the street canyons. A little haze. The water is churned and silted: opaque within a
+    // meter or so of the model (tens of meters at 1:50), its own colour a grey-green-brown.
+    sun: [-0.5, 0.32, 0.8],
+    sky: { turbidity: 3, brightness: 0.22 },
+    sunColor: [1.5, 1.25, 0.95],
+    zenith: [0.16, 0.26, 0.48],
+    horizon: [0.7, 0.72, 0.74],
+    below: [0.3, 0.3, 0.28],
+    sunGlow: 0.4,
+    ambient: [0.22, 0.235, 0.27],
+    floor: FLOORS.sand,
+    floorA: [0.32, 0.3, 0.24],
+    floorB: [0.22, 0.2, 0.16],
+    groundA: [0.24, 0.27, 0.16],
+    groundB: [0.16, 0.18, 0.11],
+    absorption: [7.5, 5.0, 4.2],
+    deep: [0.05, 0.065, 0.05],
+    glass: 0,
+    fog: 0.008,
+    exposure: 1.05,
+  },
 } satisfies Record<string, Look>;
 
 export type LookKey = keyof typeof LOOKS;

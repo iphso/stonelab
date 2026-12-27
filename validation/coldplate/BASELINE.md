@@ -4,8 +4,94 @@ Re-run every rung with `bash baseline.sh` (about 1.5 h on one GPU, run sequentia
 "Previous" means the value recorded in that rung's README, or from the last run before the GPU-SST
 g-form and Spalding wall-function changes. Wall times are noisy because the GPU is shared.
 
+## 2026-12-26: laminar time averages accumulate over the couplings
+
+An unsteady laminar plate used to draw a fresh 300-step mean every coupling, starting from the previous
+mean. Two such means differ by 4-6 K at single points, so the coupling test (0.01 K) was never met: every
+run went to the 12-coupling cap and reported its last window as if it were all of them. Now the flow steps
+on from its instantaneous state, the mean accumulates, and the run stops on the rms temperature change
+(`ChtOptions.unsteadyAverage`). Demo plates (`plate_demo/run_plate.ts`), old and new run at the same time on
+a busy machine; the reference is the new method run to 3900 steps:
+
+| Case | Old | New | Reference |
+|---|---|---|---|
+| U 0.3 L/min: R (mK/W) / spread / time | 138.8 / 15.9% / 377 s | 139.1 / 18.7% / 121 s | 139.2 / 19.7% |
+| Z 0.3 L/min | 144.0 / 93.2% / 395 s | 143.4 / 88.8% / 179 s | 143.5 / 90.2% |
+| U 1 L/min | 86.8 / - / 779 s | 87.0 / 31.9% / 376 s | not run |
+
+- Z at 0.3 L/min is unsteady (fluctuation 0.2-0.5 of max |u| over 3900 steps). The steady state recorded
+  below came from restarting each coupling from the mean, which damps the unsteadiness.
+- I at 0.3 L/min is steady and does not use this path (R 143.5).
+- URANS means stop on the same rms test (they already accumulated, but were judged by the largest change at
+  any point). SST U plate, 0.3 L/min: R 140.4, as on 2026-12-12.
+
+## 2026-12-12: linear upwind is the momentum default (full rerun, `baseline/2026-12-12/`)
+
+Run from 6216737 (the default switch). The steps from `boutin_0.18` on picked up 0af0a60, the GPU
+divergence backoff, and the `plate_sst_U1` and later steps also picked up 77747f0 and c43d292. None of
+these changes affects a converging run. `qm2002` in `index.txt` (exit 137) is the run on 6216737 that I
+killed: Re 1454 diverged from rest and fell back to time-averaging for 50 min. The rerun on 0af0a60 is
+`qm2002_0af0a60.log`. `plate_sst_U0.3_avg.log` is the rerun on 8111559 (URANS mean by default).
+
+- **Unchanged within 0.5%:**
+  - BFS Gartling, finest grid: 6.011 / 4.776 / 10.400 vs 6.014 / 4.779 / 10.398.
+  - Qu 2006: Δp −0.1 / −0.6%.
+  - Qu & Mudawar, all six cases: within 0.02 °C.
+  - SST channels (bit-identical).
+  - Driver BFS reattachment: 6.262.
+  - Heated channels: van Leer vs linear upwind within 0.2%. The gap to the README table is the 12-07 thermal-default change.
+  - Pipe: cut-cell fRe −3.65 / −0.67 / −0.17%.
+  - SST demo plate at 1 L/min: R 77.8 vs 77.9 mK/W.
+- **Better:**
+  - Boutin laminar, channel 1 vs the authors' CFD: −0.103 (was −0.152).
+  - Boutin turbulent, RMS vs PIV: 0.251 / 0.252 at scales 1 / 1.5 (was 0.268 / 0.261).
+- **Demo plates (laminar, no reference data):** the header jets no longer settle.
+  - Port D_h is 4 mm, so port Re is about 1200 at 0.3 L/min and 4100 at 1 L/min. Plane jets at that Re are unstable; van Leer's limiter had been damping them.
+  - At 1 L/min all three plates are now time-averaged, with fluctuation 0.12-0.24 of max |u|. R is 1.4-2.6% lower (Z 94.7, U 86.8, I 94.6 mK/W).
+  - At 0.3 L/min: Z reaches its steady state by time-stepping (R 144.0); U is unsteady (R 138.8); I is steady (R 143.5).
+  - Imported U plate: R 138.5 vs 139.0. Channel flow spread 44.9% vs 37.7%.
+  - Cost: 2-7x the wall time of the steady solve.
+- **Laminar cylinder, Re 40, apertures:** Cd 1.521 / 1.524 at D/h 16 / 32 (was 1.528 / 1.526; Dennis & Chang 1.522). Pins (Stokes) and pipe unchanged.
+- **Regression, open: rung 17 Ames pin fins (Re_D 10 000, apertures).**
+  - Under linear upwind the time-stepped SST no longer settles. The flow sheds (fluctuation 0.9 of max |u|), and the URANS mean gives f 0.066 (−30%), Nu_av 30.3. Van Leer settled steadily at f 0.094 (−1%), Nu 31.4.
+  - At D/h 24: 0.074 (−22%), fluctuation 0.35, so it moves towards the data with the grid.
+  - Stair-stepped pins under linear upwind: URANS f 0.0894, next to Code_Saturne's URANS SST (0.0883). Van Leer steady there gives 0.132 (stair blockage).
+  - The unsteadiness is time-resolved: a 4x smaller step cuts the per-step change 3.5x. It is not a time-step instability.
+  - Tried without effect:
+    - a central or upwind face value wherever a partial aperture enters the linear-upwind stencil;
+    - the k wall function;
+    - CV fluid-volume inertia instead of the face aperture.
+  - Open: why smooth (aperture) pins shed so much harder than stair-stepped ones under the same scheme.
+  - `SCHEME=vanleer run_pinfin.ts` reproduces the recorded numbers.
+  - **Diagnosed (2026-12-12, later): grid resolution on smooth pins, shared with OpenFOAM; not a cut-cell bug.**
+    - Grid trend under linear upwind: f 0.066 / 0.074 / **0.084** at D/h 16 / 24 / 32. Fluctuation 0.92 / 0.35 / 0.26. At D/h 32 that is −11% vs the experiment and −5% vs Code_Saturne URANS SST (0.0883). Per row: 0.176 0.108 0.085 0.088 0.078 0.078 0.079 0.114. Log: `pinfin_ames/run_2026-12-12_lu_ap_s2.log`.
+    - The same signature as OpenFOAM: on snapped (smooth) pins with `linearUpwind` it gave 0.048 / 0.055 at D/h 16 / 32 (rows 3-7 lowest), and 0.0996 only at D/h 64.
+    - So the low f is under-resolved separation on smooth curved walls with a low-dissipation scheme. The earlier van Leer 0.094 at D/h 16 was right partly because the limiter's dissipation steadied the wakes.
+    - The differences between grids grow (0.008, then 0.010), so these grids are not yet in the asymptotic range. D/h 48 (7.4M cells) was not run.
+    - Ruled out:
+      - The half-pitch symmetry domain: one full pitch with periodic sides (`PER=1`) gives 0.0651 vs 0.0662 at D/h 16 (`run_2026-12-12_lu_ap_per_s1.log`).
+      - Cut-cell walls in unsteady separated flow. On the laminar cylinder at Re 100 (`geometry_import/run_cylinder_shed.ts`), apertures give Cd 1.380 / 1.350 and St 0.167 / 0.167 at D/h 16 / 32. Stair-stepped walls give 1.373 / 1.353 and St 0.164 / 0.166. References: Cd 1.33-1.35, St 0.164-0.165 unconfined; the 1/30 blockage adds ~2-3% to Cd. The momentum balance's dM/dt is below 2e-7 q. Log: `geometry_import/run_2026-12-12_shed_re100.log`.
+    - Status: no solver fix. What remains is a resolution requirement on turbulent smooth curved walls, roughly D/h ≥ 32 for drag. A candidate for a grid-adequacy warning in the app.
+- **Fixed along the way:**
+  - Steady GPU and CPU SIMPLEC back off on divergence: they restore the start and relax momentum ×0.7. Qu & Mudawar Re 1454 had diverged from rest at alphaU 0.8; now 13 s. Test: `gpu/backoff.test.ts`.
+  - `solveChtGpu` now passes `flow.scheme` to the GPU solver.
+  - Time-stepped SST averages by default (`sstAverage` 100). The 0.3 L/min SST plate had kept a snapshot (R 143.0); the URANS mean gives R 140.4.
+
 ## 2026-12-07 notes (not a full rerun)
 
+- **Rung 21, 90° square bend, laminar Re 790** (new; `bend90/README.md`, NASA CR-3367):
+  - The bend's curved walls are cut cells. Converged RMS of U/V_b over 400 LDV points is 0.070, with K = 1.053.
+  - Body-fitted OpenFOAM gives 0.067 and K = 1.053. The two codes agree on the converged answer.
+  - Coarse grids: at 20 cells across D, K is +17% (OpenFOAM +4%); at 40 cells it is +2.7%.
+  - Speed: 1.6x faster on one GPU than OpenFOAM on 8 cores, although 73% of the cells are solid.
+  - GPU buffers above the device limit now throw (`checkedStorageBuffer`). Before, the run silently "converged" on its initial field.
+  - **Turbulent Re 40 000:** at 40 cells across D, OpenFOAM SST gets velocity RMS 0.073, Cp RMS 0.030 and K 0.22.
+    - First run: ours 0.135, 0.164 and 0.37.
+    - Now 0.102, 0.082 and 0.274. At 20 cells, 0.090, 0.081 and 0.269 (OpenFOAM 0.161, 0.073, 0.260).
+    - Cause 1, the van Leer momentum limiter dissipating through the turn. Fix: new `scheme: "linearUpwind"`, central beside closed faces; free-vortex test `vortex_power.test.ts`.
+    - Cause 2, Spalding's law in cut cells (+10-25% friction in a channel with cut walls). Fix: the k-based wall function.
+    - Both are the bend's turbulent defaults (opt-in elsewhere until a baseline rerun). The remaining gap: K 0.27 against 0.22 at 40 cells (`bend90/README.md`).
+  - New `FlowSolver.potentialInit` (potential-flow start): the turbulent bend diverged from rest.
 
 - **Rung 20, round impinging jet** (new; `impinging_jet/README.md`, ERCOFTAC case 025, Re 23 000):
   - RMS error in Nu(r/D) is 14.3% at H/D 2 and 21.9% at H/D 6. OpenFOAM SST on a converged wedge gives 16.1% and 28.9%.

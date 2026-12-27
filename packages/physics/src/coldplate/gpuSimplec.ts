@@ -15,10 +15,10 @@
 // f64 FlowSolver and makes one f64 projection, so the face mass fluxes the energy equation uses are
 // conservative to round-off.
 
-import { defineKernel, readBuffers, createStorageBuffer } from "webgpu-compute-kit";
-import type { FlowSolver } from "./flow.js";
+import { defineKernel, readBuffers } from "webgpu-compute-kit";
+import { schemeFlag, type FlowSolver } from "./flow.js";
 import { buildMg, strengthSemi, type Level } from "../stencil/mg.js";
-import { GpuStencilSolver } from "../stencil/gpuStencil.js";
+import { checkedStorageBuffer, GpuStencilSolver } from "../stencil/gpuStencil.js";
 
 const WG = 256;
 const MAXG = 1024;
@@ -27,7 +27,8 @@ export interface GpuSimplecOptions {
   alphaU?: number;
   alphaP?: number;
   central?: number;
-  scheme?: "vanleer" | "central";
+  /** Momentum convection scheme (default "linearUpwind"; see flow.ts schemeFlag). */
+  scheme?: "vanleer" | "central" | "linearUpwind";
   /** Red-black Gauss-Seidel sweep pairs per momentum component and outer iteration. */
   momentumSweeps?: number;
   /** Pressure-correction CG: relative tolerance and iteration budget per outer iteration. */
@@ -76,6 +77,8 @@ export class GpuSimplec {
   private readonly bdfOff: number;
   private readonly nv: number;
   private readonly p: GPUBuffer;
+  /** Copies of vel, p and the drive at the start of a steady solve, restored when it diverges. */
+  private readonly saved: [GPUBuffer, GPUBuffer, GPUBuffer];
   private readonly dco: GPUBuffer;
   private readonly part: GPUBuffer;
   /** Streamwise-periodic drive: [gradP, last change of gradP] (FlowProblem.drive). */
@@ -84,6 +87,7 @@ export class GpuSimplec {
   private readonly axesLog: [boolean, boolean, boolean][] = [];
   private readonly muOff: number;
   private readonly idtOff: number;
+  private readonly rlxOff: number;
   private readonly muwOff: number;
   private coarseStale = false;
   private readonly velOff: number[];
@@ -99,7 +103,7 @@ export class GpuSimplec {
     this.device = device;
     this.cpu = cpu;
     const o = (this.o = {
-      alphaU: opts.alphaU ?? 0.8, alphaP: opts.alphaP ?? 1, central: opts.central ?? 1, scheme: opts.scheme ?? "vanleer",
+      alphaU: opts.alphaU ?? 0.8, alphaP: opts.alphaP ?? 1, central: opts.central ?? 1, scheme: opts.scheme ?? "linearUpwind",
       momentumSweeps: opts.momentumSweeps ?? 3, pTol: opts.pTol ?? 1e-2, pIters: opts.pIters ?? 8, batch: opts.batch ?? 10, refreshEvery: opts.refreshEvery ?? 100,
       dt: opts.dt ?? 0, timeScheme: opts.timeScheme ?? "euler",
     });
@@ -109,7 +113,7 @@ export class GpuSimplec {
     const nfs = (this.nfs = fd.map((d) => d[0] * d[1] * d[2]));
     this.groups = [...nfs, 0].map((m) => Math.max(1, Math.min(MAXG, Math.ceil(m / WG))));
     // ---- static f32 data: coordinates, spacings, viscosity, outlet pressures, wall velocities.
-    const segs: ArrayLike<number>[] = [g.xc, g.yc, g.zc, g.dx, g.dy, g.dz, cpu.mu, ...cpu.pOut.map((a) => a.map((v) => (Number.isNaN(v) ? 0 : v))), ...cpu.wallVel, Float64Array.of(o.dt > 0 ? 1 / o.dt : 0), cpu.muWall.map((v) => (Number.isNaN(v) ? -1 : v)), (!cpu.prob.apert && cpu.prob.wallDist) || new Float32Array(6 * g.n), ...(cpu.prob.apert ?? []), ...(cpu.porD && cpu.porF ? [cpu.porD, cpu.porF] : []), ...cpu.pTotal, Float64Array.of(0)];
+    const segs: ArrayLike<number>[] = [g.xc, g.yc, g.zc, g.dx, g.dy, g.dz, cpu.mu, ...cpu.pOut.map((a) => a.map((v) => (Number.isNaN(v) ? 0 : v))), ...cpu.wallVel, Float64Array.of(o.dt > 0 ? 1 / o.dt : 0), cpu.muWall.map((v) => (Number.isNaN(v) ? -1 : v)), (!cpu.prob.apert && cpu.prob.wallDist) || new Float32Array(6 * g.n), ...(cpu.prob.apert ?? []), ...(cpu.porD && cpu.porF ? [cpu.porD, cpu.porF] : []), ...cpu.pTotal, Float64Array.of(0), Float64Array.of(o.alphaU, o.central)];
     const offs: number[] = [];
     let tot = 0;
     for (const s of segs) { offs.push(tot); tot += s.length; }
@@ -126,8 +130,9 @@ export class GpuSimplec {
     const hasAp = !!cpu.prob.apert, APO = hasAp ? offs[19]! : 0;
     // Porous zones (FlowProblem.porous): Darcy d and Forchheimer f per cell and axis.
     const hasPor = !!cpu.porD, PDO = hasPor ? offs[hasAp ? 22 : 19]! : 0, PFO = hasPor ? offs[hasAp ? 23 : 20]! : 0;
-    const PT = offs[offs.length - 4]!; // 1 on totalPressure outlet faces (flow.ts pTotal), laid out as vel
-    const BDF = (this.bdfOff = offs[offs.length - 1]!); // BDF2 weight: 0 implicit Euler, 1 second-order backward
+    const PT = offs[offs.length - 5]!; // 1 on totalPressure outlet faces (flow.ts pTotal), laid out as vel
+    const BDF = (this.bdfOff = offs[offs.length - 2]!); // BDF2 weight: 0 implicit Euler, 1 second-order backward
+    const RLX = (this.rlxOff = offs[offs.length - 1]!); // momentum relaxation alphaU, deferred-correction weight (solve() backs them off)
     // ---- flags (u32): fluid per cell, face status per component, side codes.
     const fsegs: ArrayLike<number>[] = [cpu.prob.fluid, ...cpu.status, ...cpu.sym];
     const foffs: number[] = [];
@@ -138,7 +143,7 @@ export class GpuSimplec {
     const FL = foffs[0]!, SO = foffs.slice(1, 4), SY = foffs.slice(4, 10);
     const velOff = (this.velOff = [0, nfs[0]!, nfs[0]! + nfs[1]!]);
     const nv = velOff[2]! + nfs[2]!;
-    const buf = (len: number) => createStorageBuffer(device, Math.max(16, len * 4));
+    const buf = (len: number) => checkedStorageBuffer(device, Math.max(16, len * 4));
     this.stat = buf(tot);
     device.queue.writeBuffer(this.stat, 0, statArr);
     const flags = buf(ftot);
@@ -148,18 +153,19 @@ export class GpuSimplec {
     this.vold2 = buf(nv);
     this.nv = nv;
     this.p = buf(2 * n);
+    this.saved = [buf(nv), buf(2 * n), buf(4)];
     this.dco = buf(nv);
     const maxNf = Math.max(...nfs);
-    const coef = (this.coefBuf = createStorageBuffer(device, maxNf * 32));
+    const coef = (this.coefBuf = checkedStorageBuffer(device, maxNf * 32));
     const G = Math.max(...this.groups);
-    this.part = createStorageBuffer(device, 4 * G * 16);
+    this.part = checkedStorageBuffer(device, 4 * G * 16);
     // drv[0] the drive's gradP, drv[1] its last step; drv[4 + velocity index] the body force (flow.bodyForce).
-    this.drv = createStorageBuffer(device, 16 + 4 * nv);
+    this.drv = checkedStorageBuffer(device, 16 + 4 * nv);
     this.upload();
     this.mScale = cpu.massScale();
 
     // ---- pressure multigrid: hierarchy from the CPU operator with initial d coefficients.
-    const limited = o.scheme === "vanleer";
+    const limited = schemeFlag(o.scheme);
     for (let a = 0; a < 3; a++) cpu.momentum(a, o.alphaU, o.central, 0, limited);
     this.dtD();
     const levels = this.buildLevels();
@@ -236,8 +242,11 @@ fn nbA(f: u32, ax: u32, dir: i32) -> u32 {
           coef: { storage: "array<vec4f>", access: "read_write" }, dco: { storage: "array<f32>", access: "read_write" }, part: { storage: "array<vec4f>", access: "read_write" },
         },
         preamble: common + compConsts(a) + tree + /* wgsl */ `
-const CENTRAL = ${f32s(o.central)}; const ALPHA = ${f32s(o.alphaU)}; const LIMITED = ${limited ? 1 : 0}u;
+const LIMITED = ${limited === "lu" ? 2 : limited ? 1 : 0}u;
+const CLOSED_CONV = ${cpu.closedFaceConvection ? 1 : 0}u;
 fn invDt() -> f32 { return stat[${IDT}u]; }
+fn ALPHA() -> f32 { return stat[${RLX}u]; }
+fn CENTRAL() -> f32 { return stat[${RLX + 1}u]; }
 const GROUPS = ${this.groups[a]}u; const SLOT = ${a}u;
 fn mu(c: u32) -> f32 { return stat[${MU}u + c]; }
 // Cut-cell wall distance from cell c's centre along direction o (2 axis + (1 if +)), or h (wall on the face).
@@ -266,15 +275,30 @@ fn shiftB(bi: u32, ijk: vec3u, t: u32, hasL: bool, hasU: bool, wL: f32, wU: f32,
   let b = select(B2, B1, bi == 0u);
   return 0.5 * (1.0 - Ap) * dl(b, tN) * (phiEdge(bi, ijk, t, hasL, hasU, wL, wU, tN + 1u, Nb) - phiEdge(bi, ijk, t, hasL, hasU, wL, wU, tN, Nb));
 }
+// The velocity convection carries from face g read along axis ax (flow.ts uConv): its own, except on a
+// face closed by a cut wall -- seen across, the mean of its open neighbours along A; seen along A, of its
+// open neighbours across.
+fn openV(q: u32, s: ptr<function, vec2f>) {
+  if (q != 0xffffffffu) { if (flags[SA + q] != 1u && apv(VA + q) > 0.0) { (*s) += vec2f(vel[VA + q], 1.0); } }
+}
+fn uConv(g: u32, ax: u32) -> f32 {
+  if (CLOSED_CONV == 0u || HAS_AP == 0u || flags[SA + g] != 1u || apv(VA + g) > 0.0) { return vel[VA + g]; }
+  var s = vec2f(0.0);
+  if (ax == A) { openV(nbA(g, B1, -1), &s); openV(nbA(g, B1, 1), &s); openV(nbA(g, B2, -1), &s); openV(nbA(g, B2, 1), &s); }
+  else { openV(nbA(g, A, -1), &s); openV(nbA(g, A, 1), &s); }
+  return select(0.0, s.x / s.y, s.y > 0.0);
+}
 fn dcf(f: u32, nbF: u32, dir: i32, ax: u32, Fo: f32, lin: f32) -> f32 {
   let up = select(nbF, f, Fo >= 0.0);
   let dn = select(f, nbF, Fo >= 0.0);
-  if (LIMITED == 0u) { return lin - vel[VA + up]; }
+  if (LIMITED == 0u) { return lin - uConv(up, ax); }
   let step = select(dir, -dir, Fo >= 0.0);
   let far = nbA(up, ax, step);
+  if (LIMITED == 2u && far != 0xffffffffu && (flags[SA + far] == 1u || flags[SA + dn] == 1u)) { return lin - uConv(up, ax); } // flow.ts dc
   if (far == 0xffffffffu) { return 0.0; }
-  let dTu = vel[VA + up] - vel[VA + far];
-  let dTd = vel[VA + dn] - vel[VA + up];
+  let dTu = uConv(up, ax) - uConv(far, ax);
+  let dTd = uConv(dn, ax) - uConv(up, ax);
+  if (LIMITED == 2u) { return 0.25 * (dTu + dTd); } // linear upwind (flow.ts schemeFlag)
   return select(0.0, dTu * dTd / (dTu + dTd), dTu * dTd > 0.0);
 }
 const HAS_POR = ${hasPor ? 1 : 0}u;
@@ -333,8 +357,9 @@ for (var f = gid.x; f < NF; f += GROUPS * ${WG}u) {
     if (HAS_AP == 0u && flags[SA + nbF] == 1u) { Dd = mu(cellC) * Aa / (0.5 * dC + wdist(cellC, 2u * A + side, 0.5 * dC)); } // cut-cell wall (flow.ts)
     let cv = Dd + max(-Fo, 0.0);
     ap += cv;
-    if (flags[SA + nbF] == 1u) { src += cv * unb; } else { nb[side] = cv; }
-    src -= CENTRAL * Fo * dcf(f, nbF, sg, A, Fo, uc);
+    let fixedN = flags[SA + nbF] == 1u;
+    if (fixedN) { src += select(cv * unb, Dd * unb + max(-Fo, 0.0) * uConv(nbF, A), CLOSED_CONV == 1u && HAS_AP == 1u); } else { nb[side] = cv; }
+    src -= CENTRAL() * Fo * dcf(f, nbF, sg, A, Fo, select(uc, 0.5 * (uf + uConv(nbF, A)), fixedN));
   }
   // Pressure force (p_L - p_U) A from the hi + lo pairs (the outlet's boundary pressure stands in for
   // the missing cell): differences first, so the f32 sum keeps the small late corrections.
@@ -401,12 +426,14 @@ for (var f = gid.x; f < NF; f += GROUPS * ${WG}u) {
         if (hasL && fluid(cellL)) { muS += mu(cellL); muN += 1.0; }
         if (hasU && fluid(cellU)) { muS += mu(cellU); muN += 1.0; }
         let muE = select(muF, muS / muN, muN > 0.0);
-        let cv = phi * muE * area / dist + max(-Fo, 0.0);
+        let Dv = phi * muE * area / dist;
+        let cv = Dv + max(-Fo, 0.0);
         ap += cv;
         let unb = vel[VA + nbF];
-        if (flags[SA + nbF] == 1u) { src += cv * unb; } else { nb[2u + 2u * bi + side] = cv; }
+        let unbC = uConv(nbF, b);
+        if (flags[SA + nbF] == 1u) { src += select(cv * unb, Dv * unb + max(-Fo, 0.0) * unbC, CLOSED_CONV == 1u && HAS_AP == 1u); } else { nb[2u + 2u * bi + side] = cv; }
         let wgt = 0.5 * dl(b, tb) / dist0;
-        src -= CENTRAL * Fo * dcf(f, nbF, sg, b, Fo, (1.0 - wgt) * uf + wgt * unb);
+        src -= CENTRAL() * Fo * dcf(f, nbF, sg, b, Fo, (1.0 - wgt) * uf + wgt * unbC);
       } else {
         let s = 2u * b + side;
         let o0 = select(0u, 1u, b == 0u);
@@ -441,7 +468,7 @@ for (var f = gid.x; f < NF; f += GROUPS * ${WG}u) {
   for (var m = 0u; m < 6u; m++) { let c = nb[m]; if (c != 0.0) { sum += c; accn += c * vel[VA + nbIndex(f, m)]; } }
   let res = src + accn - ap * uf;
   acc += vec4f(abs(res), abs(ap * uf), 0.0, 0.0);
-  let apR = ap / ALPHA;
+  let apR = ap / ALPHA();
   coef[2u * f] = vec4f(apR, nb[0], nb[1], nb[2]);
   coef[2u * f + 1u] = vec4f(nb[3], nb[4], nb[5], src + (apR - ap) * uf);
   dco[VA + f] = Aa * Af / max(apR - sum, 1e-30);
@@ -775,6 +802,38 @@ vel[VA + index] += dco[VA + index] * ext * drv[1];`,
     return { vel: this.vel, stat: this.stat, velOff: this.velOff, nv: this.nv, muOff: this.muOff, muwOff: this.muwOff, drv: this.drv };
   }
 
+  /** Momentum under-relaxation (and optionally the deferred-correction weight) from the next outer
+   *  iteration on; the coarse pressure levels follow after the next batch. */
+  setRelax(alphaU: number, central = this.o.central): void {
+    this.o.alphaU = alphaU;
+    this.o.central = central;
+    this.device.queue.writeBuffer(this.stat, this.rlxOff * 4, Float32Array.of(alphaU, central));
+    this.coarseStale = true;
+  }
+
+  /** Saves (restore false) or restores the velocities, pressure and drive of `saved`. */
+  private copyState(restore: boolean): void {
+    const enc = this.device.createCommandEncoder();
+    const live = [this.vel, this.p, this.drv], sizes = [this.nv * 4, this.cpu.g.n * 8, 16];
+    live.forEach((b, i) => (restore ? enc.copyBufferToBuffer(this.saved[i]!, 0, b, 0, sizes[i]!) : enc.copyBufferToBuffer(b, 0, this.saved[i]!, 0, sizes[i]!)));
+    this.device.queue.submit([enc.finish()]);
+  }
+
+  /** Current momentum under-relaxation (a steady solve's backoff lowers it). */
+  get alphaU(): number {
+    return this.o.alphaU;
+  }
+
+  /** Restarts from the CPU solver's velocities, pressure and d coefficients at momentum relaxation
+   *  `alphaU`: a driver's backoff when the divergence began before the solve's own restart point
+   *  (the RANS spin-up in cht.ts calls solve() in short chunks between SST updates). */
+  restart(alphaU: number): void {
+    this.upload();
+    this.setRelax(alphaU);
+    const levels = this.buildLevels();
+    for (let l = 1; l < levels.length; l++) this.stencil.updateLevel(l, levels[l]!);
+  }
+
   /** Copies the CPU solver's velocities and pressure to the GPU. */
   upload(): void {
     const q = this.device.queue;
@@ -839,6 +898,13 @@ vel[VA + index] += dco[VA + index] * ext * drv[1];`,
     const G = Math.max(...this.groups);
     const history: [number, number][] = [];
     let outer = 0, converged = false, floor = false, sinceRefresh = 0, best = Infinity, bestAt = 0;
+    // Steady solves back off on divergence: restore the starting state, relax momentum harder (x0.7,
+    // down to 0.2) and start again. Unlimited linear upwind can blow up in the start-up transient of
+    // jets into plenums (Qu & Mudawar Re 1454: NaN by outer 80 at alphaU 0.8; converged at 0.6).
+    const backoff = !(this.o.dt > 0);
+    if (backoff) this.copyState(false);
+    // The d coefficients of the coarse pressure levels at the start (refreshed ones may be blown up).
+    const d0 = backoff ? this.cpu.dcoef.map((d) => Float64Array.from(d)) : null;
     while (outer < maxOuter) {
       const enc = this.device.createCommandEncoder();
       const nb = Math.min(this.o.batch, maxOuter - outer);
@@ -857,13 +923,29 @@ vel[VA + index] += dco[VA + index] * ext * drv[1];`,
       const rmass = mass / this.mScale;
       history.push([rmass, rm]);
       if (opts.log && outer % 100 < nb) opts.log(`gpu outer ${outer}: mass ${rmass.toExponential(2)} momentum ${rm.toExponential(2)}`);
-      if (!Number.isFinite(rmass) || !Number.isFinite(rm)) break;
+      if (!Number.isFinite(rmass) || !Number.isFinite(rm)) {
+        if (!backoff || this.o.alphaU <= 0.2) break;
+        const a = Math.max(0.2, 0.7 * this.o.alphaU);
+        opts.log?.(`gpu outer ${outer}: diverged at alphaU ${this.o.alphaU.toFixed(2)}; restarting at ${a.toFixed(2)}`);
+        this.copyState(true);
+        this.setRelax(a);
+        best = Infinity; bestAt = outer;
+        d0!.forEach((d, i) => this.cpu.dcoef[i]!.set(d));
+        const levels = this.buildLevels();
+        for (let l = 1; l < levels.length; l++) this.stencil.updateLevel(l, levels[l]!);
+        sinceRefresh = 0; // coarseStale (setRelax): refreshed from the new d after the next batch
+        continue;
+      }
       if (rm < tol) { converged = true; break; }
       if (rm < 0.9 * best) { best = rm; bestAt = outer; }
       else if (outer - bestAt >= stall) { floor = true; break; }
       if (sinceRefresh >= this.o.refreshEvery || this.coarseStale) { await this.refreshCoarse(); sinceRefresh = 0; this.coarseStale = false; }
     }
     const res: GpuFlowResult = { outer, converged, floor, history };
+    const last = history[history.length - 1];
+    // A diverged (NaN) field: no f64 projection (its pressure solve cannot converge on it and the
+    // geometric-MG fallback would factor a coarse level of the whole problem).
+    if (last && !(Number.isFinite(last[0]) && Number.isFinite(last[1]))) return res;
     if (opts.project !== false) {
       await this.download();
       res.projection = this.cpu.project({ alphaU: this.o.alphaU, central: this.o.central, scheme: this.o.scheme });

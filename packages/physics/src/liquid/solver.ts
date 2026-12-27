@@ -42,12 +42,15 @@ import {
   WG,
   type ShaderConfig,
   openSides,
+  prelude,
 } from "./shaders.js";
 import { referenceMass } from "./stflip.js";
+import { BODY_VEC4, BodyCoupling, bodiesWgsl, type BodyState } from "./bodies.js";
+import { solidStatics } from "./solids.js";
 import { createSeaDeparture, seaDepartureWgsl, seaRelaxWgsl, seaSides, withSeaDeparture } from "./sea.js";
 import { oceanOf, wrapOrigin } from "./ocean.js";
 import { WindowShift } from "./roam.js";
-import { Whitewater, whitewaterRefinement } from "./whitewater.js";
+import { Whitewater, whitewaterTuning } from "./whitewater.js";
 import {
   airAdvectSource,
   cellClosureSource,
@@ -82,6 +85,8 @@ export interface SolverSettings {
    * SPARSE_MIN_CELLS cells only: in a two-phase scene every cell is an unknown. The pressure
    * solve goes sparse only with the multigrid preconditioner. */
   sparseGrid: boolean;
+  /** webgpu-compute-kit's GridPoissonOptions.smoother (default: the kit's). For A/B runs. */
+  pressureSmoother?: "jacobi" | "rbgs";
   /** webgpu-compute-kit's GridPoissonOptions.fusion (default: the kit's). For A/B runs. */
   pressureFusion?: string;
   /** webgpu-compute-kit's GridPoissonOptions.omega (default: the kit's). For A/B runs. */
@@ -178,6 +183,16 @@ export interface SolverSnapshot {
   pressureBudget: number;
   gravity: [number, number, number];
   seaOrigin: [number, number];
+}
+
+/** FlipSolver.saveState's record: the state buffers' bytes in stateBuffers' order, and the CPU side. */
+export interface SavedSolverState {
+  version: 1;
+  scene: string;
+  dims: number[];
+  cpu: { simTime: number; stepCount: number; lastDt: number; maxSpeed: number; numParticles: number; pressureBudget: number; whitewaterActive: boolean; gravity: [number, number, number]; seaOrigin: [number, number] };
+  bodies: BodyState | null;
+  buffers: Uint8Array[];
 }
 
 /** Room for particles added while running (dropped blobs): about 26 fist-sized balls at 32
@@ -280,8 +295,11 @@ export class FlipSolver {
   /** [new face velocities | pre-force face velocities], numFaces each. */
   readonly gridVel: GPUBuffer;
   readonly facePhi: GPUBuffer;
-  /** Each face's open fraction, from the solids (static: computed once, aperturesSource). */
+  /** Each face's open fraction, from the solids (computed once, aperturesSource; round moving
+   * bodies, again every step). */
   private readonly apertures: GPUBuffer;
+  /** Moving rigid bodies (scene.bodies; bodies.ts), or null. */
+  readonly bodies: BodyCoupling | null;
   readonly cellType: GPUBuffer;
 
   simTime = 0;
@@ -427,7 +445,8 @@ export class FlipSolver {
     // A roaming tank's wave generation relaxes towards the wakes round it too (wakes.ts).
     this.seaDeparture = scene.sea?.roam && scene.sea.waves ? createSeaDeparture(device, grid.nx, grid.nz) : null;
     const departure = this.seaDeparture ? { dx: grid.dx, dims: [grid.nx, grid.nz] as [number, number] } : null;
-    const cfg: ShaderConfig = (this.shaderConfig = { solidWgsl: solidOf(scene)?.wgsl, sinkWgsl: scene.sink?.wgsl, twoPhase, narrowBand: band > 0, open: openSides(scene.open), seaSides: seaSides(scene.sea), seaWgsl: scene.sea ? seaRelaxWgsl(oceanOf(scene.sea, scene.gravity, grid.dx), seaSides(scene.sea), [grid.nx * grid.dx, grid.nz * grid.dx]) : undefined, seaDepartureWgsl: departure ? seaDepartureWgsl(departure) : undefined, uniFluids: this.uniFluidsParams ? { ...this.uniFluidsParams, particleRadius: Math.cbrt(3 / (4 * Math.PI * PARTICLES_PER_CELL)) * grid.dx, airBand: openSides(scene.open) ? Math.max(0, Math.round(this.uniFluidsParams.airBand)) : 0 } : undefined });
+    const cfg: ShaderConfig = (this.shaderConfig = { solidWgsl: solidOf(scene)?.wgsl, sinkWgsl: scene.sink?.wgsl, twoPhase, narrowBand: band > 0, open: openSides(scene.open), seaSides: seaSides(scene.sea), seaWgsl: scene.sea ? seaRelaxWgsl(oceanOf(scene.sea, scene.gravity, grid.dx), seaSides(scene.sea), [grid.nx * grid.dx, grid.nz * grid.dx]) : undefined, seaDepartureWgsl: departure ? seaDepartureWgsl(departure) : undefined, uniFluids: this.uniFluidsParams ? { ...this.uniFluidsParams, particleRadius: Math.cbrt(3 / (4 * Math.PI * PARTICLES_PER_CELL)) * grid.dx, airBand: openSides(scene.open) ? Math.max(0, Math.round(this.uniFluidsParams.airBand)) : 0 } : undefined, ...(scene.bodies?.length ? { bodies: { count: scene.bodies.length, wgsl: bodiesWgsl(scene.bodies) } } : {}), ...(scene.speedLimit ? { speedLimit: scene.speedLimit } : {}) });
+    if (scene.bodies?.length && cfg.twoPhase) throw new Error(`${scene.name}: moving bodies need a free surface`);
     const departureView = this.seaDeparture?.createView() ?? null;
 
     // Full FLIP seeds on the CPU (seeding.ts), exactly. The narrow band seeds on the GPU
@@ -438,7 +457,7 @@ export class FlipSolver {
     // Narrow band: room for the band to grow (a collapsing column's surface does, several
     // times over), never past the whole liquid as particles.
     const estimate = band > 0 ? estimateParticles(scene, grid, band) : null;
-    const particleRoom = estimate ? Math.round(Math.min(estimate.full, BAND_HEADROOM * estimate.band)) : this.numParticles;
+    const particleRoom = estimate ? Math.round(Math.min(estimate.full, (scene.bandHeadroom ?? BAND_HEADROOM) * estimate.band)) : this.numParticles;
     // A ball holds (1 / dx)^3 times as many particles at finer cells; capped at a share of the
     // rest of the room, so fine grids do not reserve gigabytes for drops (fewer of them fit).
     const spawnRoom = settings.offline
@@ -486,6 +505,7 @@ export class FlipSolver {
     this.tensionField = createStorageBuffer(device, 3 * tensionCells * 4, 0, "surface tension");
     this.tensionNormals = createStorageBuffer(device, tensionCells * 16, 0, "surface normals");
     this.correctionShift = createStorageBuffer(device, grid.numCells * 4, 0, "volume correction shift");
+    this.apertures = createStorageBuffer(device, grid.numFaces * 4, 0, "apertures");
 
     this.baseParams = {
       dims: [grid.nx, grid.ny, grid.nz],
@@ -510,11 +530,19 @@ export class FlipSolver {
     };
     // (COPY_SRC: film sim caches read the step's uniforms back, so a replay draws with them)
     const params = this.packParams(0.01, 0.01);
-    this.paramsBuffer = device.createBuffer({ size: Math.max(16, Math.ceil(params.byteLength / 16) * 16), usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC, label: "params" });
+    // (then the bodies' block: bodies.ts, BODY_VEC4 vec4s each)
+    const bodyBytes = (scene.bodies?.length ?? 0) * BODY_VEC4 * 16;
+    this.paramsBuffer = device.createBuffer({ size: Math.max(16, Math.ceil(params.byteLength / 16) * 16) + bodyBytes, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC, label: "params" });
     device.queue.writeBuffer(this.paramsBuffer, 0, params);
 
     const pc = this.pipelines;
     const P = this.paramsBuffer;
+    this.bodies = scene.bodies?.length
+      ? new BodyCoupling(device, pc, scene.bodies, grid, scene.gravity, prelude(cfg), { params: P, apertures: this.apertures, cellType: this.cellType, pressure: this.pressureField, velocity: this.gridVel }, cfg)
+      : null;
+    if (this.bodies && scene.bodyMaxStep) this.bodies.maxRigidStep = scene.bodyMaxStep;
+    if (this.bodies && scene.bodiesHitSolids && scene.solid) this.bodies.world.statics.push(...solidStatics(scene.solid, [0, 0], [grid.nx * grid.dx, grid.nz * grid.dx], 2 * grid.dx));
+    if (this.bodies) device.queue.writeBuffer(this.paramsBuffer, SIM_PARAMS.byteSize, this.bodies.pack());
     this.nb =
       band > 0
         ? new NarrowBand(device, pc, cfg, grid, this.capacity, band, this.numParticles, {
@@ -544,11 +572,10 @@ export class FlipSolver {
       void this.syncParticleCount();
     }
     this.whitewater =
-      settings.whitewater === false || twoPhase ? null : new Whitewater(device, pc, cfg, grid, { params: P, gridVel: this.gridVel, cellType: this.cellType }, whitewaterRefinement(scene));
+      settings.whitewater === false || twoPhase ? null : new Whitewater(device, pc, cfg, grid, { params: P, gridVel: this.gridVel, cellType: this.cellType }, whitewaterTuning(scene));
     const k = (key: string, source: string, buffers: GPUBuffer[]) => pc.bind(pc.getPipeline(key, source), [P, ...buffers], key);
     // (The kernels relaxing towards the sea read the wakes too.)
     const kSea = (key: string, source: string, buffers: GPUBuffer[]) => pc.bind(pc.getPipeline(key, source), withSeaDeparture([P, ...buffers], departureView), key);
-    this.apertures = createStorageBuffer(device, grid.numFaces * 4, 0, "apertures");
     {
       const encoder = device.createCommandEncoder();
       const pass = encoder.beginComputePass();
@@ -617,7 +644,7 @@ export class FlipSolver {
       volumeCorrection: k(
         "volume correction",
         volumeCorrectionSource(cfg),
-        cfg.twoPhase ? [this.cellType, this.rhs, this.accum, this.correctionShift] : this.nb ? [this.cellType, this.rhs, this.accum, this.nb.virtualCells] : [this.cellType, this.rhs, this.accum],
+        cfg.twoPhase ? [this.cellType, this.rhs, this.accum, this.correctionShift] : this.nb ? [this.cellType, this.rhs, this.accum, this.nb.virtualCells, this.nb.virtualMass] : [this.cellType, this.rhs, this.accum],
       ),
       airShift: cfg.twoPhase ? k("air shift", airShiftSource(cfg), [this.rhs, this.correctionShift]) : null,
       tension: [
@@ -630,7 +657,7 @@ export class FlipSolver {
       tensionApply: k("tension apply", tensionApplySource(cfg), [this.tensionField, this.tensionNormals, this.faceBeta, this.gridVel]),
       project: ufBuffers
         ? k("project (two fluids)", uniFluidsProjectSource(cfg), [ufBuffers.coef, this.pressureField, ufBuffers.faceFrac, this.apertures, this.gridVel, this.airVel!, this.valid, ...(ufBuffers.airBand ? [ufBuffers.airBand[0]] : [])])
-        : k("project", projectSource(cfg), [this.faceBeta, this.cellType, this.pressureField, this.gridVel, this.valid]),
+        : k("project", projectSource(cfg), [this.faceBeta, this.cellType, this.pressureField, this.gridVel, this.valid, this.apertures]),
       g2pAdvect: kSea("g2p advect", g2pAdvectSource(cfg), [this.positions, this.velocities, this.gridVel, ...(cfg.twoPhase ? [this.facePhi] : [])]),
     };
 
@@ -700,6 +727,7 @@ export class FlipSolver {
         relativeRz: settings.pressureTolerance,
         singular: cfg.twoPhase && !cfg.open && !(cfg.uniFluids && cfg.sinkWgsl),
         sparse: sparse && settings.preconditioner === "multigrid",
+        smoother: settings.pressureSmoother,
         fusion: settings.pressureFusion,
         omega: settings.pressureOmega,
         tailCells: settings.pressureTail,
@@ -832,9 +860,9 @@ export class FlipSolver {
     return steps;
   }
 
-  /** The largest stable step apart from the CFL condition: the capillary limit. */
+  /** The largest step apart from the CFL condition: the capillary limit, and the scene's own (Scene.maxStep). */
   maxStep(): number {
-    return capillaryStep(this.surfaceTension, this.grid.dx, this.scene.airDensity);
+    return Math.min(capillaryStep(this.surfaceTension, this.grid.dx, this.scene.airDensity), this.scene.maxStep ?? Infinity);
   }
 
   /** One ST-FLIP step of size `dt`, in its own submit. */
@@ -857,7 +885,11 @@ export class FlipSolver {
     options: { stopBeforePressure?: boolean } = {},
   ): void {
     const dtPrev = this.stepCount === 0 ? dt : this.lastDt;
+    // The bodies move first (under the water's force of the step before), the water then meets them.
+    const bodies = this.bodies;
+    if (bodies) bodies.advance(dt, this.scene.gravity);
     this.staged.write(encoder, this.paramsBuffer, 0, this.packParams(dt, dtPrev));
+    if (bodies) this.staged.write(encoder, this.paramsBuffer, SIM_PARAMS.byteSize, bodies.pack());
 
     const { grid, kernels: K, pipelines: pc } = this;
     const faces = grid.numFaces;
@@ -885,6 +917,7 @@ export class FlipSolver {
       }
     };
 
+    if (bodies) seq.section("body apertures", (pass) => bodies.encodeApertures(pass));
     const tiledP2G = this.tiledP2G;
     seq.section("p2g", (pass) => (tiledP2G ? tiledP2G.encode(pass, this.numParticles) : pc.runLinear(pass, K.p2g, this.numParticles, WG)));
     if (nb) seq.section("nb deposit", (pass) => nb.encodeDeposit(pass));
@@ -931,6 +964,7 @@ export class FlipSolver {
     }
     this.pressure.maxIterations = this.settings.adaptivePressure ? this.pressureBudget : this.settings.pressureIterations;
     seq.section("pressure solve", (pass) => this.pressure.encode(pass));
+    if (bodies) seq.section("body forces", (pass) => bodies.encodeForces(pass));
     seq.section("project", (pass) => pc.runLinear(pass, K.project, faces, WG));
     if (!this.shaderConfig.twoPhase) seq.section("extrapolate (projected)", extrapolate("new"));
     if (nb) nb.encodeBand(encoder, seq);
@@ -1010,6 +1044,7 @@ export class FlipSolver {
     sz = Math.trunc(sz);
     if (sx === 0 && sz === 0) return;
     this.seaOrigin = [this.seaOrigin[0] + sx * this.grid.dx, this.seaOrigin[1] + sz * this.grid.dx];
+    this.bodies?.shift(sx * this.grid.dx, sz * this.grid.dx);
     const encoder = this.device.createCommandEncoder({ label: "window shift" });
     this.windowShift.encode(encoder, sx, sz);
     // The particles it added, counted in (params and dispatch sizes) for the renderer: until the
@@ -1047,6 +1082,65 @@ export class FlipSolver {
     this.seaOrigin = [...snap.seaOrigin];
   }
 
+  /** The whole simulation state read back to the CPU: snapshot's buffers and CPU fields, the white water's
+   * switch and the bodies' state (BodyCoupling.saveState) with them. A film's --save-state writes it to disk
+   * at the end of a run and --resume-state carries the run on from it (in a solver built for the same scene
+   * at the same resolution: loadState checks the buffers' sizes). */
+  async saveState(): Promise<SavedSolverState> {
+    const bufs = this.stateBuffers();
+    const encoder = this.device.createCommandEncoder({ label: "save state" });
+    const staging = bufs.map((b) => {
+      const st = this.device.createBuffer({ size: b.size, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST, label: `${b.label} save` });
+      encoder.copyBufferToBuffer(b, 0, st, 0, b.size);
+      return st;
+    });
+    this.device.queue.submit([encoder.finish()]);
+    const buffers: Uint8Array[] = [];
+    // (mapped one at a time: a film-scale state is several GB)
+    for (const st of staging) {
+      await st.mapAsync(GPUMapMode.READ);
+      buffers.push(new Uint8Array(st.getMappedRange().slice(0)));
+      st.unmap();
+      st.destroy();
+    }
+    const { simTime, stepCount, lastDt, maxSpeed, numParticles, pressureBudget, whitewaterActive } = this;
+    return {
+      version: 1,
+      scene: this.scene.name,
+      dims: [this.grid.nx, this.grid.ny, this.grid.nz],
+      cpu: { simTime, stepCount, lastDt, maxSpeed, numParticles, pressureBudget, whitewaterActive, gravity: [...this.gravity] as [number, number, number], seaOrigin: [...this.seaOrigin] as [number, number] },
+      bodies: this.bodies?.saveState() ?? null,
+      buffers,
+    };
+  }
+
+  /** Puts back what saveState took (see there). */
+  loadState(s: SavedSolverState): void {
+    if (s.version !== 1) throw new Error(`saved state version ${s.version}, this solver loads 1`);
+    const dims = [this.grid.nx, this.grid.ny, this.grid.nz];
+    if (s.scene !== this.scene.name || s.dims.join() !== dims.join()) throw new Error(`saved state is ${s.scene} at ${s.dims.join("x")}, this solver ${this.scene.name} at ${dims.join("x")}`);
+    const bufs = this.stateBuffers();
+    if (s.buffers.length !== bufs.length) throw new Error(`saved state has ${s.buffers.length} buffers, this solver ${bufs.length}`);
+    bufs.forEach((b, i) => {
+      const d = s.buffers[i]!;
+      if (d.byteLength !== b.size) throw new Error(`saved state buffer ${i} (${b.label}) is ${d.byteLength} bytes, this solver's ${b.size}`);
+      this.device.queue.writeBuffer(b, 0, d.buffer as ArrayBuffer, d.byteOffset, d.byteLength);
+    });
+    const c = s.cpu;
+    this.simTime = c.simTime;
+    this.stepCount = c.stepCount;
+    this.lastDt = c.lastDt;
+    this.maxSpeed = this.pacingSpeed = c.maxSpeed;
+    this.pacingSpeedAt = c.simTime;
+    this.numParticles = c.numParticles;
+    this.pressureBudget = c.pressureBudget;
+    this.whitewaterActive = c.whitewaterActive;
+    this.gravity = [...c.gravity];
+    this.seaOrigin = [...c.seaOrigin];
+    if (this.bodies && s.bodies) this.bodies.loadState(s.bodies);
+    else if (this.bodies || s.bodies) throw new Error("saved state and solver disagree on bodies");
+  }
+
   /** Sizes the next solves from how many iterations the last one needed. A solve that ran out
    * of budget before converging grows it by half (and the margin) rather than jumping to the
    * cap: it was one or two iterations short, typically -- glugging's 6-iteration solves ran
@@ -1077,9 +1171,13 @@ export class FlipSolver {
         { buffer: this.scalars, byteLength: SCALAR.COUNT * 4 },
         { buffer: this.pressure.scalars, byteLength: POISSON_SCALAR.COUNT * 4 },
         ...(nb ? [nb.countRead] : []),
+        ...(this.bodies ? [this.bodies.forceRead] : []),
       ])
-      .then(([values, pressure, counts]) => {
+      .then(([values, pressure, ...rest]) => {
+        const counts = nb ? rest.shift() : undefined;
+        const forces = this.bodies ? rest.shift() : undefined;
         if (nb && counts) this.numParticles = new Uint32Array(counts.buffer)[NB_COUNT.LIVE]!;
+        if (this.bodies && forces) this.bodies.takeForces(forces);
         const speed = values![SCALAR.MAX_SPEED]!;
         if (Number.isFinite(speed)) this.setMaxSpeed(speed);
         this.updatePressureBudget(pressure!);
@@ -1114,6 +1212,7 @@ export class FlipSolver {
     this.pressure.destroy();
     this.maxSpeedReduction.destroy();
     this.apertures.destroy();
+    this.bodies?.destroy();
     this.region?.destroy();
     this.staged.destroy();
     this.readback.destroy();

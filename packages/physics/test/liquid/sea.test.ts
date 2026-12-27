@@ -60,3 +60,19 @@ describe("oceanOf", () => {
     expect(JSON.stringify(oceanOf(sea, g, dx)!.swell)).toBe(JSON.stringify(oceanOf(sea, g, dx)!.swell));
   });
 });
+
+describe("a focused wave group (sea.waves.focus)", () => {
+  const sea = (focus?: { at: [number, number]; t: number; strength: number }) => ({ level: 16, floor: 0, waves: { height: 8, period: 10.5, zone: 60, direction: 0, spread: 4, components: 32, seed: 7, ...(focus ? { focus } : {}) } });
+  const eta = (o: NonNullable<ReturnType<typeof oceanOf>>, x: number, z: number, t: number) => o.swell.reduce((a, w) => a + w.amplitude * Math.cos(w.kx * x + w.kz * z - w.omega * t + w.phase), 0);
+  it("puts every crest at the focus at strength 1, and draws the phases part way at less", () => {
+    const at: [number, number] = [70, 28];
+    const full = oceanOf(sea({ at, t: 64.5, strength: 1 }), g, 1 / 6)!;
+    const sum = full.swell.reduce((a, w) => a + w.amplitude, 0);
+    expect(eta(full, at[0], at[1], 64.5)).toBeCloseTo(sum, 6);
+    const none = oceanOf(sea(), g, 1 / 6)!;
+    const part = oceanOf(sea({ at, t: 64.5, strength: 0.28 }), g, 1 / 6)!;
+    // the same waves, only their phases moved; the crest there grows
+    expect(part.swell.map((w) => [w.kx, w.kz, w.amplitude])).toEqual(none.swell.map((w) => [w.kx, w.kz, w.amplitude]));
+    expect(eta(part, at[0], at[1], 64.5)).toBeGreaterThan(eta(none, at[0], at[1], 64.5) + 1);
+  });
+});

@@ -17,7 +17,7 @@ import type { FlipSolver } from "@stonelab/physics/liquid/solver";
 import { WG } from "@stonelab/physics/liquid/shaders";
 import type { GlassShape } from "@stonelab/physics/liquid/scene";
 import { SunLight } from "./sunlight.js";
-import { Anisotropy } from "./anisotropy.js";
+import { Anisotropy, type AnisotropyOptions } from "./anisotropy.js";
 import { LOOKS, type Look } from "./looks.js";
 import { preethamSky } from "./sky.js";
 import { oceanOf, OceanSurface, wrapOrigin, type Ocean } from "@stonelab/physics/liquid/ocean";
@@ -40,6 +40,46 @@ const FOAM_FULL = 1;
 /** Spray droplets' world radius, in simulation cells. */
 const SPRAY_RADIUS = 0.22;
 const DEPTH_FORMAT: GPUTextureFormat = "depth32float";
+/** Render voxels a slab's density and foam hold beyond the x range it resolves (see FieldSlab): the
+ * resolve's blur reads 2 past it, and a foam particle depositing into it (up to 7 voxels from its
+ * centre) reads the density 2 around that centre. */
+const SLAB_APRON = 12;
+
+/** A slab of the render field along x, built in one pass (encodeFields): a field whose density would
+ * not fit one storage buffer binding (2 GB on the RTX cards here: at render factor 2, a grid of more
+ * than 67 M cells) is splatted and resolved slab by slab through one slab-sized density buffer and one
+ * foam buffer, every particle splatted once per slab. With one slab, the whole field at once. */
+interface FieldSlab {
+  /** Render voxels x it resolves into the field, [x0, x1), and holds in its buffers, [hold0, hold1). */
+  x0: number;
+  x1: number;
+  hold0: number;
+  hold1: number;
+  params: GPUBuffer;
+  splat: BoundKernel;
+  interiorFill: BoundKernel | null;
+  foamSplat: BoundKernel | null;
+  resolve: BoundKernel;
+}
+
+/** Slabs along x for a field of `dims` voxels whose buffers may hold at most `maxVoxels` each: the
+ * fewest that fit, cut on 8-voxel block columns (the resolve's blocks). */
+export function fieldSlabs(dims: readonly [number, number, number], maxVoxels: number): { x0: number; x1: number; hold0: number; hold1: number }[] {
+  const [nx, ny, nz] = dims;
+  if (nx * ny * nz <= maxVoxels) return [{ x0: 0, x1: nx, hold0: 0, hold1: nx }];
+  const width = Math.floor((Math.floor(maxVoxels / (ny * nz)) - 2 * SLAB_APRON) / 8) * 8;
+  if (width < 8) throw new Error(`fieldSlabs: a ${ny} x ${nz} voxel cross-section leaves no room for a slab in ${maxVoxels} voxels`);
+  const count = Math.ceil(nx / width);
+  // (as even as 8-voxel columns allow)
+  const each = Math.ceil(Math.ceil(nx / count) / 8) * 8;
+  const out = [];
+  for (let x0 = 0; x0 < nx; x0 += each) {
+    const x1 = Math.min(nx, x0 + each);
+    out.push({ x0, x1, hold0: Math.max(0, x0 - SLAB_APRON), hold1: Math.min(nx, x1 + SLAB_APRON) });
+  }
+  return out;
+}
+
 /** Time constant (simulated s) of the low-pass on the open sea's edge offset (seaEdgeSource). */
 const SEA_EDGE_TAU = 0.25;
 
@@ -86,6 +126,12 @@ function sprayTint(look: Look): [number, number, number] {
 function skyUniforms(look: Look) {
   const sky = look.sky ? preethamSky(look.sun, look.sky.turbidity, look.sky.brightness) : null;
   const zero: [number, number, number] = [0, 0, 0];
+  // (a gradient sky's cloud deck rides in the daylight sky's unused fields: skyModel 2, skyA its
+  // cover, darkness and billow size, skyB its gap and glow)
+  if (!sky && look.clouds) {
+    const c = look.clouds;
+    return { skyModel: 2, skyA: [c.cover, c.darkness, c.scale] as [number, number, number], skyB: [c.gap ?? 0, c.glow ?? 0, 0] as [number, number, number], skyC: [c.scud ?? 0, c.scudDrift?.[0] ?? 0, c.scudDrift?.[1] ?? 0] as [number, number, number], skyD: zero, skyE: zero, skyZenith: zero, skyScale: 0 };
+  }
   return {
     skyModel: sky ? 1 : 0,
     skyA: sky?.A ?? zero,
@@ -107,6 +153,11 @@ export interface LiquidRendererOptions {
   renderFactor?: number;
   /** Sky, sun, ground and water (looks.ts; default: the studio). */
   look?: Look;
+  /** The splats' anisotropy (anisotropy.ts; default: its own). */
+  anisotropy?: AnisotropyOptions;
+  /** The most render voxels the field's density and foam buffers hold (FieldSlab; default: what one
+   * storage buffer binding takes). Fewer build the field in more slabs: less memory, a splat per slab. */
+  slabVoxels?: number;
 }
 
 /** Builds the liquid surface from the solver's particles each frame and raymarches it. */
@@ -120,19 +171,20 @@ export class LiquidRenderer {
   readonly fieldFormat: FieldFormat;
   /** Each particle's splat: where, and its ellipsoid. */
   private readonly anisotropy: Anisotropy;
-  /** Per particle (atomic) or, with the solver's ParticleTiles, per tile. */
-  private readonly splat: BoundKernel;
+  /** Whether the splats carry spray shares (AnisotropyOptions.sprayBelow). */
+  private readonly sprayShares: boolean;
+  /** The field's slabs (FieldSlab), each with its kernels: the splat, per particle (atomic) or, with the
+   * solver's ParticleTiles, per tile; the narrow band's grid-carried virtual region as full liquid (it has
+   * no particles); the white water's foam; and the resolve into the field. */
+  private readonly slabs: FieldSlab[];
   private readonly tiledSplat: boolean;
-  /** Narrow band: the grid-carried virtual region as full liquid (it has no particles). */
-  private readonly interiorFill: BoundKernel | null;
-  private readonly resolve: BoundKernel;
   private readonly blockCount: number;
   private readonly blocks: GPUBuffer;
   private readonly occupancy: GPUBuffer;
   private readonly dilate: BoundKernel;
-  /** White water (when the solver has it): the foam accumulator and its splat. */
+  /** White water (when the solver has it): the foam accumulator (one slab's), and whether it is splatted. */
   private readonly foam: GPUBuffer | null;
-  private readonly foamSplat: BoundKernel | null;
+  private readonly foamSplat: boolean;
   /** The flow at cell centres for the foam's lace (flowSource), and its kernel (white water only). */
   private readonly flow: GPUTexture;
   private readonly flowKernel: BoundKernel | null;
@@ -209,7 +261,9 @@ export class LiquidRenderer {
     this.renderDims = [g.nx * factor, g.ny * factor, g.nz * factor];
     this.voxel = g.dx / factor;
     this.domain = [g.nx * g.dx, g.ny * g.dx, g.nz * g.dx];
-    const voxelCount = this.renderDims[0] * this.renderDims[1] * this.renderDims[2];
+    const slabs = fieldSlabs(this.renderDims, Math.min(options.slabVoxels ?? Infinity, Math.floor(device.limits.maxStorageBufferBindingSize / 4)));
+    // (the density and foam buffers: the widest slab's voxels)
+    const voxelCount = Math.max(...slabs.map((s) => s.hold1 - s.hold0)) * this.renderDims[1] * this.renderDims[2];
 
     this.density = createStorageBuffer(device, voxelCount * 4, 0, "splat density");
     this.field = device.createTexture({
@@ -224,42 +278,67 @@ export class LiquidRenderer {
     // the radial poly6 splat, 4*pi*R^3 * 16/315.
     const particlesPerVoxel = PARTICLES_PER_CELL / factor ** 3;
     const fullDensity = particlesPerVoxel * 4 * Math.PI * radius ** 3 * (16 / 315);
-    this.renderParams = createUniformBuffer(
-      device,
-      RENDER_PARAMS.pack({
-        dims: this.renderDims,
-        voxel: this.voxel,
-        radius,
-        invFullDensity: 1 / fullDensity,
-        scale: SPLAT_SCALE,
-        // Foam reads 1 at FOAM_FULL white-water particles per voxel at the default factor (per
-        // volume: finer voxels hold fewer each).
-        foamNorm: (factor / RENDER_FACTOR) ** 3 / (FOAM_SCALE * FOAM_FULL),
-      }),
-      "render params",
-    );
+    const paramsFor = (slab: [number, number, number, number]) =>
+      createUniformBuffer(
+        device,
+        RENDER_PARAMS.pack({
+          dims: this.renderDims,
+          voxel: this.voxel,
+          radius,
+          invFullDensity: 1 / fullDensity,
+          scale: SPLAT_SCALE,
+          // Foam reads 1 at FOAM_FULL white-water particles per voxel at the default factor (per
+          // volume: finer voxels hold fewer each).
+          foamNorm: (factor / RENDER_FACTOR) ** 3 / (FOAM_SCALE * FOAM_FULL),
+          slab,
+        }),
+        "render params",
+      );
+    // (the whole field's: the occupancy's, and the only slab's when there is one)
+    this.renderParams = paramsFor([0, this.renderDims[0], 0, 0]);
 
     const pc = this.pipelines;
-    this.anisotropy = new Anisotropy(device, pc, solver);
-    const splatBuffers = [solver.paramsBuffer, this.renderParams, this.anisotropy.shapes, this.density];
+    this.anisotropy = new Anisotropy(device, pc, solver, options.anisotropy);
+    this.sprayShares = !!options.anisotropy?.sprayBelow;
     const tiles = solver.particleTiles;
     this.tiledSplat = tiles !== null && factor === RENDER_FACTOR;
-    this.splat = tiles && this.tiledSplat
-      ? pc.bind(pc.getPipeline("tiled splat", tiledSplatSource(solver.shaderConfig, tiles.numTiles, factor, radius)), [...splatBuffers, ...tiles.lists], "tiled splat")
-      : pc.bind(pc.getPipeline("splat", splatSource(solver.shaderConfig)), splatBuffers, "splat");
-    this.interiorFill = solver.nb
-      ? pc.bind(
-          pc.getPipeline("interior fill", interiorFillSource(solver.shaderConfig, factor, Math.round(fullDensity * SPLAT_SCALE))),
-          [solver.paramsBuffer, this.renderParams, solver.nb.virtualCells, this.density],
-          "interior fill",
-        )
-      : null;
     const whitewater = solver.whitewater;
     this.foam = whitewater ? createStorageBuffer(device, voxelCount * 4, 0, "foam") : null;
-    this.foamSplat =
-      whitewater && this.foam
-        ? pc.bind(pc.getPipeline(`foam splat ${whitewater.capacity}`, foamSplatSource(whitewater.capacity)), [this.renderParams, whitewater.positions, whitewater.velocities, this.foam, this.density], "foam splat")
-        : null;
+    this.foamSplat = whitewater !== null;
+    // Which 8x8x4-voxel blocks of the field hold anything (resolveSource), dilated for the
+    // marches' empty-space skipping (occupancySource).
+    this.blockCount = Math.ceil(this.renderDims[0] / 8) * Math.ceil(this.renderDims[1] / 8) * Math.ceil(this.renderDims[2] / 4);
+    this.blocks = createStorageBuffer(device, this.blockCount * 4, 0, "field blocks");
+    this.occupancy = createStorageBuffer(device, this.blockCount * 4, 0, "field occupancy");
+    const fieldView = this.field.createView();
+    this.slabs = slabs.map((s) => {
+      const params = slabs.length === 1 ? this.renderParams : paramsFor([s.hold0, s.hold1, s.x0 / 8, 0]);
+      const splatBuffers = [solver.paramsBuffer, params, this.anisotropy.shapes, this.density];
+      return {
+        ...s,
+        params,
+        splat:
+          tiles && this.tiledSplat
+            ? pc.bind(pc.getPipeline("tiled splat", tiledSplatSource(solver.shaderConfig, tiles.numTiles, factor, radius)), [...splatBuffers, ...tiles.lists], "tiled splat")
+            : pc.bind(pc.getPipeline("splat", splatSource(solver.shaderConfig)), splatBuffers, "splat"),
+        interiorFill: solver.nb
+          ? pc.bind(
+              pc.getPipeline("interior fill", interiorFillSource(solver.shaderConfig, factor, Math.round(fullDensity * SPLAT_SCALE))),
+              [solver.paramsBuffer, params, solver.nb.virtualCells, this.density],
+              "interior fill",
+            )
+          : null,
+        foamSplat:
+          whitewater && this.foam
+            ? pc.bind(pc.getPipeline(`foam splat ${whitewater.capacity}`, foamSplatSource(whitewater.capacity)), [params, whitewater.positions, whitewater.velocities, this.foam, this.density], "foam splat")
+            : null,
+        resolve: pc.bind(
+          pc.getPipeline(`resolve${this.foam ? " + foam" : ""} ${this.fieldFormat}`, resolveSource(this.foam !== null, this.fieldFormat)),
+          [params, this.density, fieldView, this.blocks, ...(this.foam ? [this.foam] : [])],
+          "resolve",
+        ),
+      };
+    });
     this.flow = device.createTexture({
       label: "flow",
       dimension: "3d",
@@ -270,16 +349,6 @@ export class LiquidRenderer {
     this.flowKernel = this.foamSplat
       ? pc.bind(pc.getPipeline("flow", flowSource(solver.shaderConfig)), [solver.paramsBuffer, solver.gridVel, this.flow.createView()], "flow")
       : null;
-    // Which 8x8x4-voxel blocks of the field hold anything (resolveSource), dilated for the
-    // marches' empty-space skipping (occupancySource).
-    this.blockCount = Math.ceil(this.renderDims[0] / 8) * Math.ceil(this.renderDims[1] / 8) * Math.ceil(this.renderDims[2] / 4);
-    this.blocks = createStorageBuffer(device, this.blockCount * 4, 0, "field blocks");
-    this.occupancy = createStorageBuffer(device, this.blockCount * 4, 0, "field occupancy");
-    this.resolve = pc.bind(
-      pc.getPipeline(`resolve${this.foam ? " + foam" : ""} ${this.fieldFormat}`, resolveSource(this.foam !== null, this.fieldFormat)),
-      [this.renderParams, this.density, this.field.createView(), this.blocks, ...(this.foam ? [this.foam] : [])],
-      "resolve",
-    );
     this.dilate = pc.bind(pc.getPipeline("occupancy", occupancySource()), [this.renderParams, this.blocks, this.occupancy], "occupancy");
 
     const solids = solidOf(solver.scene);
@@ -327,7 +396,8 @@ export class LiquidRenderer {
         ocean: this.ocean,
         seaSides: this.seaSides,
         domain: this.domain,
-        zone: sea.waves.zone,
+        // (the narrowest side's: a zone's water is forced towards the sea's, so it hands over smoothly)
+        zone: sea.waves.zoneSides ? Math.min(...sea.waves.zoneSides) : sea.waves.zone,
         level: sea.level,
         field: this.field,
         seaEdge: this.seaEdge,
@@ -500,6 +570,7 @@ fn main(@builtin(global_invocation_id) gid: vec3u) {
   /** Frees the renderer's GPU memory (benchmarks build many sizes in one process). */
   destroy(): void {
     for (const b of [this.density, this.blocks, this.occupancy, this.renderParams, this.viewBuffer, this.glassBuffer, this.pickParams, this.pickResult]) b.destroy();
+    for (const slab of this.slabs) if (slab.params !== this.renderParams) slab.params.destroy();
     this.foam?.destroy();
     this.depth?.destroy();
     this.neural?.destroy();
@@ -637,35 +708,42 @@ fn main(@builtin(global_invocation_id) gid: vec3u) {
       this.device.queue.writeBuffer(this.seaEdgeParams, 0, new Float32Array([t, 1 - Math.exp(-dt / SEA_EDGE_TAU), ...wrapOrigin(this.solver.seaOrigin)]));
     }
 
-    encoder.clearBuffer(this.density);
-    if (this.foam) encoder.clearBuffer(this.foam);
     this.sun.clear(encoder);
     const tiles = this.tiledSplat ? this.solver.particleTiles : null;
     tiles?.clear(encoder);
     this.anisotropy.clear(encoder);
-    const seq = new PassSequence(encoder, profiler);
+    let seq = new PassSequence(encoder, profiler);
     // The open sea first: the sun pass and the raymarch read it.
     if (this.oceanSurface) seq.section("ocean", (pass) => this.oceanSurface!.encode(pass));
     seq.section("splat shapes", (pass) => this.anisotropy.encode(pass));
-    seq.section("splat", (pass) => {
-      // Re-bucketed from the positions drawn: the last step's buckets predate its advection.
-      if (tiles) {
-        tiles.encode(pass, this.solver.numParticles);
-        tiles.dispatchTiles(pass, this.splat);
-      } else {
-        this.pipelines.runLinear(pass, this.splat, this.solver.numParticles, WG);
-      }
-      if (this.interiorFill) this.pipelines.runLinear(pass, this.interiorFill, this.renderDims[0] * this.renderDims[1] * this.renderDims[2], WG);
-      const whitewater = this.solver.whitewater;
-      if (this.foamSplat && whitewater && this.solver.whitewaterActive) {
-        this.pipelines.runLinear(pass, this.foamSplat, whitewater.capacity, WG);
-        const g = this.solver.grid;
-        this.pipelines.run(pass, this.flowKernel!, Math.ceil(g.nx / 4), Math.ceil(g.ny / 4), Math.ceil(g.nz / 4));
-      }
-    });
-    const [dx, dy, dz] = this.renderDims;
-    seq.section("smooth + resolve", (pass) => {
-      this.pipelines.run(pass, this.resolve, Math.ceil(dx / 8), Math.ceil(dy / 8), Math.ceil(dz / 4));
+    const whitewater = this.solver.whitewater;
+    const foamLive = this.foamSplat && whitewater !== null && this.solver.whitewaterActive;
+    if (tiles || foamLive) {
+      seq.section("splat setup", (pass) => {
+        // Re-bucketed from the positions drawn: the last step's buckets predate its advection.
+        if (tiles) tiles.encode(pass, this.solver.numParticles);
+        if (foamLive) {
+          const g = this.solver.grid;
+          this.pipelines.run(pass, this.flowKernel!, Math.ceil(g.nx / 4), Math.ceil(g.ny / 4), Math.ceil(g.nz / 4));
+        }
+      });
+    }
+    const [, dy, dz] = this.renderDims;
+    for (const slab of this.slabs) {
+      // (buffer clears between compute passes)
+      seq.end();
+      seq = new PassSequence(encoder, profiler);
+      encoder.clearBuffer(this.density);
+      if (this.foam) encoder.clearBuffer(this.foam);
+      seq.section("splat", (pass) => {
+        if (tiles) tiles.dispatchTiles(pass, slab.splat);
+        else this.pipelines.runLinear(pass, slab.splat, this.solver.numParticles, WG);
+        if (slab.interiorFill) this.pipelines.runLinear(pass, slab.interiorFill, (slab.hold1 - slab.hold0) * dy * dz, WG);
+        if (foamLive && slab.foamSplat) this.pipelines.runLinear(pass, slab.foamSplat, whitewater!.capacity, WG);
+      });
+      seq.section("smooth + resolve", (pass) => this.pipelines.run(pass, slab.resolve, Math.ceil((slab.x1 - slab.x0) / 8), Math.ceil(dy / 8), Math.ceil(dz / 4)));
+    }
+    seq.section("occupancy", (pass) => {
       this.pipelines.runLinear(pass, this.dilate, this.blockCount, WG);
       if (this.seaEdgeKernel) this.pipelines.run(pass, this.seaEdgeKernel, 1);
     });
@@ -715,6 +793,17 @@ fn main(@builtin(global_invocation_id) gid: vec3u) {
       /** The white water's particles (null: the scene has none), and whether they are live this frame. */
       whitewater: this.solver.whitewater,
       whitewaterActive: this.solver.whitewaterActive,
+      /** The simulation particles' splat shapes (anisotropy.ts), for torn water drawn as spray. */
+      particles: {
+        params: this.solver.paramsBuffer,
+        positions: this.solver.positions,
+        virtualCells: this.solver.nb?.virtualCells ?? null,
+        shapes: this.anisotropy.shapes,
+        capacity: this.solver.capacity,
+        config: this.solver.shaderConfig,
+        sprayShares: this.sprayShares,
+        grid: { nx: this.solver.grid.nx, ny: this.solver.grid.ny, nz: this.solver.grid.nz, dx: this.solver.grid.dx },
+      },
     };
   }
 

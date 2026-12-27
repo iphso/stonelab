@@ -92,7 +92,11 @@ export interface Ocean {
   /** The sea bed under the relaxation zone; depth = level - floor. */
   floor: number;
   depth: number;
+  /** The relaxation zone's length (the longest side's, with zoneSides), and per side (x0, x1, z0, z1). */
   zone: number;
+  zoneSides: [number, number, number, number];
+  /** sea.waves.zoneProfile (default 3.5). */
+  zoneProfile: number;
   /** Seconds over which the waves grow to full height. */
   ramp: number;
   swell: SwellWave[];
@@ -109,6 +113,17 @@ export interface Ocean {
   variance: { total: number; swell: number };
   seed: number;
   detail: number;
+  /** The way the waves travel (radians from +x towards +z), and the wind behind them (m/s; 0: none). */
+  direction: number;
+  wind: number;
+  /** Choppiness (sea.waves.chop): the swell's horizontal displacement, a multiple of its height. */
+  chop: number;
+  /** sea.waves.settle (s), or undefined. */
+  settle?: number;
+  /** The renderer's seam width (sea.waves.seam), or undefined for its default. */
+  seam?: number;
+  /** Per-side seam widths (sea.waves.seamSides: x0, x1, z0, z1), or undefined. */
+  seamSides?: [number, number, number, number];
 }
 
 /** Angular frequency of a wave of wavenumber k in depth d, with surface tension. */
@@ -193,7 +208,15 @@ export function oceanOf(sea: Sea, gravity: number, dx: number): Ocean | null {
     const kz = Math.round((k0 * Math.sin(theta)) / lattice) * lattice;
     if (kx === 0 && kz === 0) kx = lattice;
     const k = Math.hypot(kx, kz);
-    swell.push({ kx, kz, omega: Math.sqrt(gravity * k * Math.tanh(k * depth)), amplitude: Math.sqrt((2 * swellVariance) / count), phase: 2 * Math.PI * rand() });
+    const om = Math.sqrt(gravity * k * Math.tanh(k * depth));
+    let phase = 2 * Math.PI * rand();
+    if (w.focus) {
+      // the phase that puts this crest at the focus then, and the random one drawn towards it
+      const pf = om * w.focus.t - kx * w.focus.at[0] - kz * w.focus.at[1];
+      const d = Math.atan2(Math.sin(phase - pf), Math.cos(phase - pf));
+      phase = pf + (1 - w.focus.strength) * d;
+    }
+    swell.push({ kx, kz, omega: om, amplitude: Math.sqrt((2 * swellVariance) / count), phase });
   }
 
   // Detail, per unit wavenumber area: S(omega) D(theta) d(omega)/dk / k.
@@ -212,7 +235,9 @@ export function oceanOf(sea: Sea, gravity: number, dx: number): Ocean | null {
     level: sea.level,
     floor: sea.floor,
     depth,
-    zone: w.zone,
+    zone: w.zoneSides ? Math.max(...w.zoneSides) : w.zone,
+    zoneSides: w.zoneSides ? [...w.zoneSides] : [w.zone, w.zone, w.zone, w.zone],
+    zoneProfile: w.zoneProfile ?? 3.5,
     ramp: RAMP_PERIODS * w.period,
     swell,
     kCut,
@@ -223,6 +248,12 @@ export function oceanOf(sea: Sea, gravity: number, dx: number): Ocean | null {
     variance: { total: (w.height * w.height) / 16, swell: swellVariance },
     seed,
     detail: w.detail ?? 1,
+    direction: theta0,
+    wind: w.wind ?? 0,
+    chop: w.chop ?? 0,
+    ...(w.seam !== undefined ? { seam: w.seam } : {}),
+    ...(w.seamSides !== undefined ? { seamSides: w.seamSides } : {}),
+    ...(w.settle !== undefined ? { settle: w.settle } : {}),
   };
 }
 
@@ -258,13 +289,90 @@ export function swellWgsl(ocean: Ocean | null, origin = "vec2f(0.0)"): string {
   if (!ocean || ocean.swell.length === 0) {
     return /* wgsl */ `
 const SWELL_REACH: f32 = 0.0;
+const SWELL_SIGMA: f32 = 0.0;
+const SEA_WIND: vec3f = vec3f(1.0, 0.0, 0.0);
 fn swellRamp(t: f32) -> f32 { return 0.0; }
 fn swellHeight(xz: vec2f, t: f32) -> f32 { return 0.0; }
 fn swellGradient(xz: vec2f, t: f32) -> vec2f { return vec2f(0.0); }
 fn swellGradientFiltered(xz: vec2f, t: f32, footprint: f32) -> vec2f { return vec2f(0.0); }
 fn swellLaplacian(xz: vec2f, t: f32) -> f32 { return 0.0; }
-fn swellVelocity(xz: vec2f, zb: f32, t: f32) -> vec3f { return vec3f(0.0); }`;
+fn swellVelocity(xz: vec2f, zb: f32, t: f32) -> vec3f { return vec3f(0.0); }
+fn swellFold(xz: vec2f, t: f32) -> f32 { return 1.0; }
+fn swellRest(xz: vec2f, t: f32) -> vec2f { return xz; }`;
   }
+  const linear = swellLinearWgsl(ocean, origin);
+  if (!(ocean.chop > 0)) return `${linear}\nfn swellFold(xz: vec2f, t: f32) -> f32 { return 1.0; }\nfn swellRest(xz: vec2f, t: f32) -> vec2f { return xz; }`;
+  // Choppy: the linear waves describe the water by where it rests (its circles' centres); the
+  // surface at xz is that of the water whose rest position x0 is carried to xz.
+  const rest = linear.replace(/fn swell(Height|Gradient|GradientFiltered|Laplacian|Velocity)\(/g, "fn swell$1Rest(");
+  return /* wgsl */ `${rest}
+// Choppy waves (sea.waves.chop): the water resting at x0 stands displaced sideways by
+// -chop sum(k^ a sin(phase)) -- each wave's crest drawn in from both sides, its trough opened out
+// (Tessendorf 2001, section 4.6) --, which is Gerstner's (1802) circling water at chop 1. Grows
+// with the waves (swellRamp).
+const SWELL_CHOP: f32 = ${f(ocean.chop)};
+// The displacement of the water resting at x0, and its Jacobian less the identity (d/dx0; xx, xz,
+// zz: it is symmetric), each wave's tilt fading as swellGradientFiltered's does past footprint.
+struct SwellShift { d: vec2f, j: vec3f };
+fn swellShift(x0: vec2f, t: f32, footprint: f32) -> SwellShift {
+  var d = vec2f(0.0);
+  var j = vec3f(0.0);
+  for (var i = 0u; i < SWELL_N; i = i + 1u) {
+    let k = SWELL_B[i].y;
+    let wavelength = 6.2831853 / k;
+    let a = SWELL_A[i].w * (1.0 - smoothstep(wavelength / 8.0, wavelength / 3.0, footprint));
+    let theta = swellPhase(i, x0, t);
+    let kv = SWELL_A[i].xy;
+    d = d - kv * (a * sin(theta) / k);
+    j = j - vec3f(kv.x * kv.x, kv.x * kv.y, kv.y * kv.y) * (a * cos(theta) / k);
+  }
+  let s = SWELL_CHOP * swellRamp(t);
+  return SwellShift(d * s, j * s);
+}
+// The rest position of the water now at xz: Newton on x0 + d(x0) = xz, from xz. Where the surface
+// folds over (a crest drawn past itself) there is more than one; the Jacobian is held invertible.
+fn swellRest(xz: vec2f, t: f32) -> vec2f {
+  var x0 = xz;
+  for (var n = 0; n < 4; n = n + 1) {
+    let sh = swellShift(x0, t, 0.0);
+    let r = x0 + sh.d - xz;
+    let a = 1.0 + sh.j.x;
+    let c = 1.0 + sh.j.z;
+    let det = max(a * c - sh.j.y * sh.j.y, 0.25);
+    x0 = x0 - vec2f(c * r.x - sh.j.y * r.y, a * r.y - sh.j.y * r.x) / det;
+  }
+  return x0;
+}
+// A slope (d eta / d x0) at the rest position as the displaced surface's (d eta / d x): J^-1 g.
+// Where it folds (det J <= 0) the slope is held steep but finite.
+fn swellSlope(j: vec3f, g: vec2f) -> vec2f {
+  let a = 1.0 + j.x;
+  let c = 1.0 + j.z;
+  let det = max(a * c - j.y * j.y, 0.15);
+  return vec2f(c * g.x - j.y * g.y, a * g.y - j.y * g.x) / det;
+}
+fn swellHeight(xz: vec2f, t: f32) -> f32 { return swellHeightRest(swellRest(xz, t), t); }
+fn swellGradient(xz: vec2f, t: f32) -> vec2f {
+  let x0 = swellRest(xz, t);
+  return swellSlope(swellShift(x0, t, 0.0).j, swellGradientRest(x0, t));
+}
+fn swellGradientFiltered(xz: vec2f, t: f32, footprint: f32) -> vec2f {
+  let x0 = swellRest(xz, t);
+  return swellSlope(swellShift(x0, t, footprint).j, swellGradientFilteredRest(x0, t, footprint));
+}
+fn swellLaplacian(xz: vec2f, t: f32) -> f32 { return swellLaplacianRest(swellRest(xz, t), t); }
+// The water at xz moves as the water resting at x0 does (Gerstner's surface velocity is Airy's).
+fn swellVelocity(xz: vec2f, zb: f32, t: f32) -> vec3f { return swellVelocityRest(swellRest(xz, t), zb, t); }
+// How the surface at xz is squeezed: the Jacobian's determinant, 1 for flat water, falling to 0
+// and below where a crest folds over -- where a wind sea breaks into whitecaps.
+fn swellFold(xz: vec2f, t: f32) -> f32 {
+  let j = swellShift(swellRest(xz, t), t, 0.0).j;
+  return (1.0 + j.x) * (1.0 + j.z) - j.y * j.y;
+}`;
+}
+
+/** swellWgsl's linear waves, at their rest positions. */
+function swellLinearWgsl(ocean: Ocean, origin: string): string {
   const n = ocean.swell.length;
   const d = ocean.depth;
   return /* wgsl */ `
@@ -279,6 +387,9 @@ var<private> SWELL_B: array<vec4f, ${n}> = array<vec4f, ${n}>(${ocean.swell
     .join(", ")});
 // The swell never reaches further than this from the still level (all its waves' crests at once).
 const SWELL_REACH: f32 = ${f(ocean.swell.reduce((s, w) => s + w.amplitude, 0))};
+// The swell's standard deviation of height (m), and the wind: its way (x, z) and speed (m/s).
+const SWELL_SIGMA: f32 = ${f(Math.sqrt(ocean.variance.swell))};
+const SEA_WIND: vec3f = vec3f(${f(Math.cos(ocean.direction))}, ${f(Math.sin(ocean.direction))}, ${f(ocean.wind)});
 fn swellRamp(t: f32) -> f32 { return smoothstep(0.0, ${f(ocean.ramp)}, t); }
 fn swellPhase(i: u32, xz: vec2f, t: f32) -> f32 { return dot(SWELL_A[i].xy, xz + ${origin}) - SWELL_A[i].z * t + SWELL_B[i].x; }
 fn swellHeight(xz: vec2f, t: f32) -> f32 {
@@ -324,6 +435,8 @@ const DETAIL_WG = 64;
 /** How far (m) the swell map reaches out from the tank's sides (beyond, the swell is summed
  * where it is needed). */
 const SWELL_MAP_REACH = 8;
+/** Over how much of the swell map's edge (m) its heights hand over to the sum's (swellMapWgsl). */
+const MAP_HANDOVER = 2;
 
 /** Where the swell map lies: its lower corner (x, z), texel size (m), and size in texels. */
 export interface SwellMapRect {
@@ -577,7 +690,13 @@ export function swellMapWgsl(ocean: Ocean | null, rect: SwellMapRect | null, sam
   return /* wgsl */ `
 fn swellAt(xz: vec2f, t: f32) -> vec3f {
   let uv = (xz - vec2f(${f(rect.min[0])}, ${f(rect.min[1])})) / vec2f(${f(rect.dims[0] * rect.texel)}, ${f(rect.dims[1] * rect.texel)});
-  if (all(uv >= vec2f(0.0)) && all(uv <= vec2f(1.0))) { return textureSampleLevel(swellMap, ${sampler}, uv, 0.0).xyz; }
-  return vec3f(swellHeight(xz, t), swellGradient(xz, t));
+  if (any(uv < vec2f(0.0)) || any(uv > vec2f(1.0))) { return vec3f(swellHeight(xz, t), swellGradient(xz, t)); }
+  let map = textureSampleLevel(swellMap, ${sampler}, uv, 0.0).xyz;
+  // Handing over to the sum across the map's last metres, not at its edge: the map's bilinear
+  // heights differ from the sum's by a few millimetres at a choppy sea's sharp crests -- a step
+  // that caught the sky as a bright line.
+  let edge = min(min(uv.x, 1.0 - uv.x) * ${f(rect.dims[0] * rect.texel)}, min(uv.y, 1.0 - uv.y) * ${f(rect.dims[1] * rect.texel)});
+  if (edge >= ${f(MAP_HANDOVER)}) { return map; }
+  return mix(vec3f(swellHeight(xz, t), swellGradient(xz, t)), map, smoothstep(0.0, ${f(MAP_HANDOVER)}, edge));
 }`;
 }

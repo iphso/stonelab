@@ -24,6 +24,7 @@
     "dev:heat": "npm run dev -w @stonelab/app-heat",
     "dev:coldplate": "npm run dev -w @stonelab/app-coldplate",
     "dev:print": "npm run dev -w @stonelab/app-print",
+    "test:browser": "node scripts/browser-check.mjs",
     "vdb": "vite-node packages/render/scripts/cache-vdb.ts --",
     "dev:twofluid": "npm run dev -w @stonelab/app-twofluid"
   },

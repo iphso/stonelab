@@ -13,6 +13,7 @@ import {
   syntheticProblem,
   periodicProblem,
   vCycle,
+  vCycleRbgs,
   type Dims,
   type Level,
 } from "../../src/poisson-reference.js";
@@ -79,8 +80,9 @@ const PROBLEMS: { name: string; dims: Dims; options: Parameters<typeof synthetic
   { name: "pool and ball, odd sizes", dims: [53, 34, 27], options: { open: true }, singular: false, liquid: poolAndBall },
 ];
 const CASES = PROBLEMS.flatMap((p) => [false, true].map((sparse) => ({ ...p, sparse })));
+const SMOOTHERS = ["jacobi", "rbgs"] as const;
 
-describe.each(CASES)("GridPoissonSolver on the GPU: $name, sparse $sparse", ({ dims, options, singular, liquid, sparse }) => {
+describe.each(CASES.flatMap((c) => SMOOTHERS.map((smoother) => ({ ...c, smoother }))))("GridPoissonSolver on the GPU: $name, sparse $sparse, $smoother", ({ dims, options, singular, liquid, sparse, smoother }) => {
   const base = syntheticProblem(dims, options);
   const level = liquid ? onlyWhere(base, liquid(dims)) : base;
   const b = randomRhs(level, 3);
@@ -93,14 +95,14 @@ describe.each(CASES)("GridPoissonSolver on the GPU: $name, sparse $sparse", ({ d
     const unknowns = level.flags.reduce((s, f) => s + f, 0);
     const mean = input.reduce((s, v) => s + v, 0) / unknowns;
     for (let c = 0; c < input.length; c++) if (level.flags[c]) input[c]! -= mean;
-    const expected = vCycle(levels, levels.map(inverseDiagonal), input);
-    const { z } = await gpuSolve(level, input, { maxIterations: 0, singular, sparse });
+    const expected = (smoother === "rbgs" ? vCycleRbgs : vCycle)(levels, levels.map(inverseDiagonal), input);
+    const { z } = await gpuSolve(level, input, { maxIterations: 0, singular, sparse, smoother });
     expect(relativeDifference(z, expected)).toBeLessThan(1e-5);
   });
 
   it("converges as far as the CPU reference", async () => {
-    const reference = solveReference(level, b, { preconditioner: "multigrid", maxIterations: 40, singular });
-    const { x, iterations } = await gpuSolve(level, b, { maxIterations: 40, singular, sparse });
+    const reference = solveReference(level, b, { preconditioner: "multigrid", maxIterations: 40, singular, smoother });
+    const { x, iterations } = await gpuSolve(level, b, { maxIterations: 40, singular, sparse, smoother });
     const residual = relativeResidual(level, b, x, singular);
     expect(residual).toBeLessThan(Math.max(10 * reference.relativeResidual, 1e-4));
     // The ITERATIONS scalar counts the iterations that did work: the reference's count,
@@ -112,8 +114,8 @@ describe.each(CASES)("GridPoissonSolver on the GPU: $name, sparse $sparse", ({ d
   it("leaves a converged solve untouched by spare iterations", async () => {
     // relativeRz 1e-6 (Tide's) converges in a handful of iterations; the spare ones of a
     // 30-iteration budget must skip (CONTROL_WGSL) without changing x.
-    const tight = await gpuSolve(level, b, { maxIterations: 30, singular, sparse, relativeRz: 1e-6 });
-    const exact = await gpuSolve(level, b, { maxIterations: tight.iterations, singular, sparse, relativeRz: 1e-6 });
+    const tight = await gpuSolve(level, b, { maxIterations: 30, singular, sparse, smoother, relativeRz: 1e-6 });
+    const exact = await gpuSolve(level, b, { maxIterations: tight.iterations, singular, sparse, smoother, relativeRz: 1e-6 });
     expect(tight.iterations).toBeLessThan(30);
     expect(Array.from(tight.x)).toEqual(Array.from(exact.x));
   });
@@ -124,8 +126,10 @@ describe.each(CASES)("GridPoissonSolver on the GPU: $name, sparse $sparse", ({ d
 const VARIANTS: { name: string; options: Partial<GridPoissonOptions>; maxIterations: number }[] = [
   { name: "no fusion", options: { fusion: "none" }, maxIterations: 40 },
   { name: "V-cycle fusion only", options: { fusion: "smooth,prolong" }, maxIterations: 40 },
-  { name: "no tail", options: { tailCells: 0 }, maxIterations: 40 },
+  { name: "no tail", options: { smoother: "jacobi", tailCells: 0 }, maxIterations: 40 },
   { name: "Jacobi", options: { preconditioner: "jacobi" }, maxIterations: 300 },
+  { name: "red-black, no tail", options: { smoother: "rbgs", tailCells: 0 }, maxIterations: 40 },
+  { name: "red-black, one sweep", options: { smoother: "rbgs", sweeps: 1 }, maxIterations: 40 },
 ];
 describe.each(VARIANTS.flatMap((v) => PROBLEMS.slice(0, 2).map((p) => ({ ...v, problem: p }))))(
   "GridPoissonSolver on the GPU: $name, $problem.name",
@@ -141,7 +145,7 @@ describe.each(VARIANTS.flatMap((v) => PROBLEMS.slice(0, 2).map((p) => ({ ...v, p
   },
 );
 
-describe("GridPoissonSolver on the GPU: sparse, liquid moving between solves", () => {
+describe.each(SMOOTHERS)("GridPoissonSolver on the GPU: sparse, liquid moving between solves, %s", (smoother) => {
   it("solves each layout and leaves x = 0 off the unknowns", async () => {
     const dims: Dims = [45, 30, 26];
     const base = syntheticProblem(dims, { open: true });
@@ -157,7 +161,7 @@ describe("GridPoissonSolver on the GPU: sparse, liquid moving between solves", (
     device.queue.writeBuffer(beta, 0, base.beta as Float32Array<ArrayBuffer>);
     // A stale x everywhere: the first solve must clear it off the unknowns too.
     device.queue.writeBuffer(x, 0, Float32Array.from({ length: n }, (_, c) => Math.sin(c)));
-    const solver = new GridPoissonSolver(device, new PipelineCache(device), dims, { beta, flags, rhs, x }, { maxIterations: 40, sparse: true });
+    const solver = new GridPoissonSolver(device, new PipelineCache(device), dims, { beta, flags, rhs, x }, { maxIterations: 40, sparse: true, smoother });
     for (const level of layouts) {
       const b = randomRhs(level, 5);
       device.queue.writeBuffer(flags, 0, Uint32Array.from(level.flags));
@@ -209,11 +213,12 @@ const PERIODIC: { name: string; level: () => Level }[] = [
   { name: "periodic box 20x16x12", level: () => periodicProblem([20, 16, 12]) },
 ];
 const PERIODIC_VARIANTS: { name: string; options: Partial<GridPoissonOptions>; maxIterations: number }[] = [
-  { name: "default", options: {}, maxIterations: 60 },
+  { name: "damped Jacobi", options: { smoother: "jacobi" }, maxIterations: 60 },
   { name: "no fusion", options: { fusion: "none" }, maxIterations: 60 },
   { name: "fused CG", options: { fusion: "smooth,prolong,block,cg" }, maxIterations: 60 },
-  { name: "no tail", options: { tailCells: 0 }, maxIterations: 60 },
+  { name: "no tail", options: { smoother: "jacobi", tailCells: 0 }, maxIterations: 60 },
   { name: "Jacobi", options: { preconditioner: "jacobi" }, maxIterations: 600 },
+  { name: "red-black", options: { smoother: "rbgs" }, maxIterations: 60 },
 ];
 describe.each(PERIODIC.flatMap((p) => PERIODIC_VARIANTS.map((v) => ({ ...v, problem: p }))))(
   "GridPoissonSolver on the GPU, periodic: $problem.name, $name",
@@ -222,7 +227,7 @@ describe.each(PERIODIC.flatMap((p) => PERIODIC_VARIANTS.map((v) => ({ ...v, prob
     const b = randomRhs(level, 5);
     const periodic = level.periodic!;
     it("converges as far as the CPU reference", async () => {
-      const reference = solveReference(level, b, { preconditioner: options.preconditioner ?? "multigrid", maxIterations, singular: true });
+      const reference = solveReference(level, b, { preconditioner: options.preconditioner ?? "multigrid", maxIterations, singular: true, smoother: options.smoother });
       const { x, iterations } = await gpuSolve(level, b, { ...options, maxIterations, singular: true, periodic });
       expect(relativeResidual(level, b, x, true)).toBeLessThan(Math.max(10 * reference.relativeResidual, 1e-4));
       if (!options.preconditioner) expect(Math.abs(iterations - reference.iterations)).toBeLessThanOrEqual(2);
@@ -235,7 +240,7 @@ describe.each(PERIODIC.flatMap((p) => PERIODIC_VARIANTS.map((v) => ({ ...v, prob
         const unknowns = level.flags.reduce((s, f) => s + f, 0);
         const mean = input.reduce((s, v) => s + v, 0) / unknowns;
         for (let c = 0; c < input.length; c++) if (level.flags[c]) input[c]! -= mean;
-        const expected = vCycle(levels, levels.map(inverseDiagonal), input);
+        const expected = (options.smoother === "rbgs" ? vCycleRbgs : vCycle)(levels, levels.map(inverseDiagonal), input);
         const { z } = await gpuSolve(level, input, { ...options, maxIterations: 0, singular: true, periodic });
         expect(relativeDifference(z, expected)).toBeLessThan(1e-5);
       });
@@ -247,5 +252,25 @@ describe("GridPoissonSolver periodic: option checks", () => {
   it("rejects sparse with periodic axes", async () => {
     const level = periodicProblem([16, 16, 16], { radius: 6.5 });
     await expect(gpuSolve(level, randomRhs(level, 1), { maxIterations: 4, singular: true, sparse: true, periodic: level.periodic })).rejects.toThrow(/periodic/);
+  });
+  it("defaults to red-black, and to Jacobi where the colouring can't wrap or Jacobi's options are set", () => {
+    const make = (dims: Dims, options: Partial<GridPoissonOptions>) => {
+      const buffer = () => createStorageBuffer(device, 4 * 4 * (dims[0] + 1) * (dims[1] + 1) * (dims[2] + 1));
+      const io = { beta: buffer(), flags: buffer(), rhs: buffer(), x: buffer() };
+      const solver = new GridPoissonSolver(device, new PipelineCache(device), dims, io, { maxIterations: 1, ...options });
+      const { smoother } = solver;
+      solver.destroy();
+      for (const b of Object.values(io)) b.destroy();
+      return smoother;
+    };
+    expect(make([32, 32, 32], {})).toBe("rbgs");
+    expect(make([33, 32, 32], {})).toBe("rbgs");
+    expect(make([33, 32, 32], { periodic: [true, false, false] })).toBe("jacobi");
+    expect(make([32, 32, 32], { fusion: "none" })).toBe("jacobi");
+    expect(make([32, 32, 32], { preconditioner: "jacobi" })).toBe("jacobi");
+  });
+  it("rejects red-black on an odd periodic axis", async () => {
+    const level = periodicProblem([17, 16, 16]);
+    await expect(gpuSolve(level, randomRhs(level, 1), { maxIterations: 4, singular: true, smoother: "rbgs", periodic: level.periodic })).rejects.toThrow(/even number/);
   });
 });

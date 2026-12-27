@@ -61,6 +61,7 @@ struct U {
   eye: vec4f,
   vpPrev: mat4x4f,
   vpNext: mat4x4f,
+  origin: vec4i,     // the network's (0, 0) in the frame (a tile's corner, its halo included; 0 untiled)
 }
 @group(0) @binding(0) var<uniform> u: U;
 @group(0) @binding(1) var<storage, read> cur: array<f32>;
@@ -108,8 +109,8 @@ fn main(@builtin(global_invocation_id) gi: vec3u, @builtin(num_workgroups) nw: v
   let w = u.dims.z;
   let h = u.dims.w;
   if (g.x >= w * h) { return; }
-  let px = i32(g.x % w);
-  let py = i32(g.x / w);
+  let px = i32(g.x % w) + u.origin.x;
+  let py = i32(g.x / w) + u.origin.y;
   let W = f32(u.dims.x);
   let H = f32(u.dims.y);
   let c = load(0u, px, py);
@@ -124,8 +125,8 @@ fn main(@builtin(global_invocation_id) gi: vec3u, @builtin(num_workgroups) nw: v
   let E0 = max(E, vec3f(0.0));
   sg[0] = S0.x; sg[1] = S0.y; sg[2] = S0.z; sg[3] = E0.x; sg[4] = E0.y; sg[5] = E0.z;
   // the camera ray through this pixel's centre, out to its depth
-  let xc = f32(min(px, i32(u.dims.x) - 1)) + 0.5;
-  let yc = f32(min(py, i32(u.dims.y) - 1)) + 0.5;
+  let xc = f32(clamp(px, 0, i32(u.dims.x) - 1)) + 0.5;
+  let yc = f32(clamp(py, 0, i32(u.dims.y) - 1)) + 0.5;
   let mid = u.invVP * vec4f(xc / W * 2.0 - 1.0, 1.0 - yc / H * 2.0, 0.5, 1.0);
   let rd = normalize(mid.xyz / mid.w - u.eye.xyz);
   let vel = vec3f(c[14], c[15], c[16]) * u.misc.y;
@@ -318,7 +319,8 @@ function compositeSource(last: boolean): string {
 @group(0) @binding(1) var<storage, read> fine: array<f32>;   // 8 a pixel (kernelSource)
 @group(0) @binding(2) var<storage, read> coarse: array<f32>; // 8 a pixel: rgb, rgb at half resolution
 @group(0) @binding(3) var<storage, read_write> res: array<f32>;
-${last ? "@group(0) @binding(4) var out: texture_storage_2d<rgba16float, write>;" : ""}
+${last ? `@group(0) @binding(4) var out: texture_storage_2d<rgba16float, write>;
+@group(0) @binding(5) var<uniform> tile: array<vec4i, 2>; // origin in the frame, interior x0, y0; interior x1, y1, frame W, H` : ""}
 @compute @workgroup_size(${WG})
 fn main(@builtin(global_invocation_id) gi: vec3u, @builtin(num_workgroups) nw: vec3u) {
   let g = vec3u(gi.x + gi.y * nw.x * ${WG}u, gi.z, 0u);
@@ -337,7 +339,13 @@ fn main(@builtin(global_invocation_id) gi: vec3u, @builtin(num_workgroups) nw: v
     o[k] = fine[g.x * 8u + k] + a * (coarse[ci * 8u + k] - low);
     res[g.x * 8u + k] = o[k];
   }
-  ${last ? `if (x < dims.z && y < dims.w) { textureStore(out, vec2u(x, y), vec4f(o[0] + o[3], o[1] + o[4], o[2] + o[5], 1.0)); }` : ""}
+  ${last ? `let xi = i32(x);
+  let yi = i32(y);
+  let fx = xi + tile[0].x;
+  let fy = yi + tile[0].y;
+  if (xi >= tile[0].z && yi >= tile[0].w && xi < tile[1].x && yi < tile[1].y && fx < tile[1].z && fy < tile[1].w) {
+    textureStore(out, vec2u(u32(fx), u32(fy)), vec4f(o[0] + o[3], o[1] + o[4], o[2] + o[5], 1.0));
+  }` : ""}
 }`;
 }
 
@@ -366,13 +374,20 @@ function inverse4(m: ArrayLike<number>): Float32Array {
 
 interface Stage { pipeline: GPUComputePipeline; group: GPUBindGroup; groups: [number, number, number] }
 
+/** A tile's halo (pixels, a multiple of 8): past the U-Net's reach (3x3 convolutions down three halvings and back,
+ * and its kernels), so a tiled frame matches the whole one away from the frame's own edges. */
+export const TILE_HALO = 96;
+
 /** Workgroups for n pixels (x, y; past the 65535 limit) and z channel groups. */
 function grid(n: number, z = 1): [number, number, number] {
   const g = Math.ceil(n / WG);
   return [Math.min(g, 32768), Math.ceil(g / 32768), z];
 }
 
-/** The trained denoiser on one GPU device, for frames of W x H (the network runs at the next multiple of 8). */
+/** The trained denoiser on one GPU device, for frames of W x H (the network runs at the next multiple of 8). With
+ * `tile` (pixels, a multiple of 8): the network runs tile by tile, each tile with a halo of TILE_HALO pixels on
+ * every side (the U-Net's reach) that is computed and thrown away, so its buffers are a tile's, not the frame's
+ * (4K in about a quarter of the memory); the frame's features are read where each tile sits. */
 export class FireDenoiser {
   readonly W: number;
   readonly H: number;
@@ -381,7 +396,10 @@ export class FireDenoiser {
   private readonly weights: DenoiseWeights;
   private readonly tensors = new Map<string, GPUBuffer>();
   private readonly buffers: GPUBuffer[] = [];
-  private readonly inputUniform: GPUBuffer;
+  private readonly inputUniforms: GPUBuffer[];
+  private readonly tileUniforms: GPUBuffer[];
+  /** Per tile: origin x, y; interior x0, y0, x1, y1 (network pixels); frame W, H. */
+  private readonly tiles: number[][];
   private stages: Stage[] = [];
   private inputPipe: GPUComputePipeline;
   private readonly sig: GPUBuffer[];
@@ -393,12 +411,22 @@ export class FireDenoiser {
 
   /** `net`: the network's own size (multiples of 8; default W and H rounded up, the frame's edge
    * repeated), for checking against PyTorch on a crop. */
-  constructor(private readonly device: GPUDevice, weights: DenoiseWeights, W: number, H: number, net?: [number, number]) {
+  constructor(private readonly device: GPUDevice, weights: DenoiseWeights, W: number, H: number, net?: [number, number], tile?: number) {
     this.weights = weights;
     this.W = W;
     this.H = H;
-    this.w = net?.[0] ?? Math.ceil(W / 8) * 8;
-    this.h = net?.[1] ?? Math.ceil(H / 8) * 8;
+    const t = tile ? Math.ceil(tile / 8) * 8 : 0;
+    const tiled = t > 0 && (t < W || t < H);
+    this.w = tiled ? Math.min(t, Math.ceil(W / 8) * 8) + 2 * TILE_HALO : (net?.[0] ?? Math.ceil(W / 8) * 8);
+    this.h = tiled ? Math.min(t, Math.ceil(H / 8) * 8) + 2 * TILE_HALO : (net?.[1] ?? Math.ceil(H / 8) * 8);
+    // the tiles: the network's corner in the frame and the interior it writes (all of it, untiled)
+    const tw = this.w - 2 * TILE_HALO, th = this.h - 2 * TILE_HALO;
+    this.tiles = tiled
+      ? Array.from({ length: Math.ceil(H / th) * Math.ceil(W / tw) }, (_, k) => {
+          const i = k % Math.ceil(W / tw), j = Math.floor(k / Math.ceil(W / tw));
+          return [i * tw - TILE_HALO, j * th - TILE_HALO, TILE_HALO, TILE_HALO, TILE_HALO + tw, TILE_HALO + th, W, H];
+        })
+      : [[0, 0, 0, 0, W, H, W, H]];
     const raw = Uint8Array.from(atob(weights.data), (c) => c.charCodeAt(0));
     const f = new Float32Array(raw.buffer);
     let off = 0;
@@ -428,7 +456,12 @@ export class FireDenoiser {
       return b;
     };
     const dims = [0, 1, 2, 3].map(dimsBuf);
-    this.inputUniform = this.buffer(256, "denoise input", GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST);
+    this.inputUniforms = this.tiles.map(() => this.buffer(272, "denoise input", GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST));
+    this.tileUniforms = this.tiles.map((tl) => {
+      const b = this.buffer(32, "denoise tile", GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST);
+      device.queue.writeBuffer(b, 0, new Int32Array(tl));
+      return b;
+    });
     this.inp = act(0, IN, "denoise input");
     this.sig = [0, 1, 2].map((l) => this.buffer(px(l) * 18 * 4, "denoise signals"));
     this.mask = [0, 1, 2].map((l) => this.buffer(px(l) * 4 * 4, "denoise masks"));
@@ -522,7 +555,7 @@ export class FireDenoiser {
    * storage texture, W x H): the scattered light and the emission, denoised and summed. `spp`: the
    * frames' samples per pixel. */
   encode(encoder: GPUCommandEncoder, target: GPUTextureView, cur: DenoiseFrame, prev: DenoiseFrame | null, next: DenoiseFrame | null, spp: number): void {
-    const u = new Float32Array(64);
+    const u = new Float32Array(68);
     new Uint32Array(u.buffer).set([this.W, this.H, this.w, this.h], 0);
     u.set([1 / Math.sqrt(spp), this.weights.gasWarp, prev ? 1 : 0, next ? 1 : 0], 4);
     u.set([prev ? prev.simTime - cur.simTime : 0, next ? next.simTime - cur.simTime : 0, 0, 0], 8);
@@ -530,24 +563,28 @@ export class FireDenoiser {
     u.set([...Array.from(cur.eye).slice(0, 3), 1], 28);
     u.set(Array.from((prev ?? cur).viewProj), 32);
     u.set(Array.from((next ?? cur).viewProj), 48);
-    this.device.queue.writeBuffer(this.inputUniform, 0, u);
-    const inGroup = this.device.createBindGroup({
-      layout: this.inputPipe.getBindGroupLayout(0),
-      entries: [this.inputUniform, cur.features, (prev ?? cur).features, (next ?? cur).features, this.inp, this.sig[0]!, this.mask[0]!].map((buffer, binding) => ({ binding, resource: { buffer } })),
-    });
-    const outGroup = this.device.createBindGroup({ layout: this.outStage!.layout, entries: [...this.outStage!.entries, { binding: 4, resource: target }] });
     const pass = encoder.beginComputePass({ label: "denoise" });
-    pass.setPipeline(this.inputPipe);
-    pass.setBindGroup(0, inGroup);
-    pass.dispatchWorkgroups(...grid(this.w * this.h));
-    for (const s of this.stages) {
-      pass.setPipeline(s.pipeline);
-      pass.setBindGroup(0, s.group);
-      pass.dispatchWorkgroups(...s.groups);
-    }
-    pass.setPipeline(this.outStage!.pipeline);
-    pass.setBindGroup(0, outGroup);
-    pass.dispatchWorkgroups(...grid(this.w * this.h));
+    // tile after tile through the same buffers (dispatches in a pass run in order)
+    this.tiles.forEach((tl, k) => {
+      new Int32Array(u.buffer).set([tl[0]!, tl[1]!, 0, 0], 64);
+      this.device.queue.writeBuffer(this.inputUniforms[k]!, 0, u);
+      const inGroup = this.device.createBindGroup({
+        layout: this.inputPipe.getBindGroupLayout(0),
+        entries: [this.inputUniforms[k]!, cur.features, (prev ?? cur).features, (next ?? cur).features, this.inp, this.sig[0]!, this.mask[0]!].map((buffer, binding) => ({ binding, resource: { buffer } })),
+      });
+      const outGroup = this.device.createBindGroup({ layout: this.outStage!.layout, entries: [...this.outStage!.entries, { binding: 4, resource: target }, { binding: 5, resource: { buffer: this.tileUniforms[k]! } }] });
+      pass.setPipeline(this.inputPipe);
+      pass.setBindGroup(0, inGroup);
+      pass.dispatchWorkgroups(...grid(this.w * this.h));
+      for (const s of this.stages) {
+        pass.setPipeline(s.pipeline);
+        pass.setBindGroup(0, s.group);
+        pass.dispatchWorkgroups(...s.groups);
+      }
+      pass.setPipeline(this.outStage!.pipeline);
+      pass.setBindGroup(0, outGroup);
+      pass.dispatchWorkgroups(...grid(this.w * this.h));
+    });
     pass.end();
   }
 

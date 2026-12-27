@@ -1,0 +1,13 @@
+# Rung 22 consistency runs, 2026-12-16 (this solver; OpenFOAM in openfoam/results_2026-12-16.txt)
+## laminar Re 500, INLET=lam (after the fix; before: K 2.719 2.536 2.511 at 20 40 60)
+n20 vs OpenFOAM n40: ALL 280 pts: RMS W 0.0471  RMS V,U 0.0129   K ours 2.7224  OpenFOAM 2.5180  (+8.1%)
+n40 vs OpenFOAM n40: ALL 280 pts: RMS W 0.0112  RMS V,U 0.0033   K ours 2.5367  OpenFOAM 2.5180  (+0.7%)
+n60 (before the fix) vs OpenFOAM n40: ALL 280 pts: RMS W 0.0084  RMS V,U 0.0019   K ours 2.5108  OpenFOAM 2.5180  (-0.3%)
+## turbulent n20 before the fix (ENERGY=1)
+energy: flux 0.4672 wall 0.2561 diffusion 0.1130 convection 0.0965 (K 0.525)
+## OpenFOAM nut frozen in (FROZEN=), n20 before the fix: K 0.519, flux 0.4878
+## inviscid Re 1e6 INLET=uniform: convection numerical dissipation
+before: n20 0.0986 (K 0.174, unconverged), n40 0.0821 (unconverged)
+closed face = along-axis neighbours only: n20 0.0296, n40 0.0302
+final (paired): n20 0.0142 (converged)
+## MINFRAC 0.3 / 0.5 (before the fix): K 0.788 / 0.937

@@ -65,6 +65,19 @@ describe("EdgeSimulation (coupled Sol2D + 2-D gas)", () => {
     after.tubes.forEach((t, k) => (t.molecules ?? []).forEach((x, i) => expect(x / before.tubes[k].molecules![i]).toBeCloseTo(1, 12)));
   }, 120_000);
 
+  it("warmStart: the plasma march's first step ramps up after clean solves and the coupled state matches the cold march", () => {
+    const o = { steps: 2000, dt0: 1e-6, steadyDt: 1e3 };
+    const cold = new EdgeSimulation(cfg({ mol: false }), start), warm = new EdgeSimulation(cfg({ mol: false }), start);
+    const starts: number[] = [];
+    let rc, rw;
+    for (let k = 0; k < 3; k++) { rc = cold.iterate(o); rw = warm.iterate({ ...o, warmStart: true }); starts.push(rw.dtStart); expect(rc.dtStart).toBe(1e-6); }
+    expect(starts[0]).toBe(1e-6);
+    expect(starts[2]).toBeGreaterThan(starts[0]);
+    expect(rw!.plasmaSteady).toBe(true);
+    expect(rw!.plasmaSteps).toBeLessThan(rc!.plasmaSteps);
+    expect(Math.abs(rw!.fuel / rc!.fuel - 1)).toBeLessThan(1e-3);
+  }, 300_000);
+
   it("plasma only: the hand-offs hold and the fuel balance is (1 - R) target + far loss", () => {
     const sim = new EdgeSimulation(cfg({ gas: false }), start);
     sim.iterate(STEPS);

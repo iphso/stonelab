@@ -1,0 +1,87 @@
+{
+ "scene": "stormShip",
+ "detail": 1.5,
+ "preroll": 60,
+ "look": "storm",
+ "shake": {
+  "auto": true,
+  "gain": 13,
+  "maxAmp": 2.5
+ },
+ "lookTweak": {
+  "fog": 0.0007
+ },
+ "timeline": {
+  "defaults": {
+   "simSpeed": 1
+  },
+  "shots": [
+   {
+    "id": "storm-ship",
+    "duration": 11.0,
+    "camera": [
+     {
+      "at": 0,
+      "pos": [
+       230,
+       18.5,
+       -20
+      ],
+      "target": [
+       92.7,
+       17.8,
+       34.3
+      ],
+      "fov": 18
+     },
+     {
+      "at": 8,
+      "pos": [
+       224,
+       18.9,
+       -17
+      ],
+      "target": [
+       91.5,
+       17.9,
+       34.0
+      ],
+      "fov": 17.5
+     }
+    ]
+   }
+  ]
+ },
+ "render": "pathtrace",
+ "pathtrace": {
+  "samples": 32,
+  "seaDetail": 1,
+  "seaFoam": 1,
+  "sprayDensity": 0.8,
+  "sunRadius": 2,
+  "sprayBreakup": 1,
+  "mist": 0.0005,
+  "rain": 1,
+  "foamLace": 1,
+  "foamSolid": 5,
+  "laceScale": 1.2,
+  "laceMin": 0.9,
+  "sprayFloor": 0.7
+ },
+ "post": {
+  "bloom": 0.02,
+  "vignette": 0.25,
+  "exposure": 1.1,
+  "contrast": 1.6,
+  "saturation": 0.9,
+  "shadowTint": [
+   0.9,
+   0.97,
+   1.06
+  ],
+  "foreground": 0.35
+ },
+ "ship": {
+  "wet": 0.8
+ }
+}

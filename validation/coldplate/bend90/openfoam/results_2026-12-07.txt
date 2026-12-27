@@ -1,0 +1,47 @@
+# residualControl p 1e-7 U 1e-8 (8 MPI ranks)
+{"case": "h2", "h": 2.0, "cells": 44400, "iters": 193, "converged": true, "s": 2.86, "rmsU": 0.0914, "dpK": 1.091}
+  xH=-0.50    RMS(U/Vb) 0.056  max |dU| 0.136  (50 pts)  point-sum exp/ours 1.002
+  xH=-0.25    RMS(U/Vb) 0.080  max |dU| 0.209  (50 pts)  point-sum exp/ours 1.033
+  theta=30    RMS(U/Vb) 0.067  max |dU| 0.113  (50 pts)  point-sum exp/ours 1.031
+  theta=60    RMS(U/Vb) 0.096  max |dU| 0.244  (50 pts)  point-sum exp/ours 1.038
+  theta=77.5  RMS(U/Vb) 0.107  max |dU| 0.233  (50 pts)  point-sum exp/ours 1.062
+  xH=+0.25    RMS(U/Vb) 0.122  max |dU| 0.345  (50 pts)  point-sum exp/ours 1.071
+  xH=+0.40    RMS(U/Vb) 0.116  max |dU| 0.358  (50 pts)  point-sum exp/ours 1.056
+  xH=+2.50    RMS(U/Vb) 0.062  max |dU| 0.225  (50 pts)  point-sum exp/ours 0.992
+{"case": "h1", "h": 1.0, "cells": 356000, "iters": 217, "converged": true, "s": 38.04, "rmsU": 0.0697, "dpK": 1.061}
+  xH=-0.50    RMS(U/Vb) 0.056  max |dU| 0.146  (50 pts)  point-sum exp/ours 0.991
+  xH=-0.25    RMS(U/Vb) 0.076  max |dU| 0.209  (50 pts)  point-sum exp/ours 1.022
+  theta=30    RMS(U/Vb) 0.054  max |dU| 0.108  (50 pts)  point-sum exp/ours 1.017
+  theta=60    RMS(U/Vb) 0.072  max |dU| 0.199  (50 pts)  point-sum exp/ours 1.013
+  theta=77.5  RMS(U/Vb) 0.087  max |dU| 0.201  (50 pts)  point-sum exp/ours 1.030
+  xH=+0.25    RMS(U/Vb) 0.069  max |dU| 0.174  (50 pts)  point-sum exp/ours 1.037
+  xH=+0.40    RMS(U/Vb) 0.067  max |dU| 0.205  (50 pts)  point-sum exp/ours 1.022
+  xH=+2.50    RMS(U/Vb) 0.070  max |dU| 0.197  (50 pts)  point-sum exp/ours 0.977
+{"case": "h0.6667", "h": 0.6667, "cells": 1200600, "iters": 307, "converged": true, "s": 218.35, "rmsU": 0.0669, "dpK": 1.053}
+  xH=-0.50    RMS(U/Vb) 0.056  max |dU| 0.148  (50 pts)  point-sum exp/ours 0.989
+  xH=-0.25    RMS(U/Vb) 0.076  max |dU| 0.210  (50 pts)  point-sum exp/ours 1.020
+  theta=30    RMS(U/Vb) 0.052  max |dU| 0.112  (50 pts)  point-sum exp/ours 1.014
+  theta=60    RMS(U/Vb) 0.068  max |dU| 0.208  (50 pts)  point-sum exp/ours 1.008
+  theta=77.5  RMS(U/Vb) 0.080  max |dU| 0.187  (50 pts)  point-sum exp/ours 1.023
+  xH=+0.25    RMS(U/Vb) 0.063  max |dU| 0.138  (50 pts)  point-sum exp/ours 1.030
+  xH=+0.40    RMS(U/Vb) 0.065  max |dU| 0.216  (50 pts)  point-sum exp/ours 1.016
+  xH=+2.50    RMS(U/Vb) 0.070  max |dU| 0.189  (50 pts)  point-sum exp/ours 0.975
+# residualControl p 1e-5 U 1e-6 (8 MPI ranks)
+{"case": "h1", "h": 1.0, "cells": 356000, "iters": 176, "converged": true, "s": 22.37, "rmsU": 0.0697, "dpK": 1.061}
+  xH=-0.50    RMS(U/Vb) 0.056  max |dU| 0.146  (50 pts)  point-sum exp/ours 0.991
+  xH=-0.25    RMS(U/Vb) 0.076  max |dU| 0.209  (50 pts)  point-sum exp/ours 1.022
+  theta=30    RMS(U/Vb) 0.054  max |dU| 0.108  (50 pts)  point-sum exp/ours 1.017
+  theta=60    RMS(U/Vb) 0.072  max |dU| 0.199  (50 pts)  point-sum exp/ours 1.013
+  theta=77.5  RMS(U/Vb) 0.087  max |dU| 0.201  (50 pts)  point-sum exp/ours 1.030
+  xH=+0.25    RMS(U/Vb) 0.069  max |dU| 0.174  (50 pts)  point-sum exp/ours 1.037
+  xH=+0.40    RMS(U/Vb) 0.067  max |dU| 0.205  (50 pts)  point-sum exp/ours 1.022
+  xH=+2.50    RMS(U/Vb) 0.070  max |dU| 0.197  (50 pts)  point-sum exp/ours 0.977
+{"case": "h0.6667", "h": 0.6667, "cells": 1200600, "iters": 261, "converged": true, "s": 157.29, "rmsU": 0.0669, "dpK": 1.053}
+  xH=-0.50    RMS(U/Vb) 0.056  max |dU| 0.148  (50 pts)  point-sum exp/ours 0.989
+  xH=-0.25    RMS(U/Vb) 0.076  max |dU| 0.210  (50 pts)  point-sum exp/ours 1.020
+  theta=30    RMS(U/Vb) 0.052  max |dU| 0.112  (50 pts)  point-sum exp/ours 1.014
+  theta=60    RMS(U/Vb) 0.068  max |dU| 0.208  (50 pts)  point-sum exp/ours 1.008
+  theta=77.5  RMS(U/Vb) 0.080  max |dU| 0.187  (50 pts)  point-sum exp/ours 1.023
+  xH=+0.25    RMS(U/Vb) 0.063  max |dU| 0.138  (50 pts)  point-sum exp/ours 1.030
+  xH=+0.40    RMS(U/Vb) 0.065  max |dU| 0.216  (50 pts)  point-sum exp/ours 1.016
+  xH=+2.50    RMS(U/Vb) 0.070  max |dU| 0.189  (50 pts)  point-sum exp/ours 0.975

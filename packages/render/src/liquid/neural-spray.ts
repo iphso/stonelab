@@ -254,7 +254,7 @@ ${mlpWgsl("decoder", w.D)}
 fn skyDome(rd: vec3f) -> vec3f {
   let up = clamp(rd.y, -1.0, 1.0);
   var col = mix(view.horizon, view.zenith, pow(max(up, 0.0), 0.6));
-  if (view.skyModel > 0.5) { col = physicalSky(normalize(vec3f(rd.x, max(rd.y, 0.0), rd.z))); }
+  if (view.skyModel > 0.5 && view.skyModel < 1.5) { col = physicalSky(normalize(vec3f(rd.x, max(rd.y, 0.0), rd.z))); }
   let sun = max(dot(rd, view.lightDir), 0.0);
   col = col + view.sunColor * view.sunGlow * (pow(sun, 6.0) * 0.6 + pow(sun, 1.5) * 0.15) * exp(-max(up, 0.0) * 5.0);
   col = mix(col, view.below, smoothstep(0.0, -0.3, up));

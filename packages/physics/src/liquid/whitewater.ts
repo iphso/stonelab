@@ -78,8 +78,189 @@ export function whitewaterRefinement(scene: { cellsPerMeter: number; baseCellsPe
  * to 6 s): peak 54k at 48 cells/m and 283k at 80/m, ~2.75 s in -- 4-8x under this; a busier
  * scene only recycles its oldest foam sooner. (Was 5x this: 2-5% of the ring was ever alive,
  * and advect visits every slot every step.) */
-export function whitewaterCapacity(grid: GridLayout): number {
-  return Math.round(Math.min(4e6, Math.max(2e5, 2e5 * (1 / (32 * grid.dx)) ** 2)));
+export function whitewaterCapacity(grid: GridLayout, scale = 1): number {
+  const tide = Math.round(Math.min(4e6, Math.max(2e5, 2e5 * (1 / (32 * grid.dx)) ** 2)));
+  // A scene at a larger scale has a wider surface, in cells, than a tank: room for as many per
+  // surface column as the tanks', up to 16M.
+  return scale > 1 ? Math.max(tide, Math.min(16e6, 24 * grid.nx * grid.nz)) : tide;
+}
+
+/** What the white water's tuning (the constants above, set on ~1 m tanks at each scene's own
+ * resolution) is scaled by for a scene. */
+export interface WhitewaterTuning {
+  /** whitewaterRefinement: how much finer than its own resolution the grid is. */
+  refinement: number;
+  /** The scene's length scale against the ~1 m tanks (Scene.scale): by Froude similarity, speeds
+   * scale by its square root, kinetic energy by it, times (lifetimes, rates' seconds) by its
+   * square root, and vorticity (1/s) by one over it. */
+  scale: number;
+  /** The wind (m/s, along x and z): spray in the air is dragged towards it, and foam drifts with
+   * a few percent of it (wind drift). Zero: still air. */
+  wind: [number, number];
+  /** A wind sea's whitecaps (scenes whose sea has waves and wind): see WHITECAP_RATE. */
+  whitecaps?: { level: number; amplitude: number; orbital: number; wind: number };
+  /** The ring's capacity, when the scene sets it (Scene.whitewaterSlots): unset, whitewaterCapacity. */
+  slots?: number;
+  /** Spray thrown off moving hulls (scenes with two-way coupled bodies): see HULL_SLAM. */
+  hulls?: boolean;
+  /** With hulls: the impact sheet (Scene.hullImpact; see HullImpact). */
+  hullImpact?: Required<HullImpact>;
+}
+
+/**
+ * The impact sheet: a bow slamming down into the sea throws a sheet of water out sideways off its flare,
+ * far faster than it came in (a wedge's jet), that tears into spray in the air. Hull spray (HULL_SLAM) sees
+ * the water moving off the hull; this sees the hull moving into the water: a surface cell beside a solid
+ * whose velocity into it, vn (m/s, the hull's own: along the cell's outward normal, plus its speed down -- a
+ * plunging hull displaces the water at its waterline), passes speed[0] (above a ship's ordinary pitching) emits
+ * at `rate` per cell per second times the ramp of vn up to speed[1], squared, launched out along the normal's
+ * level part `up` of the way to vertical (a shallow sheet off the flare, not a column), at launch[0]..launch[1]
+ * times vn (at most maxSpeed), living `life` seconds and more. Off unless a scene asks for it.
+ */
+export interface HullImpact {
+  rate?: number;
+  speed?: [number, number];
+  launch?: [number, number];
+  up?: number;
+  maxSpeed?: number;
+  life?: number;
+  /** Seconds (from, to) the fresh sheet flies before the wind's drag takes it (see IMPACT_MARK). */
+  shelter?: [number, number];
+}
+export const HULL_IMPACT_DEFAULTS: Required<HullImpact> = { rate: 20000, speed: [5, 10], launch: [1.5, 2.5], up: 0.45, maxSpeed: 25, life: 2.0, shelter: [0.15, 0.2] };
+
+/** Fresh impact spray flies out as a sheet before the wind takes it (HullImpact.shelter): while sheltered its
+ * life carries a mark, IMPACT_MARK + SHELTER_QUANTUM-steps left * 4 + the life itself (under 4 s), and the advect
+ * skips the wind's drag. The steps count down one in SHELTER_QUANTUM seconds on average (a coin per step: the
+ * advect keeps no clock), so the shelter ends in about the time asked, jittered. The renderers read life only
+ * as clamp(life / 0.5), so a marked particle draws as any live one. */
+const IMPACT_MARK = 1000;
+const SHELTER_QUANTUM = 0.05;
+
+export const NO_TUNING: WhitewaterTuning = { refinement: 1, scale: 1, wind: [0, 0] };
+
+/**
+ * Whitecaps. A gale breaks the sea's crests at every scale, most of them far below any grid's
+ * (a wave a few metres long spilling, spindrift torn off a crest); the emission above sees only
+ * what the grid resolves breaking. So a windy sea also emits from surface cells high on a crest
+ * and moving downwind -- the crests the wind is breaking --: `rise`, the cell's height above the
+ * sea's level in units of the waves' amplitude (half the significant height), ramped over
+ * WHITECAP_RISE, times its downwind speed in units of the waves' orbital speed (pi Hs / Tp),
+ * ramped over WHITECAP_SPEED, times (wind / 20 m/s)^2, at WHITECAP_RATE per surface cell per
+ * second (by the refinement's rate scaling, as the rest). WHITECAP_SPRAY of it is torn off into
+ * the air as spindrift (launched downwind, at WHITECAP_LAUNCH of the wind, and up), the rest
+ * lies on the crest as foam that lives WHITECAP_LIFE seconds -- far longer than a tank's -- so
+ * it trails off the back of the wave in streaks.
+ */
+const WHITECAP_RISE = [0.35, 1.1] as const;
+const WHITECAP_SPEED = [0.3, 1.2] as const;
+const WHITECAP_RATE = 30;
+const WHITECAP_SPRAY = 0.5;
+const WHITECAP_LAUNCH = [0.25, 0.08] as const;
+const WHITECAP_LIFE = 10;
+
+/**
+ * Hull spray. A bow slamming into a sea (or a sea slamming into a hull) drives a sheet of water up and
+ * out along the plating that breaks into spray far finer than the grid: a surface cell beside a solid
+ * emits at HULL_RATE times the ramp of the water's speed relative to the hull (m/s, full-scale scenes)
+ * over HULL_SLAM -- upward and outward motion counting, water running down the side not -- as spray,
+ * launched at its own velocity plus HULL_LAUNCH of that relative speed up and out from the hull. Only in
+ * full-scale scenes with two-way coupled bodies (WhitewaterTuning.hulls).
+ */
+const HULL_SLAM = [1.5, 5.0] as const;
+const HULL_RATE = 160;
+const HULL_LAUNCH = 0.6;
+/** The hull spray's kick: out along the plating's normal and this much up (1.2 threw it up the hull face as a
+ * puff the wind laid over the deckhouse; the impact sheet is the outward throw). */
+const HULL_KICK_UP = 0.6;
+/** The hull spray's emission (see HULL_SLAM), inside emitSource's per-cell body (c, x, u). */
+function hullSprayWgsl(rateScale: number, capacity: number, impact?: Required<HullImpact>): string {
+  const n = (v: number) => v.toFixed(5);
+  return /* wgsl */ `
+  // Hull spray: a surface cell beside a solid, the water moving fast up or off the hull.
+  {
+    var out = vec3f(0.0);
+    for (var a = 0u; a < 6u; a = a + 1u) {
+      var o = vec3i(0);
+      o[a / 2u] = select(-1, 1, (a & 1u) == 1u);
+      if (cellInRange(c + o) && isSolidCell(c + o)) { out = out - vec3f(o); }
+    }
+    if (dot(out, out) > 0.0) {
+      let nh = normalize(out);
+      let rel = u - solidVelocityAt(x);
+      let push = max(dot(rel, nh), 0.0) + max(rel.y, 0.0);
+      let slam = clamp((push - ${n(HULL_SLAM[0])}) / ${n(HULL_SLAM[1] - HULL_SLAM[0])}, 0.0, 1.0);
+      let hullRate = ${n(HULL_RATE * rateScale)} * slam * slam;
+      let hullHash = pcgHash(id ^ pcgHash(params.step ^ pcgHash(params.seed ^ 0x6a09e667u)));
+      let hulls = min(u32(floor(hullRate * params.dt + rand01(hullHash))), ${MAX_EMIT}u);
+      for (var k = 0u; k < hulls; k = k + 1u) {
+        let r = pcgHash(hullHash + k * 0x9e3779b9u);
+        let p = (vec3f(c) + vec3f(rand01(r), 0.5 + 0.5 * rand01(r ^ 0x68bc21ebu), rand01(r ^ 0x02e5be93u))) * params.dx;
+        let kick = ${n(HULL_LAUNCH)} * push * (0.5 + rand01(r ^ 0x3c6ef372u));
+        let v = sampleVelocity(p, 0u) + kick * normalize(nh + vec3f(0.0, ${n(HULL_KICK_UP)}, 0.0));
+        let life = ${n(LIFETIME)} * (0.5 + rand01(r ^ 0x1b873593u));
+        let slot = atomicAdd(&head[0], 1u) % ${capacity}u;
+        positions[slot] = vec4f(p, life);
+        velocities[slot] = vec4f(v, ${WHITEWATER_KIND.SPRAY}.0);
+      }
+${impact ? impactWgsl(impact, rateScale, capacity) : ""}
+    }
+  }`;
+}
+
+/** The impact sheet's emission (HullImpact), inside hullSprayWgsl's block (c, x, nh). */
+function impactWgsl(m: Required<HullImpact>, rateScale: number, capacity: number): string {
+  const n = (v: number) => v.toFixed(5);
+  return /* wgsl */ `
+      // the impact sheet: the hull driving into the water -- towards the cell, or down past it (a surface
+      // cell beside the plating, the hull plunging: the water it displaces is thrown out at the waterline)
+      let vs = solidVelocityAt(x);
+      let vn = max(dot(vs, nh), 0.0) + max(-vs.y, 0.0);
+      let hit = clamp((vn - ${n(m.speed[0])}) / ${n(m.speed[1] - m.speed[0])}, 0.0, 1.0);
+      // only at the waterline beside the plating (air above, the normal mostly level): under a dropping hull's
+      // bottom the cells beside it are surface too (the air it drags down), and a sheet thrown from there
+      // went into the water, not out
+      let above = c + vec3i(0, 1, 0);
+      let waterline = cellInRange(above) && !liquidAt(above) && !isSolidCell(above);
+      var side = vec3f(nh.x, 0.0, nh.z);
+      let impRate = select(0.0, ${n(m.rate * rateScale)} * hit * hit, waterline && dot(side, side) > 0.25);
+      let impHash = pcgHash(id ^ pcgHash(params.step ^ pcgHash(params.seed ^ 0xbb67ae85u)));
+      let imps = min(u32(floor(impRate * params.dt + rand01(impHash))), ${MAX_EMIT}u);
+      // out along the normal's level part
+      for (var k = 0u; k < imps; k = k + 1u) {
+        let r = pcgHash(impHash + k * 0x9e3779b9u);
+        let dir = normalize(normalize(side) + vec3f(0.0, ${n(m.up)}, 0.0) + 0.15 * (vec3f(rand01(r ^ 0x9b05688cu), rand01(r ^ 0x1f83d9abu), rand01(r ^ 0x5be0cd19u)) - 0.5));
+        let speed = min(vn * mix(${n(m.launch[0])}, ${n(m.launch[1])}, rand01(r ^ 0x3c6ef372u)), ${n(m.maxSpeed)});
+        let p = (vec3f(c) + vec3f(rand01(r), 0.5 + 0.5 * rand01(r ^ 0x68bc21ebu), rand01(r ^ 0x02e5be93u))) * params.dx;
+        let v = sampleVelocity(p, 0u) + speed * dir;
+        let life = min(${n(m.life)} * (0.6 + 0.8 * rand01(r ^ 0x1b873593u)), 3.99);
+        let steps = round(mix(${n(m.shelter[0] / SHELTER_QUANTUM)}, ${n(m.shelter[1] / SHELTER_QUANTUM)}, rand01(r ^ 0x7137449u)));
+        let slot = atomicAdd(&head[0], 1u) % ${capacity}u;
+        positions[slot] = vec4f(p, select(life, ${n(IMPACT_MARK)} + 4.0 * steps + life, steps > 0.0));
+        velocities[slot] = vec4f(v, ${WHITEWATER_KIND.SPRAY}.0);
+      }`;
+}
+
+/** Seconds for airborne spray to take up the wind (a millimetre droplet, at full scale). */
+const SPRAY_WIND_TIME = 0.4;
+/** Foam's drift with the wind, as a share of the wind speed (the surface's wind drift). */
+const FOAM_WIND_DRIFT = 0.03;
+
+/** The white water's tuning for a scene (refinement, scale, and its sea's wind). */
+export function whitewaterTuning(scene: { cellsPerMeter: number; baseCellsPerMeter?: number; scale?: number; whitewaterSlots?: number; bodies?: unknown[]; hullImpact?: HullImpact | boolean; sea?: { level: number; waves?: { height: number; period: number; direction?: number; wind?: number } } }): WhitewaterTuning {
+  const waves = scene.sea?.waves;
+  const wind = waves?.wind ?? 0;
+  const dir = waves?.direction ?? 0;
+  const hulls = (scene.bodies?.length ?? 0) > 0 && (scene.scale ?? 1) > 1;
+  return {
+    refinement: whitewaterRefinement(scene),
+    scale: scene.scale ?? 1,
+    wind: [wind * Math.cos(dir), wind * Math.sin(dir)],
+    whitecaps: waves && wind > 0 ? { level: scene.sea!.level, amplitude: waves.height / 2, orbital: (Math.PI * waves.height) / waves.period, wind } : undefined,
+    ...(scene.whitewaterSlots ? { slots: Math.round(scene.whitewaterSlots) } : {}),
+    hulls,
+    hullImpact: hulls && scene.hullImpact ? { ...HULL_IMPACT_DEFAULTS, ...(scene.hullImpact === true ? {} : scene.hullImpact) } : undefined,
+  };
 }
 
 const AIR_NEAR_WGSL = /* wgsl */ `
@@ -96,10 +277,15 @@ fn airNeighbours(c: vec3i) -> u32 {
   return n;
 }`;
 
-function emitSource(cfg: ShaderConfig, capacity: number, refinement: number): string {
-  const vorticityScale = refinement ** VORTICITY_EXPONENT;
+function emitSource(cfg: ShaderConfig, capacity: number, tuning: WhitewaterTuning): string {
+  const { refinement, scale } = tuning;
+  const time = Math.sqrt(scale);
+  const vorticityScale = refinement ** VORTICITY_EXPONENT / time;
   const trappedAir = [TRAPPED_AIR[0] * vorticityScale, TRAPPED_AIR[1] * vorticityScale] as const;
-  const rateScale = refinement ** -RATE_EXPONENT;
+  const waveCrest = [WAVE_CREST[0] * time, WAVE_CREST[1] * time] as const;
+  const kinetic = [KINETIC[0] * scale, KINETIC[1] * scale] as const;
+  const rateScale = refinement ** -RATE_EXPONENT / time;
+  const caps = tuning.whitecaps;
   const ramp = (x: string, [lo, hi]: readonly [number, number]) => `clamp((${x} - ${lo.toFixed(4)}) / ${(hi - lo).toFixed(4)}, 0.0, 1.0)`;
   return `${prelude(cfg)}
 @group(0) @binding(1) var<storage, read> gridVel: array<f32>;
@@ -116,7 +302,9 @@ ${LINEAR_ENTRY}
   if (!liquidAt(c) || airNeighbours(c) == 0u) { return; }
   let x = cellCenter(c);
   let u = sampleVelocity(x, 0u);
-  let energy = ${ramp("0.5 * dot(u, u)", KINETIC)};
+  let energy = ${ramp("0.5 * dot(u, u)", kinetic)};
+${caps ? whitecapWgsl(caps, tuning.wind, rateScale * time, capacity) : ""}
+${tuning.hulls ? hullSprayWgsl(rateScale * time, capacity, tuning.hullImpact) : ""}
   if (energy <= 0.0) { return; }
   // Vorticity by central differences of the sampled field, a cell either side.
   let h = params.dx;
@@ -132,7 +320,7 @@ ${LINEAR_ENTRY}
     o[a / 2u] = select(-1, 1, (a & 1u) == 1u);
     if (airAt(c + o)) { n = n + vec3f(o); }
   }
-  let crest = select(0.0, ${ramp("dot(u, normalize(n))", WAVE_CREST)}, dot(n, n) > 0.0);
+  let crest = select(0.0, ${ramp("dot(u, normalize(n))", waveCrest)}, dot(n, n) > 0.0);
   // Not in the open sea's relaxation zone (sea.ts seaCalm): its forcing is not breaking.
   let rate = energy * (${(K_TA * rateScale).toFixed(3)} * trapped + ${(K_WC * rateScale).toFixed(3)} * crest) * seaCalm(x);
   let hash = pcgHash(id ^ pcgHash(params.step ^ pcgHash(params.seed ^ 0x5bd1e995u)));
@@ -140,7 +328,7 @@ ${LINEAR_ENTRY}
   for (var k = 0u; k < count; k = k + 1u) {
     let r = pcgHash(hash + k * 0x9e3779b9u);
     let p = (vec3f(c) + vec3f(rand01(r), rand01(r ^ 0x68bc21ebu), rand01(r ^ 0x02e5be93u))) * params.dx;
-    let life = ${LIFETIME.toFixed(3)} * (0.5 + rand01(r ^ 0x1b873593u));
+    let life = ${(LIFETIME * time).toFixed(3)} * (0.5 + rand01(r ^ 0x1b873593u));
     let slot = atomicAdd(&head[0], 1u) % ${capacity}u;
     positions[slot] = vec4f(p, life);
     velocities[slot] = vec4f(sampleVelocity(p, 0u), ${WHITEWATER_KIND.FOAM}.0);
@@ -149,7 +337,45 @@ ${LINEAR_ENTRY}
 `;
 }
 
-function advectSource(cfg: ShaderConfig, capacity: number): string {
+/** The whitecaps' emission (see WHITECAP_RATE), inside emitSource's per-cell body (c, x, u). */
+function whitecapWgsl(caps: NonNullable<WhitewaterTuning["whitecaps"]>, wind: [number, number], rateScale: number, capacity: number): string {
+  const n = (v: number) => v.toFixed(5);
+  const dir = [wind[0] / caps.wind, wind[1] / caps.wind];
+  const strength = (caps.wind / 20) ** 2;
+  return /* wgsl */ `
+  // Whitecaps: high on a crest, moving downwind, with air above.
+  if (airAt(c + vec3i(0, 1, 0))) {
+    let wdir = vec2f(${n(dir[0]!)}, ${n(dir[1]!)});
+    let rise = clamp((x.y - ${n(caps.level)}) / ${n(caps.amplitude)} - ${n(WHITECAP_RISE[0])}, 0.0, ${n(WHITECAP_RISE[1] - WHITECAP_RISE[0])}) / ${n(WHITECAP_RISE[1] - WHITECAP_RISE[0])};
+    let fwd = clamp(dot(u.xz, wdir) / ${n(caps.orbital)} - ${n(WHITECAP_SPEED[0])}, 0.0, ${n(WHITECAP_SPEED[1] - WHITECAP_SPEED[0])}) / ${n(WHITECAP_SPEED[1] - WHITECAP_SPEED[0])};
+    let capRate = ${n(WHITECAP_RATE * strength * rateScale)} * rise * rise * fwd * seaCalm(x);
+    let capHash = pcgHash(id ^ pcgHash(params.step ^ pcgHash(params.seed ^ 0x27d4eb2fu)));
+    let caps = min(u32(floor(capRate * params.dt + rand01(capHash))), ${MAX_EMIT}u);
+    for (var k = 0u; k < caps; k = k + 1u) {
+      let r = pcgHash(capHash + k * 0x9e3779b9u);
+      let spray = rand01(r ^ 0x7f4a7c15u) < ${n(WHITECAP_SPRAY)};
+      var p = (vec3f(c) + vec3f(rand01(r), rand01(r ^ 0x68bc21ebu), rand01(r ^ 0x02e5be93u))) * params.dx;
+      var v = sampleVelocity(p, 0u);
+      var life = ${n(WHITECAP_LIFE)} * (0.5 + rand01(r ^ 0x1b873593u));
+      if (spray) {
+        // Torn off the top of the crest, into the wind's stream.
+        p.y = (f32(c.y) + 1.0 + 0.5 * rand01(r ^ 0x165667b1u)) * params.dx;
+        let gust = 0.5 + rand01(r ^ 0x3c6ef372u);
+        v = v + vec3f(wdir.x, 0.0, wdir.y) * ${n(WHITECAP_LAUNCH[0] * caps.wind)} * gust + vec3f(0.0, ${n(WHITECAP_LAUNCH[1] * caps.wind)} * gust, 0.0);
+        life = ${n(LIFETIME)} * (0.5 + rand01(r ^ 0x1b873593u));
+      }
+      let slot = atomicAdd(&head[0], 1u) % ${capacity}u;
+      positions[slot] = vec4f(p, life);
+      velocities[slot] = vec4f(v, select(${WHITEWATER_KIND.FOAM}.0, ${WHITEWATER_KIND.SPRAY}.0, spray));
+    }
+  }`;
+}
+
+function advectSource(cfg: ShaderConfig, capacity: number, tuning: WhitewaterTuning): string {
+  const time = Math.sqrt(tuning.scale);
+  const [wx, wz] = tuning.wind;
+  const windy = wx !== 0 || wz !== 0;
+  const wind = `vec3f(${wx.toFixed(4)}, 0.0, ${wz.toFixed(4)})`;
   return `${prelude(cfg)}
 @group(0) @binding(1) var<storage, read> gridVel: array<f32>;
 @group(0) @binding(2) var<storage, read> cellType: array<u32>;
@@ -157,6 +383,7 @@ function advectSource(cfg: ShaderConfig, capacity: number): string {
 @group(0) @binding(4) var<storage, read_write> velocities: array<vec4f>;
 @group(0) @binding(5) var<storage, read_write> sprayList: array<u32>;
 @group(0) @binding(6) var<storage, read_write> sprayDraw: array<atomic<u32>>;
+${HASH_WGSL}
 ${SAMPLE_WGSL}
 ${AIR_NEAR_WGSL}
 ${LINEAR_ENTRY}
@@ -168,26 +395,35 @@ ${LINEAR_ENTRY}
   var v = vel4.xyz;
   var air = fract(vel4.w) / ${AIR_SCALE};
   var life = pos4.w;
+  // a fresh impact sheet's shelter from the wind (IMPACT_MARK): the steps left, and the life under the mark
+  var shelter = 0.0;
+  if (life > ${(IMPACT_MARK / 2).toFixed(1)}) { let x = life - ${IMPACT_MARK.toFixed(1)}; shelter = floor(x / 4.0); life = x - 4.0 * shelter; }
   let c = cellOf(p);
   var kind = ${WHITEWATER_KIND.SPRAY}u;
   if (liquidAt(c)) { kind = select(${WHITEWATER_KIND.BUBBLE}u, ${WHITEWATER_KIND.FOAM}u, airNeighbours(c) > 0u); }
   let u = sampleVelocity(p, 0u);
   if (kind == ${WHITEWATER_KIND.SPRAY}u) {
-    v = v + params.gravity * params.dt;
+    v = v + params.gravity * params.dt;${windy ? `
+    if (shelter == 0.0) { v = mix(v, ${wind} + vec3f(0.0, v.y, 0.0), 1.0 - exp(-params.dt / ${SPRAY_WIND_TIME.toFixed(4)})); }` : ""}
     life = life - 0.25 * params.dt;
   } else if (kind == ${WHITEWATER_KIND.FOAM}u) {
-    v = u;
+    v = u${windy ? ` + ${FOAM_WIND_DRIFT} * ${wind}` : ""};
     life = life - params.dt;
   } else {
     v = mix(v - ${BUOYANCY.toFixed(3)} * params.gravity * params.dt, u, ${DRAG.toFixed(3)});
     life = life - 0.5 * params.dt;
   }
   let isSpray = kind == ${WHITEWATER_KIND.SPRAY}u;
-  air = mix(air, select(0.0, 1.0, isSpray), 1.0 - exp(-params.dt / select(${AIR_TAU_OUT}, ${AIR_TAU_IN}, isSpray)));
+  air = mix(air, select(0.0, 1.0, isSpray), 1.0 - exp(-params.dt / select(${(AIR_TAU_OUT * time).toFixed(4)}, ${(AIR_TAU_IN * time).toFixed(4)}, isSpray)));
   p = p + v * params.dt;
   let q = cellOf(p);
   if (any(p <= vec3f(0.0)) || any(p >= params.domain) || isSolidCell(q) || sceneSink(p)) { life = 0.0; }
-  positions[id] = vec4f(p, life);
+  // the shelter counts down (a step in SHELTER_QUANTUM on average) and ends once the particle is in the water
+  if (shelter > 0.0) {
+    let coin = rand01(pcgHash(id ^ pcgHash(params.step ^ 0x2f8a6c1du)));
+    if (!isSpray || coin < params.dt / ${(SHELTER_QUANTUM * time).toFixed(4)}) { shelter = select(0.0, shelter - 1.0, isSpray); }
+  }
+  positions[id] = vec4f(p, select(life, ${IMPACT_MARK.toFixed(1)} + 4.0 * shelter + life, shelter > 0.0 && life > 0.0));
   velocities[id] = vec4f(v, f32(kind) + ${AIR_SCALE} * clamp(air, 0.0, 0.999));
   // Live spray, and white water that was spray a moment ago, join the renderer's spray list (its indirect draw's
   // instance count): the sprites draw spray, the neural spray anything with air.
@@ -230,10 +466,10 @@ export class Whitewater {
     cfg: ShaderConfig,
     private readonly grid: GridLayout,
     io: { params: GPUBuffer; gridVel: GPUBuffer; cellType: GPUBuffer },
-    /** whitewaterRefinement of the scene (1: its own resolution). */
-    readonly refinement = 1,
+    /** whitewaterTuning of the scene (NO_TUNING: a tank at its own resolution). */
+    readonly tuning: WhitewaterTuning = NO_TUNING,
   ) {
-    this.capacity = whitewaterCapacity(grid);
+    this.capacity = tuning.slots ?? whitewaterCapacity(grid, tuning.scale);
     this.positions = createStorageBuffer(device, this.capacity * 16, 0, "whitewater positions");
     this.velocities = createStorageBuffer(device, this.capacity * 16, 0, "whitewater velocities");
     this.head = createStorageBuffer(device, 4, 0, "whitewater head");
@@ -241,8 +477,9 @@ export class Whitewater {
     this.sprayDraw = createStorageBuffer(device, 16, GPUBufferUsage.INDIRECT, "spray draw");
     this.resetSprayDraw = pipelines.bind(pipelines.getPipeline("reset spray draw", RESET_SPRAY_DRAW), [this.sprayDraw], "reset spray draw");
     const bind = (key: string, source: string, buffers: GPUBuffer[]) => pipelines.bind(pipelines.getPipeline(key, source), [io.params, ...buffers], key);
-    this.emit = bind(`whitewater emit ${this.capacity} ${refinement}`, emitSource(cfg, this.capacity, refinement), [io.gridVel, io.cellType, this.positions, this.velocities, this.head]);
-    this.advect = bind(`whitewater advect ${this.capacity}`, advectSource(cfg, this.capacity), [io.gridVel, io.cellType, this.positions, this.velocities, this.sprayList, this.sprayDraw]);
+    const key = `${this.capacity} ${tuning.refinement} ${tuning.scale} ${tuning.wind}`;
+    this.emit = bind(`whitewater emit ${key}`, emitSource(cfg, this.capacity, tuning), [io.gridVel, io.cellType, this.positions, this.velocities, this.head]);
+    this.advect = bind(`whitewater advect ${key}`, advectSource(cfg, this.capacity, tuning), [io.gridVel, io.cellType, this.positions, this.velocities, this.sprayList, this.sprayDraw]);
   }
 
   /** After the step's projection: move the existing particles, then emit new ones. */

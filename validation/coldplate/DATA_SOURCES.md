@@ -13,6 +13,7 @@ stated by the hosts.
 | 17 | Ames et al. staggered pin-fin array, Re_D 3k/10k/30k (ERCOFTAC KBwiki UFR 4-18) | `pinfin_ames/` |
 | 20 | Round impinging jet, Baughn et al. 1992 Nu / Cooper et al. 1993 velocity (ERCOFTAC case 025), Re 23 000, H/D 2 and 6 | `impinging_jet/` (`data/`) |
 | 19 | Pirozzoli et al. square-duct DNS, Re*_tau 150-1055 (CC BY 4.0) | `square_duct/` (fetch URLs in its README) |
+| 21 | Taylor, Whitelaw & Yianneskis 90° square bend (NASA CR-3367), laminar Re 790 and turbulent Re 40 000 | `bend90/` (`data/`, Tables I-III transcribed) |
 
 ## Candidates, ranked for this solver
 
@@ -30,7 +31,7 @@ stated by the hosts.
    at Re_tau 180/360, https://www.mech.kth.se/~rvinuesa/DuctData/index.html (verified); Pinelli,
    Uhlmann et al. (KIT) Re_b 1100-3500, the transitional range, https://www.iwu.kit.edu/nfm/dns_data/duct/.
    Linear SST has no corner secondary flow; these document that and test friction in duct channels.
-3. **Square 90-degree bend**, Taylor, Whitelaw & Yianneskis, NASA CR-3367 (1981): LDV at Re 790
+3. *(now rung 21)* **Square 90-degree bend**, Taylor, Whitelaw & Yianneskis, NASA CR-3367 (1981): LDV at Re 790
    (laminar) and 40 000 (turbulent), same geometry, water; tables in the report (OCR text layer).
    https://ntrs.nasa.gov/api/citations/19810007898/downloads/19810007898.pdf (verified, 2 MB).
 4. **Square 180-degree U-bend**, Chang / Choi et al. (ERCOFTAC case 006), Re 56 690, air: U, V, W and

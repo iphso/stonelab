@@ -11,7 +11,7 @@ import {
   type Vec3,
 } from "webgpu-compute-kit";
 import * as kit from "webgpu-compute-kit";
-import { gridLayout, insideSolid, SCENES, seedBall, type SceneKey } from "@stonelab/physics/liquid/scene";
+import { gridLayout, insideSolid, isLiveScene, SCENES, seedBall, type SceneKey } from "@stonelab/physics/liquid/scene";
 import { estimateParticles } from "@stonelab/physics/liquid/seeding";
 import { whitewaterCapacity } from "@stonelab/physics/liquid/whitewater";
 import { frameCount, renderVideo, type RenderSettings } from "./offline.js";
@@ -230,6 +230,10 @@ async function main(): Promise<void> {
   const target = configureCanvas(device, canvas, { maxDevicePixelRatio: 1.5 });
 
   const requested = query.get("scene");
+  if (requested !== null && requested in SCENES && !isLiveScene(requested as SceneKey)) {
+    fail(`"${SCENES[requested as SceneKey].label}" is too heavy to run live in a browser; it renders offline (npm run film). <a href="?">Other scenes</a>`);
+    return;
+  }
   const sceneKey: SceneKey = requested !== null && requested in SCENES ? (requested as SceneKey) : "dambreak";
   const detail = query.has("detail") ? Math.max(0.25, numberParam("detail", DEFAULT_DETAIL)) : (SCENE_DEFAULT_DETAIL[sceneKey] ?? DEFAULT_DETAIL);
   const baseRes = SCENES[sceneKey].build().cellsPerMeter;
@@ -585,7 +589,7 @@ async function main(): Promise<void> {
   });
 
   const sceneSelect = document.getElementById("scene") as HTMLSelectElement;
-  for (const [key, { label }] of Object.entries(SCENES)) sceneSelect.add(new Option(label, key, key === sceneKey, key === sceneKey));
+  for (const [key, { label }] of Object.entries(SCENES)) if (isLiveScene(key as SceneKey)) sceneSelect.add(new Option(label, key, key === sceneKey, key === sceneKey));
   sceneSelect.addEventListener("change", () => {
     query.set("scene", sceneSelect.value);
     query.delete("view");

@@ -56,6 +56,21 @@ to the inlet jet, not a solver error. The V shape, the minimum at channel 4 and 
 far end are reproduced. The jet channels (1-2) are the most geometry-sensitive (fillets at the inlet
 corner, which are not modelled here, sit exactly there).
 
+**Convection scheme (2026-12-08).** `SCHEME=linearUpwind run_boutin.ts 0.18 6 <scale>` against the
+default van Leer, every grid (`run_2026-12-08_<scheme>_s<scale>.log`):
+
+| Scheme | scale 1 (216k) | scale 1.5 (729k) | scale 2 (1.73M) | outer its (scale 1) |
+|---|---|---|---|---|
+| van Leer: RMS vs PIV / vs the scale-2 mean of both | 0.074 / 0.032 | 0.098 / 0.010 | 0.095 / 0.006 | 680 |
+| linear upwind: same | 0.086 / 0.023 | 0.103 / 0.013 | 0.093 / 0.006 | 3390 |
+
+At scale 2 the schemes differ by RMS 0.012 (channel 1: 2.678 / 2.720). On the coarse grid linear upwind
+is the nearer to the converged answer; van Leer's coarse split is nearer PIV only through grid error
+(channel 2 low by 0.11). Linear upwind also took 5x the outer iterations on the coarse grid.
+
+Since 2026-12-12 linear upwind is the solver default and the GPU regression test pins its scale-1 split
+(2.770 1.851 0.491 ...); `SCHEME=vanleer` reproduces the earlier numbers.
+
 # Rung 15: the same manifold at 1.8 L/min (inlet-tube Re 8500, mean channel Re 1000)
 
 Data: Fig. 6(b), `fig6b.json` (digitized 2026-11-29; five PIV markers are partly or fully hidden

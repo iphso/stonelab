@@ -20,12 +20,14 @@ if (args.timings !== undefined) (globalThis as { __windowTimings?: boolean }).__
 const key = typeof args.scene === "string" ? args.scene : "wildfire";
 if (!isSceneKey(key)) throw new Error(`unknown scene ${key}`);
 const device = await nodeDevice();
-let { sim, solver, renderer } = await createFire(device, Number(args.res ?? 64), (SCENES[key] as Scene).domain);
+// --smoother=jacobi|rbgs: the pressure solve's (GridPoissonOptions.smoother), for A/B runs
+const pressure: Partial<FireSolverOptions> = typeof args.smoother === "string" ? { pressureSmoother: args.smoother as FireSolverOptions["pressureSmoother"] } : {};
+let { sim, solver, renderer } = await createFire(device, Number(args.res ?? 64), (SCENES[key] as Scene).domain, pressure);
 const director = new FireDirector();
 const surface = sim.surface;
 /** A fire at an explicit window (the app's FireWorld does this in the background). */
 const createFireAt = async (d: GPUDevice, opts: FireSolverOptions) => {
-  const s = await FireSim.create(d, { ...opts, surface });
+  const s = await FireSim.create(d, { ...opts, ...pressure, surface });
   return { sim: s, solver: s.solver, renderer: new FireRenderer(d, s) };
 };
 director.load(solver, applyScene(renderer, key));

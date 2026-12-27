@@ -1,0 +1,72 @@
+s/D  -3.00  p   0.366  ke 2.325  p0loss  0.000  nut/nu   36.8
+s/D  -2.75  p   0.168  ke 1.588  p0loss  0.935  nut/nu  105.2
+s/D  -2.50  p   0.220  ke 1.414  p0loss  1.056  nut/nu  154.3
+s/D  -2.25  p   0.290  ke 1.323  p0loss  1.079  nut/nu  197.1
+s/D  -2.00  p   0.385  ke 1.231  p0loss  1.075  nut/nu  228.9
+s/D  -1.75  p   0.437  ke 1.164  p0loss  1.091  nut/nu  255.1
+s/D  -1.50  p   0.478  ke 1.111  p0loss  1.101  nut/nu  265.2
+s/D  -1.25  p   0.516  ke 1.083  p0loss  1.092  nut/nu  261.7
+s/D  -1.00  p   0.534  ke 1.065  p0loss  1.092  nut/nu  250.9
+s/D  -0.75  p   0.538  ke 1.049  p0loss  1.104  nut/nu  237.2
+s/D  -0.50  p   0.533  ke 1.042  p0loss  1.117  nut/nu  226.0
+s/D  -0.25  p   0.521  ke 1.039  p0loss  1.131  nut/nu  213.4
+s/D   0.00  p   0.516  ke 1.041  p0loss  1.134  nut/nu  202.5
+s/D   0.25  p   0.507  ke 1.055  p0loss  1.129  nut/nu  197.1
+s/D   0.50  p   0.507  ke 1.040  p0loss  1.145  nut/nu  188.1
+s/D   0.75  p   0.499  ke 1.033  p0loss  1.159  nut/nu  186.0
+s/D   1.00  p   0.483  ke 1.029  p0loss  1.178  nut/nu  181.8
+s/D   1.25  p   0.456  ke 1.031  p0loss  1.203  nut/nu  175.9
+s/D   1.50  p   0.443  ke 1.032  p0loss  1.217  nut/nu  165.6
+s/D   1.75  p   0.417  ke 1.035  p0loss  1.240  nut/nu  155.3
+s/D   2.00  p   0.410  ke 1.034  p0loss  1.247  nut/nu  143.1
+s/D   2.25  p   0.395  ke 1.041  p0loss  1.255  nut/nu  133.7
+s/D   2.50  p   0.395  ke 1.040  p0loss  1.256  nut/nu  122.5
+s/D   2.75  p   0.375  ke 1.047  p0loss  1.268  nut/nu  110.3
+s/D   3.00  p   0.365  ke 1.047  p0loss  1.279  nut/nu  104.7
+s/D   3.25  p   0.354  ke 1.046  p0loss  1.292  nut/nu   98.1
+s/D   3.50  p   0.346  ke 1.047  p0loss  1.298  nut/nu   93.5
+s/D   3.75  p   0.324  ke 1.050  p0loss  1.317  nut/nu   89.7
+s/D   4.00  p   0.318  ke 1.054  p0loss  1.319  nut/nu   86.7
+s/D   4.25  p   0.314  ke 1.046  p0loss  1.332  nut/nu   84.1
+s/D   4.50  p   0.309  ke 1.057  p0loss  1.325  nut/nu   83.2
+s/D   4.75  p   0.303  ke 1.049  p0loss  1.339  nut/nu   80.2
+s/D   5.00  p   0.288  ke 1.058  p0loss  1.344  nut/nu   79.8
+s/D   5.25  p   0.311  ke 1.046  p0loss  1.335  nut/nu   77.2
+s/D   5.50  p   0.285  ke 1.064  p0loss  1.342  nut/nu   78.6
+s/D   5.75  p   0.280  ke 1.068  p0loss  1.343  nut/nu   79.1
+s/D   6.00  p   0.278  ke 1.064  p0loss  1.349  nut/nu   76.6
+s/D   6.25  p   0.270  ke 1.071  p0loss  1.350  nut/nu   74.9
+s/D   6.50  p   0.251  ke 1.063  p0loss  1.377  nut/nu   73.1
+s/D   6.75  p   0.238  ke 1.067  p0loss  1.387  nut/nu   71.4
+s/D   7.00  p   0.217  ke 1.074  p0loss  1.400  nut/nu   69.5
+s/D   7.25  p   0.206  ke 1.067  p0loss  1.418  nut/nu   65.9
+s/D   7.50  p   0.199  ke 1.067  p0loss  1.425  nut/nu   64.0
+s/D   7.75  p   0.189  ke 1.061  p0loss  1.442  nut/nu   60.9
+s/D   8.00  p   0.188  ke 1.068  p0loss  1.435  nut/nu   58.1
+s/D   8.25  p   0.168  ke 1.067  p0loss  1.456  nut/nu   54.8
+s/D   8.50  p   0.156  ke 1.067  p0loss  1.468  nut/nu   52.0
+s/D   8.75  p   0.147  ke 1.065  p0loss  1.479  nut/nu   47.9
+s/D   9.00  p   0.130  ke 1.072  p0loss  1.489  nut/nu   46.5
+s/D   9.25  p   0.127  ke 1.065  p0loss  1.500  nut/nu   46.5
+s/D   9.50  p   0.112  ke 1.060  p0loss  1.519  nut/nu   47.1
+s/D   9.75  p   0.112  ke 1.061  p0loss  1.518  nut/nu   47.9
+s/D  10.00  p   0.094  ke 1.070  p0loss  1.527  nut/nu   49.9
+s/D  10.25  p   0.088  ke 1.075  p0loss  1.528  nut/nu   50.0
+s/D  10.50  p   0.055  ke 1.063  p0loss  1.572  nut/nu   50.1
+s/D  10.75  p   0.034  ke 1.069  p0loss  1.588  nut/nu   51.2
+s/D  11.00  p   0.022  ke 1.071  p0loss  1.597  nut/nu   52.3
+s/D  11.25  p   0.017  ke 1.071  p0loss  1.604  nut/nu   53.3
+s/D  11.50  p   0.014  ke 1.069  p0loss  1.608  nut/nu   54.3
+s/D  11.75  p   0.012  ke 1.067  p0loss  1.613  nut/nu   55.3
+s/D  12.00  p   0.010  ke 1.065  p0loss  1.617  nut/nu   56.3
+s/D  12.25  p   0.009  ke 1.062  p0loss  1.621  nut/nu   57.1
+s/D  12.50  p   0.007  ke 1.059  p0loss  1.625  nut/nu   57.8
+s/D  12.75  p   0.006  ke 1.056  p0loss  1.629  nut/nu   58.0
+s/D  13.00  p   0.004  ke 1.054  p0loss  1.633  nut/nu   57.9
+s/D  13.25  p   0.002  ke 1.052  p0loss  1.638  nut/nu   57.7
+{"case":"U-bend Re 56690 SST","inlet":"data","intensity":0.0702,"nD":20,"h":4.445,"LupD":3.0000000000000004,"cells":164780,"flowCells":56180,"sstIters":1500,"outer":300,"converged":false,"s":273,"rmsW":0.131,"rmsSec":0.0595,"K":0.514}
+  Psi   0: RMS W 0.147 (max 0.281)  RMS V,U 0.079  (56 pts)
+  Psi  45: RMS W 0.098 (max 0.214)  RMS V,U 0.068  (56 pts)
+  Psi  90: RMS W 0.141 (max 0.421)  RMS V,U 0.053  (56 pts)
+  Psi 135: RMS W 0.129 (max 0.356)  RMS V,U 0.032  (56 pts)
+  Psi 180: RMS W 0.135 (max 0.473)  RMS V,U 0.056  (56 pts)

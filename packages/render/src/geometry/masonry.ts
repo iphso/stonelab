@@ -423,25 +423,55 @@ export interface DustSource {
  * the broken edges for a couple of seconds after. */
 export function masonryDust(plan: MasonryPlan): DustSource[] {
   const out: DustSource[] = [];
+  const rng = new Rng(4099);
   for (const p of plan.panels) {
     const f = p.frame;
     if (p.kind === "blow") {
-      out.push({ lo: [f.u0, f.v0, -0.05], hi: [f.u1, f.v1, 0.35], dust: 1.5, velocity: [0, 0.3, p.speed * 0.7], at: p.release, life: 0.12 });
-      out.push({ lo: [f.u0, f.v0, 0.0], hi: [f.u1, f.v1, 0.5], dust: 0.25, velocity: [0, 0, p.speed * 0.3], at: p.release + 0.12, life: 0.3 });
+      out.push(...dustPuffs({ lo: [f.u0, f.v0, -0.05], hi: [f.u1, f.v1, 0.35], dust: 1.5, velocity: [0, 0.3, p.speed * 0.7], at: p.release, life: 0.12 }, 0.35, rng));
+      out.push(...dustPuffs({ lo: [f.u0, f.v0, 0.0], hi: [f.u1, f.v1, 0.5], dust: 0.25, velocity: [0, 0, p.speed * 0.3], at: p.release + 0.12, life: 0.3 }, 0.45, rng));
     } else {
-      out.push({ lo: [f.u0, f.v0 - 0.1, -0.2], hi: [f.u1, f.v1, 0.3], dust: 0.6, velocity: [0, -0.8, 0.4], at: p.release + 0.03, life: 0.35 });
+      out.push(...dustPuffs({ lo: [f.u0, f.v0 - 0.1, -0.2], hi: [f.u1, f.v1, 0.3], dust: 0.6, velocity: [0, -0.8, 0.4], at: p.release + 0.03, life: 0.35 }, 0.45, rng));
     }
     // sifting from the hole's top edge
-    const top = p.kind === "blow" ? f.v1 : f.v1;
-    out.push({ lo: [f.u0 + 0.1, top - 0.15, -0.1], hi: [f.u1 - 0.1, top, 0.15], dust: 0.06, velocity: [0, 0, 0], at: p.release + 0.3, life: 2.2 });
+    out.push(...dustPuffs({ lo: [f.u0 + 0.1, f.v1 - 0.15, -0.1], hi: [f.u1 - 0.1, f.v1, 0.15], dust: 0.06, velocity: [0, 0, 0], at: p.release + 0.3, life: 2.2 }, 0.2, rng));
+  }
+  return out;
+}
+
+/** A box of dust as overlapping soft balls of radius ~r tiling its face (u, v), jittered in place, size, speed
+ * and timing, holding the box's dust in all. A box emitter's edge is one cell wide, so a thin box of dust on
+ * the wall hangs there as a flat sheet with a hard outline; balls fade over their outer half and bulge off
+ * the wall, and their unevenness reads as dust breaking out along the cracks. */
+export function dustPuffs(s: DustSource, r: number, rng: Rng): DustSource[] {
+  const w = s.hi[0] - s.lo[0], h = s.hi[1] - s.lo[1], d = Math.max(s.hi[2] - s.lo[2], 0.2);
+  const nu = Math.max(1, Math.round(w / (1.3 * r))), nv = Math.max(1, Math.round(h / (1.3 * r)));
+  // (a ball's smoothstep fade keeps ~half of it: the box's volume over the balls' kept volume)
+  const keep = 0.5 * (4 / 3) * Math.PI;
+  const out: DustSource[] = [];
+  for (let i = 0; i < nu; i++) {
+    for (let j = 0; j < nv; j++) {
+      const rr = r * rng.range(0.75, 1.3);
+      const c: Vec3 = [
+        s.lo[0] + ((i + 0.5 + rng.range(-0.35, 0.35)) / nu) * w,
+        s.lo[1] + ((j + 0.5 + rng.range(-0.35, 0.35)) / nv) * h,
+        s.lo[2] + d * 0.5 + rr * rng.range(0.1, 0.5),
+      ];
+      const k = rng.range(0.7, 1.3);
+      out.push({
+        lo: [c[0] - rr, c[1] - rr, c[2] - rr], hi: [c[0] + rr, c[1] + rr, c[2] + rr],
+        dust: ((s.dust * w * h * d) / (nu * nv * keep * rr * rr * rr)) * rng.range(0.6, 1.4),
+        velocity: [s.velocity[0] + rng.gauss(0.15) * (Math.abs(s.velocity[2]) + 0.5), s.velocity[1] * k, s.velocity[2] * k],
+        at: s.at + rng.range(0, 0.06), life: s.life * rng.range(0.8, 1.2), round: true,
+      });
+    }
   }
   return out;
 }
 
 /** Bump when debris.ts or this file changes how pieces fly, break or knock: a render cache bakes the dust the
  * knocks raised, and the fire film.ts refuses to replay a blast's cache made under another version.
- * 1: pt-masonry 0df8456; 2: b7bd124 (manifold hull contacts, round impact dust). */
-export const DEBRIS_VERSION = 2;
+ * 1: pt-masonry 0df8456; 2: b7bd124 (manifold hull contacts, round impact dust); 3: the plan's own dust as soft puffs. */
+export const DEBRIS_VERSION = 3;
 
 /** The dust an impact raises (debris.ts impacts): a puff at the point, sized by how hard it hit. */
 export function impactDust(at: Vec3, dv: number, mass: number, t: number): DustSource {

@@ -1,7 +1,7 @@
 // Sim caches on disk (Node): a directory holding cache.json (the manifest) and one zstd-compressed
 // frame file per film frame (cache.ts has the frame format). The manifest is rewritten after every
 // frame, so an interrupted run leaves a cache that is good up to its last frame.
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import { extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -78,12 +78,21 @@ export class SimCacheWriter {
     domain: Domain,
     fields: Record<string, FieldInfo>,
     meta: unknown,
-    { threads = 4, ahead = threads + 1 }: { threads?: number; ahead?: number } = {},
+    { threads = 4, ahead = threads + 1, append = false }: { threads?: number; ahead?: number; append?: boolean } = {},
   ) {
     needZstd();
     mkdirSync(dir, { recursive: true });
     const { origin, dx, dims } = domain;
     this.manifest = { version: CACHE_VERSION, brick: BRICK, dims, origin: [origin[0], origin[1], origin[2]], dx, fields, meta, frames: [] };
+    // append: carry on a cache already there (a run resumed from its saved state), keeping its frames;
+    // the new frames must be the same fields on the same grid, for the same film
+    if (append && existsSync(join(dir, "cache.json"))) {
+      const old = JSON.parse(readFileSync(join(dir, "cache.json"), "utf8")) as CacheManifest;
+      const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+      if (old.version !== CACHE_VERSION || !same(old.dims, dims) || old.dx !== dx || !same(old.fields, fields) || !same(old.meta, meta))
+        throw new Error(`${dir}: can't append, the cache there was made for another run (version, grid, fields or meta differ)`);
+      this.manifest.frames = old.frames;
+    }
     this.ahead = ahead;
     this.flush();
     this.writers = Array.from({ length: threads }, () => {
@@ -149,11 +158,12 @@ export class SimCacheReader {
     if (this.manifest.version !== CACHE_VERSION) throw new Error(`${dir}: sim cache version ${this.manifest.version}, this reader reads ${CACHE_VERSION}`);
   }
 
-  /** Frame `index` (film frame number), reading the next one in the background meanwhile. */
-  async frame(index: number): Promise<CacheFrame> {
+  /** Frame `index` (film frame number), reading the one to be asked for next (`next`, by default
+   * the following frame; none if undefined) in the background meanwhile. */
+  async frame(index: number, next: number | undefined = index + 1): Promise<CacheFrame> {
     const p = this.ahead.get(index) ?? this.load(index);
     this.ahead.delete(index);
-    if (this.has(index + 1) && !this.ahead.has(index + 1)) this.ahead.set(index + 1, this.load(index + 1));
+    if (next !== undefined && this.has(next) && !this.ahead.has(next)) this.ahead.set(next, this.load(next));
     return p;
   }
 
@@ -256,4 +266,45 @@ export class RenderCacheReader {
     if (!entry) throw new Error(`${this.dir}: no cached frame ${index} (the cache holds ${this.manifest.frames.length})`);
     return decodeRenderFrame(await zstdAsync(zstdDecompress, await readFile(join(this.dir, entry.file))));
   }
+}
+
+/**
+ * A solver's saved state on disk (a film's --save-state, --resume-state): a directory holding state.json
+ * (the caller's header: any JSON) and each buffer zstd-compressed in pieces of at most STATE_PIECE bytes
+ * (buf-<i>-<k>.zst), so a film-scale state (several GB) never needs one buffer the size of all of it.
+ */
+const STATE_PIECE = 256 << 20;
+export async function writeStateDir(dir: string, header: unknown, buffers: Uint8Array[]): Promise<number> {
+  needZstd();
+  mkdirSync(dir, { recursive: true });
+  const sizes: { bytes: number; pieces: number }[] = [];
+  let written = 0;
+  for (const [i, b] of buffers.entries()) {
+    const pieces = Math.max(1, Math.ceil(b.byteLength / STATE_PIECE));
+    for (let k = 0; k < pieces; k++) {
+      const z = await zstdAsync(zstdCompress, b.subarray(k * STATE_PIECE, Math.min(b.byteLength, (k + 1) * STATE_PIECE)));
+      await writeFile(join(dir, `buf-${i}-${k}.zst`), z);
+      written += z.byteLength;
+    }
+    sizes.push({ bytes: b.byteLength, pieces });
+  }
+  writeFileSync(join(dir, "state.json"), JSON.stringify({ header, buffers: sizes }));
+  return written;
+}
+export async function readStateDir(dir: string): Promise<{ header: unknown; buffers: Uint8Array[] }> {
+  needZstd();
+  const m = JSON.parse(readFileSync(join(dir, "state.json"), "utf8")) as { header: unknown; buffers: { bytes: number; pieces: number }[] };
+  const buffers: Uint8Array[] = [];
+  for (const [i, s] of m.buffers.entries()) {
+    const out = new Uint8Array(s.bytes);
+    let at = 0;
+    for (let k = 0; k < s.pieces; k++) {
+      const piece = await zstdAsync(zstdDecompress, await readFile(join(dir, `buf-${i}-${k}.zst`)));
+      out.set(piece, at);
+      at += piece.byteLength;
+    }
+    if (at !== s.bytes) throw new Error(`${dir}: buffer ${i} is ${at} bytes, state.json says ${s.bytes}`);
+    buffers.push(out);
+  }
+  return { header: m.header, buffers };
 }

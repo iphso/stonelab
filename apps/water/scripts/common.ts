@@ -1,6 +1,7 @@
 // Shared by the offline (Node, Dawn) scripts.
 import { deflateSync } from "node:zlib";
 import { requestComputeDevice } from "webgpu-compute-kit";
+import { logGpuMemory } from "@stonelab/render/cinema/node";
 import { describeNvidiaGpu, installNodeWebGpu, selectNvidiaGpu } from "webgpu-compute-kit/node-gpu";
 
 /** `--key=value` -> { key: "value" }, bare `--flag` -> { flag: true }. */
@@ -23,13 +24,18 @@ export async function nodeDevice(gpu = parseArgs().gpu): Promise<GPUDevice> {
   await installNodeWebGpu();
   const { device, adapter } = await requestComputeDevice({
     optionalFeatures: ["texture-formats-tier1"],
-    requiredLimits: { maxStorageBufferBindingSize: 256 << 20, maxBufferSize: 256 << 20, maxComputeInvocationsPerWorkgroup: 256, maxComputeWorkgroupSizeX: 256, maxStorageBuffersPerShaderStage: 10 },
+    requiredLimits: { maxStorageBufferBindingSize: 256 << 20, maxBufferSize: 256 << 20, maxComputeInvocationsPerWorkgroup: 256, maxComputeWorkgroupSizeX: 256, maxStorageBuffersPerShaderStage: 10,
+      // (raised to the adapter's -- 16384 here -- for a render field longer than 2048 voxels, as the tsunami's
+      // at render factor 2; the kit raises any limit named here, though its RaisableLimit type omits this one)
+      ...({ maxTextureDimension3D: 2048 } as object) },
     onUncapturedError: (e) => {
       console.error("WebGPU error:", e.message);
       process.exit(1);
     },
   });
   console.log(`GPU: ${adapter.info.vendor} ${adapter.info.architecture} (${adapter.info.description}), ${describeNvidiaGpu(load)}`);
+  // (`--buffers`: what the run held on the GPU, listed at exit)
+  if (parseArgs().buffers) logGpuMemory(device, adapter.limits.maxStorageBufferBindingSize);
   return device;
 }
 

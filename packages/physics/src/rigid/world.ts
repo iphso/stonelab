@@ -408,7 +408,7 @@ export class RigidWorld {
       ps[i * 7 + 3] = b.q[0]!; ps[i * 7 + 4] = b.q[1]!; ps[i * 7 + 5] = b.q[2]!; ps[i * 7 + 6] = b.q[3]!;
       // the motion this step may bring (its contacts are made that much further apart)
       // along v, as long as the farthest point's sweep (|v| + |w| r) h: collide's reach is |disp|
-      const sv = Math.hypot(b.v[0]!, b.v[1]!, b.v[2]!), sw = sweepSpeed(b) * h;
+      const sv = Math.hypot(b.v[0]!, b.v[1]!, b.v[2]!), sw = sweepOf(b, h);
       if (sw === 0) { ds[i * 3] = ds[i * 3 + 1] = ds[i * 3 + 2] = 0; continue; }
       const k = sv > 0 ? sw / sv : 0;
       ds[i * 3] = sv > 0 ? b.v[0]! * k : 0; ds[i * 3 + 1] = sv > 0 ? b.v[1]! * k : -sw; ds[i * 3 + 2] = sv > 0 ? b.v[2]! * k : 0;
@@ -421,8 +421,7 @@ export class RigidWorld {
   private collide(h: number): void {
     for (const b of this.bodies) b.contacts.length = 0;
     const out: Contact[] = [];
-    const speed = sweepSpeed;
-    const reach = (b: Body) => b.shape.radius + this.margin + speed(b) * h;
+    const reach = (b: Body) => b.shape.radius + this.margin + sweepOf(b, h);
     this.mirror(h);
     this.collision.update();
     const P = this.collision.pairs(), K = this.collision.contacts(), byIndex = this.byIndex;
@@ -454,7 +453,7 @@ export class RigidWorld {
     pairs.sort((p, q) => p[0].id - q[0].id || p[1].id - q[1].id);
     this.pairs = pairs.map((p) => [p[0], p[1]]);
     for (const [A, B, k0, k1, flip] of pairs) {
-      const m = this.margin + (speed(A) + speed(B)) * h;
+      const m = this.margin + sweepOf(A, h) + sweepOf(B, h);
       const n0 = out.length;
       const hullPair = A.shape.kind === "hull" || B.shape.kind === "hull";
       if (this.regs.get(A)!.analytic && this.regs.get(B)!.analytic && !(hullPair && this.hullContacts === "samples")) {
@@ -487,7 +486,7 @@ export class RigidWorld {
     // body against an analytic static, samples otherwise)
     for (const a of this.bodies) {
       if (!a.active) continue;
-      const m = this.margin + speed(a) * h;
+      const m = this.margin + sweepOf(a, h);
       const analytic = this.regs.get(a)!.analytic, mf = vsStatic.get(a);
       for (let s = 0; s < this.statics.length; s++) {
         const f = this.statics[s]!;
@@ -518,11 +517,14 @@ export class RigidWorld {
     const aIsA = A.active, a = aIsA ? A : B, b = aIsA ? B : A;
     // sign: +1 when the contact's a is collide's a
     const sg = (aIsA !== flip) ? 1 : -1;
+    const seen = new Set<number>();
     for (let k = k0; k < k1; k += CONTACT_STRIDE) {
       const d = K[k + 3]!;
       if (!(d < margin)) continue;
       let key = `${a.id}|${b.id}|c${K[k + 2]!}`;
-      for (let j = k0; j < k; j += CONTACT_STRIDE) if (K[j + 2] === K[k + 2]) { key += `#${(k - k0) / CONTACT_STRIDE}`; break; }
+      // (a feature met again in the pair's points: keyed by its place too; a set, so many points stay linear)
+      if (seen.has(K[k + 2]!)) key += `#${(k - k0) / CONTACT_STRIDE}`;
+      else seen.add(K[k + 2]!);
       const c = this.make(a, b, key, fr);
       if (!c) continue;
       const nx = sg * K[k + 4]!, ny = sg * K[k + 5]!, nz = sg * K[k + 6]!;
@@ -535,11 +537,14 @@ export class RigidWorld {
   /** Contacts of a body against an analytic static from collide's points (`swap`: the body is collide's b). */
   private staticManifold(a: Body, f: StaticField, fi: number, K: Float64Array, k0: number, k1: number, swap: boolean, margin: number, out: Contact[]): void {
     const sg = swap ? -1 : 1, o = swap ? 10 : 7, q = swap ? 7 : 10;
+    const seen = new Set<number>();
     for (let k = k0; k < k1; k += CONTACT_STRIDE) {
       const d = K[k + 3]!;
       if (!(d < margin)) continue;
       let key = `${a.id}|s${fi}|c${K[k + 2]!}`;
-      for (let j = k0; j < k; j += CONTACT_STRIDE) if (K[j + 2] === K[k + 2]) { key += `#${(k - k0) / CONTACT_STRIDE}`; break; }
+      // (a feature met again in the pair's points: keyed by its place too; a set, so many points stay linear)
+      if (seen.has(K[k + 2]!)) key += `#${(k - k0) / CONTACT_STRIDE}`;
+      else seen.add(K[k + 2]!);
       const c = this.make(a, null, key, f.friction ?? 0.5);
       if (!c) continue;
       this.anchor(c, sg * K[k + 4]!, sg * K[k + 5]!, sg * K[k + 6]!, K[k + o]!, K[k + o + 1]!, K[k + o + 2]!, K[k + q]!, K[k + q + 1]!, K[k + q + 2]!, rounding(a.shape), 0);
@@ -837,6 +842,15 @@ export class RigidWorld {
 /** How fast any point of an awake body may move (m/s): |v| + |w| x its radius (a spinning rock's corners outrun its centre). */
 function sweepSpeed(b: Body): number {
   return b.active ? Math.hypot(b.v[0]!, b.v[1]!, b.v[2]!) + Math.hypot(b.w[0]!, b.w[1]!, b.w[2]!) * b.shape.radius : 0;
+}
+
+/** Body radii a step's sweep may reach (contacts are looked for over the motion, capped): a body moving further in a
+ * step tunnels regardless, and an uncapped sweep at a blow-up's speeds asks for every triangle of a height field
+ * under it, which pins the CPU for minutes. */
+const SWEEP_RADII = 2;
+/** How far (m) any point of a body may move in a step of h, as far as contacts are concerned. */
+function sweepOf(b: Body, h: number): number {
+  return Math.min(sweepSpeed(b) * h, SWEEP_RADII * b.shape.radius);
 }
 
 /** A shape's rounding: the radius its surface stands off its core (sphere, capsule), else 0. */

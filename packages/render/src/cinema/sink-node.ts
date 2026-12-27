@@ -6,6 +6,7 @@ import { spawn, type ChildProcessByStdio } from "node:child_process";
 import type { Writable } from "node:stream";
 import { once } from "node:events";
 export { TextureReader, halfToFloat } from "./readback.js";
+export { logGpuMemory } from "./gpu-memory.js";
 
 export interface FfmpegSinkOptions {
   out: string;
@@ -64,4 +65,4 @@ export class FfmpegSink {
     return files;
   }
 }
-export { SimCacheReader, SimCacheWriter, RenderCacheReader, RenderCacheWriter, cacheKind, type CacheManifest, type RenderCacheManifest } from "./cache-node.js";
+export { SimCacheReader, SimCacheWriter, RenderCacheReader, RenderCacheWriter, cacheKind, readStateDir, writeStateDir, type CacheManifest, type RenderCacheManifest } from "./cache-node.js";

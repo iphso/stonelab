@@ -14,7 +14,7 @@ const args = parseArgs();
 const key = typeof args.scene === "string" ? args.scene : "campfire";
 if (!isSceneKey(key)) throw new Error(`unknown scene ${key}`);
 const device = await nodeDevice();
-const { sim, solver, renderer } = await createFire(device, Number(args.res ?? 96), (SCENES[key] as Scene).domain, { ...(args.tol ? { pressureTolerance: Number(args.tol) } : {}), ...(args.dense !== undefined ? { sparse: false } : {}) });
+const { sim, solver, renderer } = await createFire(device, Number(args.res ?? 96), (SCENES[key] as Scene).domain, { ...(args.tol ? { pressureTolerance: Number(args.tol) } : {}), ...(typeof args.smoother === "string" ? { pressureSmoother: args.smoother as "jacobi" | "rbgs" } : {}), ...(args.dense !== undefined ? { sparse: false } : {}) });
 const director = new FireDirector();
 director.load(solver, applyScene(renderer, key));
 const ov = (s: unknown) => Object.fromEntries((typeof s === "string" ? s.split(",") : []).map((kv) => { const [k, v] = kv.split(":"); return [k!, v === "true" ? true : v === "false" ? false : Number(v)]; }));

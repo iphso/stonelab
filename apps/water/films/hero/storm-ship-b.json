@@ -1,0 +1,168 @@
+{
+ "scene": "stormShip",
+ "detail": 1.5,
+ "preroll": 60,
+ "look": "storm",
+ "shake": {
+  "auto": true,
+  "gain": 13,
+  "maxAmp": 2.5
+ },
+ "timeline": {
+  "defaults": {
+   "simSpeed": 1
+  },
+  "shots": [
+   {
+    "id": "storm-ship-b",
+    "duration": 11.0,
+    "camera": [
+     {
+      "at": 0,
+      "pos": [
+       34,
+       25,
+       -6
+      ],
+      "target": [
+       76,
+       17,
+       23
+      ],
+      "fov": 38
+     },
+     {
+      "at": 4.4,
+      "pos": [
+       35.5,
+       24.6,
+       -5
+      ],
+      "target": [
+       76,
+       17.5,
+       23
+      ],
+      "fov": 39
+     },
+     {
+      "at": 6.2,
+      "pos": [
+       36.3,
+       24.6,
+       -4.5
+      ],
+      "target": [
+       77,
+       22,
+       23
+      ],
+      "fov": 47
+     },
+     {
+      "at": 6.67,
+      "pos": [
+       37,
+       24.3,
+       -4.2
+      ],
+      "target": [
+       77,
+       22.5,
+       23
+      ],
+      "fov": 46
+     },
+     {
+      "at": 8.0,
+      "pos": [
+       55,
+       25,
+       9
+      ],
+      "target": [
+       76.7,
+       22,
+       24.3
+      ],
+      "fov": 39
+     },
+     {
+      "at": 8.5,
+      "pos": [
+       56,
+       24.5,
+       10
+      ],
+      "target": [
+       78,
+       17.5,
+       23.2
+      ],
+      "fov": 37
+     },
+     {
+      "at": 9.33,
+      "pos": [
+       55,
+       26,
+       9.5
+      ],
+      "target": [
+       79,
+       16.5,
+       23.3
+      ],
+      "fov": 38
+     },
+     {
+      "at": 10.25,
+      "pos": [
+       48,
+       27,
+       5
+      ],
+      "target": [
+       79.5,
+       17.5,
+       23
+      ],
+      "fov": 42
+     }
+    ]
+   }
+  ]
+ },
+ "render": "pathtrace",
+ "pathtrace": {
+  "samples": 32,
+  "seaDetail": 1,
+  "seaFoam": 1,
+  "sprayDensity": 0.8,
+  "sunRadius": 2,
+  "sprayBreakup": 1,
+  "mist": 0.001,
+  "rain": 1,
+  "foamLace": 1,
+  "foamSolid": 5,
+  "laceScale": 1.2,
+  "laceMin": 0.9,
+  "sprayFloor": 0.7
+ },
+ "post": {
+  "bloom": 0.02,
+  "vignette": 0.25,
+  "exposure": 2.4,
+  "contrast": 1.6,
+  "saturation": 0.75,
+  "shadowTint": [
+   1.03,
+   0.99,
+   0.93
+  ],
+  "foreground": 0.35
+ },
+ "ship": {
+  "wet": 0.8
+ }
+}

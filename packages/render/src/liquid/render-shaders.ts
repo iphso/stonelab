@@ -19,7 +19,18 @@ export const RENDER_PARAMS = uniformStruct([
   ["scale", "f32"],
   // White water: the foam accumulator's fixed-point sum to the field's foam channel (b).
   ["foamNorm", "f32"],
+  // The slab of the field this pass builds (renderer.ts: a field too big for one storage buffer is
+  // built in slabs along x): the density and foam buffers hold render voxels x in [slab.x, slab.y), and
+  // the resolve writes 8-voxel block columns from slab.z on. One slab: (0, dims.x, 0).
+  ["slab", "vec4u"],
 ] as const);
+
+/** Density and foam buffer addressing within the pass's slab (RENDER_PARAMS.slab). */
+const SLAB_WGSL = /* wgsl */ `
+fn slabLo() -> vec3i { return vec3i(i32(rp.slab.x), 0, 0); }
+fn slabHi() -> vec3i { return vec3i(i32(rp.slab.y), i32(rp.dims.y), i32(rp.dims.z)) - vec3i(1); }
+fn inSlab(v: vec3i) -> bool { return all(v >= slabLo()) && all(v <= slabHi()); }
+fn slabIndex(v: vec3i) -> u32 { return u32(v.x - i32(rp.slab.x)) + (rp.slab.y - rp.slab.x) * (u32(v.y) + rp.dims.y * u32(v.z)); }`;
 
 export const VIEW = uniformStruct([
   ["invViewProj", "mat4x4f"],
@@ -112,6 +123,8 @@ export const SEA_SUN_FADE = 0.7;
 /** Over the first SEA_SEAM meters of the tank in from its sea sides, the simulated water's
  * surface is blended into the open sea's (seaField), fully at the side. */
 export const SEA_SEAM = 0.4;
+/** The seam's width for this ocean: its own (sea.waves.seam) or SEA_SEAM. */
+export const seaSeam = (ocean: Ocean | null) => ocean?.seam ?? SEA_SEAM;
 
 /** The density the renderer sees near the sea sides (`fn seaField(p, density) -> f32`
  * for FIELD_WGSL): blended, over SEA_SEAM, into a field whose surface is the open sea's
@@ -119,15 +132,75 @@ export const SEA_SEAM = 0.4;
  * sea's at the tank's edge -- one surface, with no step, rather than two that meet where
  * they happen to. (A step of a few millimetres caught the sky along its edge: a bright line
  * wandering along the seam.) Below the open sea's surface its field rises to full over
- * three voxels, about as steeply as the splatted water's does. */
-export function seaFieldWgsl(on: string): string {
+ * three voxels, about as steeply as the splatted water's does. Across the seam the two surfaces'
+ * heights are blended (the simulated one found per column, fieldColumnTop), so the seam's water
+ * is a height field: no overhangs there. */
+/** WGSL `fn seamInward(xz: vec2f) -> f32`: seaInward (the includer's, for the same `sides`),
+ * but with each side's distance scaled to the seam width (seaSeam) by its own
+ * (sea.waves.seamSides), so the seam's blends can be wider at one end of the tank than round
+ * the camera. Without seamSides it is seaInward. */
+export function seamInwardWgsl(ocean: Ocean | null, sides: number, domain: string): string {
+  const per = ocean?.seamSides;
+  if (!per) return `fn seamInward(xz: vec2f) -> f32 { return seaInward(xz); }`;
+  const k = per.map((w) => (seaSeam(ocean) / Math.max(w, 1e-3)).toFixed(5));
+  const terms = [
+    sides & 1 ? `  d = min(d, xz.x * ${k[0]});` : "",
+    sides & 8 ? `  d = min(d, ((${domain}).x - xz.x) * ${k[1]});` : "",
+    sides & 4 ? `  d = min(d, xz.y * ${k[2]});` : "",
+    sides & 32 ? `  d = min(d, ((${domain}).y - xz.y) * ${k[3]});` : "",
+  ].filter(Boolean);
   return /* wgsl */ `
+fn seamInward(xz: vec2f) -> f32 {
+  var d = 1e9;
+${terms.join("\n")}
+  return d;
+}`;
+}
+
+export function seaFieldWgsl(on: string, seam = SEA_SEAM): string {
+  return /* wgsl */ `
+// The simulated water's surface height in the column at xz: the first crossing of the field's iso
+// level coming down from SEAM_BRACKET over the open sea's height there (sea), refined by bisection,
+// or the sea's own height if there is none within SEAM_BRACKET below it. (A bisection over the
+// tank's whole height assumed one crossing; in a narrow band's field, where the water under the band
+// reads as air, and under a breaking crest, it found a different one column by column, and the seam
+// drew blocks of water standing metres proud of the sea.)
+const SEAM_BRACKET: f32 = 8.0;
+fn fieldColumnTop(xz: vec2f, sea: f32) -> f32 {
+  let inset = view.voxel * 2.0;
+  let c = clamp(xz, vec2f(inset), view.domain.xz - vec2f(inset));
+  let top = clamp(sea + SEAM_BRACKET, inset, view.domain.y - inset);
+  let bottom = clamp(sea - SEAM_BRACKET, inset, view.domain.y - inset);
+  let step = max(view.voxel * 1.5, (top - bottom) / 64.0);
+  var hi = top;
+  var y = top;
+  var found = false;
+  for (var i = 0; i < 64; i = i + 1) {
+    y = max(hi - step, bottom);
+    if (textureSampleLevel(field, fieldSampler, vec3f(c.x, y, c.y) / view.domain, 0.0).r > view.iso) { found = true; break; }
+    hi = y;
+    if (y <= bottom) { break; }
+  }
+  if (!found) { return sea; }
+  var lo = y;
+  for (var i = 0; i < 8; i = i + 1) {
+    let mid = 0.5 * (lo + hi);
+    let d = textureSampleLevel(field, fieldSampler, vec3f(c.x, mid, c.y) / view.domain, 0.0).r;
+    if (d > view.iso) { lo = mid; } else { hi = mid; }
+  }
+  return 0.5 * (lo + hi);
+}
+
 fn seaField(p: vec3f, density: f32) -> f32 {
   if (!(${on})) { return density; }
-  let inward = seaInward(p.xz);
-  if (inward >= ${SEA_SEAM.toFixed(2)}) { return density; }
-  let sea = clamp(view.iso + (seaHeightNow(p) - p.y) / (3.0 * view.voxel), 0.0, 1.0);
-  return mix(density, sea, 1.0 - smoothstep(0.0, ${SEA_SEAM.toFixed(2)}, inward));
+  let inward = seamInward(p.xz);
+  if (inward >= ${seam.toFixed(2)}) { return density; }
+  // the heights blended, not the densities: two surfaces' densities mixed jump from one
+  // height to the other where the weight passes the iso level -- a cliff along the seam
+  let w = 1.0 - smoothstep(0.0, ${seam.toFixed(2)}, inward);
+  let sea = seaHeightNow(p);
+  let h = mix(fieldColumnTop(p.xz, sea), sea, w);
+  return clamp(view.iso + (h - p.y) / (3.0 * view.voxel), 0.0, 1.0);
 }`;
 }
 
@@ -299,11 +372,13 @@ fn main() {
 // particle's smoothed centre and shape), with the poly6 weight in fixed point (rp.scale).
 // Integer sums: the same in any order.
 const SPLAT_PARTICLE_WGSL = /* wgsl */ `
+// The liquid share of the particle being splatted (1 less its spray share, anisotropy.ts sprayBelow)
+var<private> splatLiquid: f32 = 1.0;
 // One ellipsoid, centred at c (world), with shape A (diagA, 2 x offA) and half-size reach (voxels).
 fn splatEllipsoid(c: vec3f, diagA: vec3f, offA: vec3f, reach: vec3f) {
   let g = c / rp.voxel - vec3f(0.5);
-  let lo = max(vec3i(ceil(g - reach)), vec3i(0));
-  let hi = min(vec3i(floor(g + reach)), vec3i(rp.dims) - vec3i(1));
+  let lo = max(vec3i(ceil(g - reach)), slabLo());
+  let hi = min(vec3i(floor(g + reach)), slabHi());
   let inv = 1.0 / rp.radius;
   for (var z = lo.z; z <= hi.z; z = z + 1) {
     for (var y = lo.y; y <= hi.y; y = y + 1) {
@@ -311,7 +386,7 @@ fn splatEllipsoid(c: vec3f, diagA: vec3f, offA: vec3f, reach: vec3f) {
         let d = (vec3f(f32(x), f32(y), f32(z)) - g) * inv;
         let s = 1.0 - dot(diagA, d * d) - dot(offA, vec3f(d.x * d.y, d.x * d.z, d.y * d.z));
         if (s <= 0.0) { continue; }
-        splatAdd(vec3i(x, y, z), u32(s * s * s * rp.scale));
+        splatAdd(vec3i(x, y, z), u32(s * s * s * rp.scale * splatLiquid));
       }
     }
   }
@@ -329,7 +404,11 @@ fn splatParticle(id: u32) {
   // d^T A d = diagA . d^2 + offA . (d.x d.y, d.x d.z, d.y d.z).
   let diagA = vec3f(a0, a1.x);
   let offA = vec3f(a1.y, a2) * 2.0;
-  let reach = rp.radius * vec3f(unpack2x16float(s1.z), unpack2x16float(s1.w).x);
+  let last = unpack2x16float(s1.w);
+  let reach = rp.radius * vec3f(unpack2x16float(s1.z), last.x);
+  // torn water drawn as spray (anisotropy.ts sprayBelow): its share goes to the path tracer's spray
+  splatLiquid = 1.0 - last.y;
+  if (splatLiquid <= 0.0) { return; }
   splatEllipsoid(centre, diagA, offA, reach);
   // Near a solid, a ghost: the particle mirrored across the solid's surface. No particles lie
   // inside a solid, so without it the density would fall away towards the surface and leave
@@ -362,7 +441,7 @@ fn splatParticle(id: u32) {
     }
   }
 }
-fn voxelIndex(v: vec3i) -> u32 { return u32(v.x) + rp.dims.x * (u32(v.y) + rp.dims.y * u32(v.z)); }`;
+fn voxelIndex(v: vec3i) -> u32 { return slabIndex(v); }`;
 
 const SPLAT_BINDINGS = (cfg: ShaderConfig) => `${prelude(cfg)}
 // Sides the water carries on past (splatParticle): the open ones, and the walls with the open
@@ -372,6 +451,7 @@ ${RENDER_PARAMS.wgsl("RenderParams")}
 @group(0) @binding(1) var<uniform> rp: RenderParams;
 @group(0) @binding(2) var<storage, read> shapes: array<vec4u>;
 @group(0) @binding(3) var<storage, read_write> density: array<atomic<u32>>;
+${SLAB_WGSL}
 ${SPLAT_PARTICLE_WGSL}`;
 
 /** Splat with one invocation per particle, every voxel a global atomic. */
@@ -434,7 +514,7 @@ fn main(@builtin(workgroup_id) wid: vec3u, @builtin(num_workgroups) nwg: vec3u, 
     if (value == 0u) { continue; }
     let j = i32(i);
     let v = regionLow() + vec3i(j % REGION.x, (j / REGION.x) % REGION.y, j / (REGION.x * REGION.y));
-    if (all(v >= vec3i(0)) && all(v < vec3i(rp.dims))) { atomicAdd(&density[voxelIndex(v)], value); }
+    if (inSlab(v)) { atomicAdd(&density[voxelIndex(v)], value); }
   }
 }
 `;
@@ -451,8 +531,10 @@ ${RENDER_PARAMS.wgsl("RenderParams")}
 @compute @workgroup_size(${WG})
 fn main(@builtin(global_invocation_id) gid: vec3u, @builtin(num_workgroups) nwg: vec3u) {
   let id = linearId(gid, nwg);
-  if (id >= rp.dims.x * rp.dims.y * rp.dims.z) { return; }
-  let v = vec3u(id % rp.dims.x, (id / rp.dims.x) % rp.dims.y, id / (rp.dims.x * rp.dims.y));
+  // (over the slab's voxels: id indexes the density buffer, v is the voxel in the whole field)
+  let w = rp.slab.y - rp.slab.x;
+  if (id >= w * rp.dims.y * rp.dims.z) { return; }
+  let v = vec3u(rp.slab.x + id % w, (id / w) % rp.dims.y, id / (w * rp.dims.y));
   if (virtualCells[cellIndex(vec3i(v / ${renderFactor}u))] != 0u) { atomicAdd(&density[id], ${full}u); }
 }
 `;
@@ -480,6 +562,7 @@ ${RENDER_PARAMS.wgsl("RenderParams")}
 // This frame's liquid splat (raw, before the resolve's blur): its gradient is the surface's
 // normal near a foam particle.
 @group(0) @binding(4) var<storage, read> density: array<u32>;
+${SLAB_WGSL}
 
 // Foam lies in the surface and the flow draws it out: each particle is a Gaussian ellipsoid
 // (in render voxels) FOAM_SIGMA across, FOAM_SIGMA_NORMAL through the surface, and along the
@@ -492,10 +575,7 @@ const FOAM_MAX_STRETCH: f32 = ${FOAM_MAX_STRETCH};
 // Half-size of the deposit box, voxels: the ellipsoid out to 2 sigma.
 const FOAM_REACH: i32 = ${FOAM_REACH};
 
-fn rawAt(c: vec3i) -> f32 {
-  let q = clamp(c, vec3i(0), vec3i(rp.dims) - vec3i(1));
-  return f32(density[u32(q.x) + rp.dims.x * (u32(q.y) + rp.dims.y * u32(q.z))]);
-}
+fn rawAt(c: vec3i) -> f32 { return f32(density[slabIndex(clamp(c, slabLo(), slabHi()))]); }
 
 @compute @workgroup_size(${WG})
 fn main(@builtin(global_invocation_id) gid: vec3u, @builtin(num_workgroups) nwg: vec3u) {
@@ -543,9 +623,9 @@ fn main(@builtin(global_invocation_id) gid: vec3u, @builtin(num_workgroups) nwg:
         let d = vec3f(v) - g;
         let q = vec3f(dot(d, t1), dot(d, t2), dot(d, n)) * inv;
         let q2 = dot(q, q);
-        if (q2 > 4.0 || any(v < vec3i(0)) || any(v >= vec3i(rp.dims))) { continue; }
+        if (q2 > 4.0 || !inSlab(v)) { continue; }
         let w = u32(scale * exp(-0.5 * q2) + 0.5);
-        if (w > 0u) { atomicAdd(&foam[u32(v.x) + rp.dims.x * (u32(v.y) + rp.dims.y * u32(v.z))], w); }
+        if (w > 0u) { atomicAdd(&foam[slabIndex(v)], w); }
       }
     }
   }
@@ -602,6 +682,7 @@ ${RENDER_PARAMS.wgsl("RenderParams")}
 // Per 8x8x4 block (one workgroup): 1 if any density within it or its 2-voxel apron.
 @group(0) @binding(3) var<storage, read_write> blocks: array<u32>;
 ${foam ? "@group(0) @binding(4) var<storage, read> foam: array<u32>;" : ""}
+${SLAB_WGSL}
 
 // One workgroup blurs an 8x8x4 block of voxels from a shared 12x12x8 tile (the block plus
 // the 5^3 blur's 2-voxel apron): ~5 global reads per voxel instead of 125, and a block whose
@@ -612,10 +693,9 @@ const TILE_SIZE: u32 = 1152u;
 var<workgroup> tile: array<f32, TILE_SIZE>;
 var<workgroup> occupied: atomic<u32>;
 
-fn voxelOf(c: vec3i) -> u32 {
-  let q = clamp(c, vec3i(0), vec3i(rp.dims) - vec3i(1));
-  return u32(q.x) + rp.dims.x * (u32(q.y) + rp.dims.y * u32(q.z));
-}
+// (clamped to the slab's voxels: the field's own edges, and a slab's edges, which lie at least the
+// blur's apron beyond the voxels it resolves -- renderer.ts SLAB_APRON)
+fn voxelOf(c: vec3i) -> u32 { return slabIndex(clamp(c, slabLo(), slabHi())); }
 fn at(c: vec3i) -> f32 { return f32(density[voxelOf(c)]); }
 ${
   foam
@@ -631,7 +711,11 @@ fn tileAt(t: vec3i) -> f32 {
 }
 
 @compute @workgroup_size(8, 8, 4)
-fn main(@builtin(global_invocation_id) gid: vec3u, @builtin(local_invocation_index) li: u32, @builtin(workgroup_id) wid: vec3u, @builtin(num_workgroups) nwg: vec3u) {
+fn main(@builtin(local_invocation_id) lid: vec3u, @builtin(local_invocation_index) li: u32, @builtin(workgroup_id) wid0: vec3u) {
+  // The block in the whole field (the dispatch covers the slab's block columns, from rp.slab.z).
+  let wid = wid0 + vec3u(rp.slab.z, 0u, 0u);
+  let nwg = (rp.dims + vec3u(7u, 7u, 3u)) / vec3u(BLOCK);
+  let gid = wid * vec3u(BLOCK) + lid;
   let origin = vec3i(wid) * BLOCK - vec3i(2);
   var nonzero = 0u;
   for (var i = li; i < TILE_SIZE; i = i + 256u) {
@@ -786,6 +870,7 @@ export function solidTraceWgsl(solids: SolidField | null): string {
     return /* wgsl */ `
 struct SolidMaterial { pattern: u32, a: vec3f, b: vec3f };
 fn sceneSdf(p: vec3f) -> f32 { return 1e9; }
+fn visibleSdf(p: vec3f) -> f32 { return 1e9; }
 fn traceSolid(ro: vec3f, rd: vec3f, tMax: f32) -> f32 { return -1.0; }
 fn solidShadow(p: vec3f, l: vec3f) -> f32 { return 1.0; }
 fn solidOcclusion(p: vec3f, n: vec3f) -> f32 { return 1.0; }`;
@@ -804,7 +889,7 @@ fn traceSolid(ro: vec3f, rd: vec3f, tMax: f32) -> f32 {
   var t = b.x;
   for (var i = 0; i < 160; i = i + 1) {
     if (t > end) { break; }
-    let d = sceneSdf(ro + rd * t);
+    let d = visibleSdf(ro + rd * t);
     if (d < 2e-4 + 2e-4 * t) { return t; }
     t = t + d;
   }
@@ -813,7 +898,7 @@ fn traceSolid(ro: vec3f, rd: vec3f, tMax: f32) -> f32 {
 
 fn solidGradient(p: vec3f) -> vec3f {
   let e = vec2f(1.0, -1.0) * 5e-4;
-  let g = e.xyy * sceneSdf(p + e.xyy) + e.yyx * sceneSdf(p + e.yyx) + e.yxy * sceneSdf(p + e.yxy) + e.xxx * sceneSdf(p + e.xxx);
+  let g = e.xyy * visibleSdf(p + e.xyy) + e.yyx * visibleSdf(p + e.yyx) + e.yxy * visibleSdf(p + e.yxy) + e.xxx * visibleSdf(p + e.xxx);
   return select(vec3f(0.0, 1.0, 0.0), normalize(g), dot(g, g) > 1e-20);
 }
 
@@ -825,7 +910,7 @@ fn solidShadow(p: vec3f, l: vec3f) -> f32 {
   var t = max(b.x, 0.004);
   for (var i = 0; i < 64; i = i + 1) {
     if (t > b.y) { break; }
-    let d = sceneSdf(p + l * t);
+    let d = visibleSdf(p + l * t);
     lit = min(lit, 12.0 * d / t);
     if (lit < 0.01) { return 0.0; }
     t = t + clamp(d, 0.004, 0.2);
@@ -835,12 +920,12 @@ fn solidShadow(p: vec3f, l: vec3f) -> f32 {
 
 // Ambient occlusion near solids (a few steps out along n): darkens corners and contact lines.
 fn solidOcclusion(p: vec3f, n: vec3f) -> f32 {
-  if (sceneSdf(p) > 0.6) { return 1.0; }
+  if (visibleSdf(p) > 0.6) { return 1.0; }
   var occluded = 0.0;
   var w = 1.0;
   for (var i = 1; i <= 5; i = i + 1) {
     let h = 0.03 * f32(i * i);
-    occluded = occluded + w * max(h - sceneSdf(p + n * h), 0.0) / h;
+    occluded = occluded + w * max(h - visibleSdf(p + n * h), 0.0) / h;
     w = w * 0.6;
   }
   return clamp(1.0 - 0.45 * occluded, 0.0, 1.0);
@@ -889,6 +974,50 @@ fn facade(uv: vec2f, a: vec3f, b: vec3f, far: f32) -> vec3f {
   return mix(near, mix(wall, b, 0.3), far);
 }
 
+// A steep slope at 1:50 (uv on it, p for its height): dark earth mottled at about 10 m and 2 m real, grey rock
+// outcrops in strata a metre or two apart, scree streaks running down the fall line, and tufts of the
+// pasture (a) and scrub (b) on it; the grain fades far off. (It was one pale rock grey: a flat wall in frame.)
+fn steepGround(p: vec3f, uv: vec2f, a: vec3f, b: vec3f, far: f32) -> vec3f {
+  let big = fbm(uv * 5.0 + vec2f(7.0, 1.0));
+  let mid = fbm(uv * 22.0 + vec2f(2.0, 9.0));
+  var c = mix(vec3f(0.085, 0.07, 0.055), vec3f(0.17, 0.15, 0.12), clamp(big * 0.8 + mid * 0.5 - 0.15, 0.0, 1.0));
+  // outcrops: layered grey rock where the big mottle runs high
+  let strata = 0.5 + 0.5 * sin(p.y * 160.0 + fbm(uv * 6.0) * 7.0);
+  let rock = mix(vec3f(0.12, 0.115, 0.105), vec3f(0.21, 0.2, 0.185), clamp(strata * 0.35 + mid * 0.6, 0.0, 1.0));
+  c = mix(c, rock, smoothstep(0.55, 0.68, fbm(uv * 3.0 + vec2f(31.0, 4.0))));
+  // scree: fine streaks down the fall line, lighter and darker
+  let scree = valueNoise(vec2f(uv.x * 90.0, uv.y * 9.0) + vec2f(0.0, fbm(uv * 8.0) * 3.0));
+  c = c * (0.85 + 0.3 * scree * (1.0 - 0.6 * far));
+  // tufts of grass and scrub holding on
+  let tuft = smoothstep(0.55, 0.7, fbm(uv * 40.0 + vec2f(13.0, 3.0)) + 0.3 * (big - 0.5));
+  c = mix(c, mix(a * 0.8, b, valueNoise(uv * 70.0)), tuft * 0.85);
+  // and bushes: dark scrub in clumps a few metres across
+  c = mix(c, b * (0.7 + 0.5 * valueNoise(uv * 120.0)), smoothstep(0.62, 0.7, fbm(uv * 11.0 + vec2f(3.0, 17.0))));
+  return c * (1.0 + (valueNoise(uv * 260.0) - 0.5) * 0.25 * (1.0 - far));
+}
+
+// A steep slope's relief (the meadow's): the shading normal tipped by the gradient of a height of noise in uv,
+// k its strength (the surface itself stays smooth: the solid's SDF has none of it)
+fn steepBump(p: vec3f, n: vec3f, k: f32) -> vec3f {
+  let steep = 1.0 - smoothstep(0.55, 0.8, n.y);
+  if (steep <= 0.0 || k <= 0.0) { return n; }
+  let e = 0.004;
+  let h0 = steepHeight(surfaceUv(p, n), p);
+  let g = vec3f(
+    steepHeight(surfaceUv(p + vec3f(e, 0.0, 0.0), n), p + vec3f(e, 0.0, 0.0)) - h0,
+    steepHeight(surfaceUv(p + vec3f(0.0, e, 0.0), n), p + vec3f(0.0, e, 0.0)) - h0,
+    steepHeight(surfaceUv(p + vec3f(0.0, 0.0, e), n), p + vec3f(0.0, 0.0, e)) - h0) / e;
+  let gt = g - n * dot(g, n);
+  return normalize(n - gt * k * steep);
+}
+fn steepHeight(uv: vec2f, p: vec3f) -> f32 {
+  // gullies down the fall line, lumps and the strata's ledges (m at 1:50)
+  let gully = fbm(vec2f(uv.x * 14.0, uv.y * 2.0)) * 0.012;
+  let lumps = fbm(uv * 18.0) * 0.006 + valueNoise(uv * 70.0) * 0.0015;
+  let ledge = smoothstep(0.6, 0.9, 0.5 + 0.5 * sin(p.y * 160.0 + fbm(uv * 6.0) * 7.0)) * 0.002;
+  return gully + lumps + ledge;
+}
+
 fn solidAlbedo(m: SolidMaterial, p: vec3f, n: vec3f, t: f32) -> vec3f {
   let uv = surfaceUv(p, n);
   let far = smoothstep(3.0, 14.0, t);
@@ -905,6 +1034,22 @@ fn solidAlbedo(m: SolidMaterial, p: vec3f, n: vec3f, t: f32) -> vec3f {
     case 4u: { // rock: layered, cracked
       let layers = 0.5 + 0.5 * sin(p.y * 40.0 + fbm(uv * 1.7) * 6.0);
       return mix(m.b, m.a, clamp(fbm(uv * 4.0) * 0.7 + layers * 0.4, 0.0, 1.0));
+    }
+    case 5u: { // meadow at 1:50: pasture in a, scrub in b; mottled at 25 m, 5 m and 1 m, dry patches, rock
+      let q = p.xz;
+      let big = fbm(q * 0.8 + vec2f(3.1, 7.7));
+      let mid = fbm(q * 4.0 + vec2f(1.3, 0.2));
+      let fine = valueNoise(q * 45.0);
+      var c = m.a * (0.75 + 0.45 * big) * (0.85 + 0.3 * mid);
+      // dry, yellowed grass where the ground is high and exposed
+      c = mix(c, vec3f(0.3, 0.27, 0.14), smoothstep(0.55, 0.8, big) * 0.6);
+      // scrub and gorse: dark clumps
+      c = mix(c, m.b, smoothstep(0.55, 0.7, fbm(q * 9.0 + vec2f(5.0, 2.0))) * (0.6 + 0.4 * big));
+      c = c * (0.9 + 0.2 * fine * (1.0 - far));
+      // the steep slopes: bare earth, rock and scrub (steepGround), the pasture's edge ragged into it
+      let steep = 1.0 - smoothstep(0.55, 0.8, n.y);
+      let edge = steep * smoothstep(0.3, 0.6, mid + 0.6 * steep - 0.25 * fbm(uv * 25.0));
+      return mix(c, steepGround(p, uv, m.a, m.b, far), edge);
     }
     default: { return m.a; }
   }
@@ -1011,10 +1156,10 @@ fn fragmentMain(in: VsOut) -> FragOut {
         // water there, a little below it at times, and the step between them showed as a
         // bright line of glass. It is the sea's surface.
         if (view.seaOn > 0.5 && n.y == 0.0) { n = seaNormal(p, rd, liquidT).xyz; }
-      } else if (view.seaOn > 0.5 && seaInward(p.xz) < 2.0 * SEA_SEAM) {
+      } else if (view.seaOn > 0.5 && seamInward(p.xz) < 2.0 * SEA_SEAM) {
         // Near the seam, the open sea's detail on the simulated water too (it carries the
         // swell, not waves shorter than a few cells), fading out inwards.
-        let w = 1.0 - smoothstep(0.0, 2.0 * SEA_SEAM, seaInward(p.xz));
+        let w = 1.0 - smoothstep(0.0, 2.0 * SEA_SEAM, seamInward(p.xz));
         let detail = oceanDetailSeen(p.xz, rd, liquidT);
         n = normalize(n - vec3f(detail.y, 0.0, detail.z) * (w * swellRamp(view.time)));
       }
@@ -1124,6 +1269,7 @@ ${swellWgsl(ocean, "view.seaOrigin")}
 ${swellMapWgsl(ocean, swellMap, "fieldSampler")}
 ${oceanDetailWgsl(ocean, "view.seaOrigin")}
 ${seaInwardWgsl(seaSides, "view.domain.xz")}
+${seamInwardWgsl(ocean, seaSides, "view.domain.xz")}
 // A bottomless sea (sea.ts bed): no floor under the water, only more water.
 const ABYSS: bool = ${abyss};
 const WAKE_REACH: f32 = ${wakes ? WAKE_REACH.toFixed(2) : "0.0"};
@@ -1141,7 +1287,9 @@ ${PHYSICAL_SKY_WGSL}
 fn skyDome(rd: vec3f) -> vec3f {
   let up = clamp(rd.y, -1.0, 1.0);
   var col = mix(view.horizon, view.zenith, pow(max(up, 0.0), 0.6));
-  if (view.skyModel > 0.5) {
+  if (view.skyModel > 1.5) {
+    col = cloudDeck(rd, col);
+  } else if (view.skyModel > 0.5) {
     // Below the horizon, the horizon's own colour fades into the haze.
     col = physicalSky(normalize(vec3f(rd.x, max(rd.y, 0.0), rd.z)));
   }
@@ -1150,6 +1298,68 @@ fn skyDome(rd: vec3f) -> vec3f {
   col = col + view.sunColor * view.sunGlow * (pow(sun, 6.0) * 0.6 + pow(sun, 1.5) * 0.15) * exp(-max(up, 0.0) * 5.0);
   col = mix(col, view.below, smoothstep(0.0, -0.3, up));
   return col + view.sunColor * vec3f(1.0, 0.92, 0.8) * pow(sun, 12.0) * 0.18;
+}
+
+// Value noise on an integer hash (fbm's sin hash bands into blocks over the wide coordinates the
+// cloud deck and the sea's foam use), and its fractal sum: five octaves, rotated between them.
+fn ihash2(c: vec2i) -> f32 {
+  var h = (u32(c.x) * 1597334677u) ^ (u32(c.y) * 3812015801u);
+  h = (h ^ (h >> 16u)) * 2246822519u;
+  h = (h ^ (h >> 13u)) * 3266489917u;
+  return f32(h ^ (h >> 16u)) * (1.0 / 4294967296.0);
+}
+fn inoise(q: vec2f) -> f32 {
+  let c = vec2i(floor(q));
+  let f = q - floor(q);
+  let u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(ihash2(c), ihash2(c + vec2i(1, 0)), u.x), mix(ihash2(c + vec2i(0, 1)), ihash2(c + vec2i(1, 1)), u.x), u.y);
+}
+fn ifbm(q0: vec2f) -> f32 {
+  var q = q0;
+  var a = 0.5;
+  var s = 0.0;
+  for (var i = 0; i < 5; i = i + 1) {
+    s = s + a * inoise(q);
+    q = vec2f(1.6 * q.x - 1.2 * q.y, 1.2 * q.x + 1.6 * q.y) + vec2f(17.3, 5.1);
+    a = a * 0.5;
+  }
+  return s / 0.96875;
+}
+
+// The look's cloud deck over the gradient sky (looks.ts clouds; skyModel 2, skyA = cover, darkness,
+// billow size): fbm where the ray meets a deck 1 km up, drifting with the time; the heavy billows
+// darken the gradient, the thin parts and the gaps let more of it through (brighter towards the
+// sun), and the whole deck fades into the horizon's haze.
+fn cloudDeck(rd: vec3f, base: vec3f) -> vec3f {
+  if (rd.y <= 0.0) { return base; }
+  let q = rd.xz / max(rd.y, 0.03) * (1000.0 / view.skyA.z) + vec2f(view.time * 0.012, view.time * 0.004);
+  let n = ifbm(q) * 0.7 + ifbm(q * 2.3 + vec2f(41.0, 7.0)) * 0.3;
+  let cover = view.skyA.x;
+  var density = smoothstep(1.0 - cover - 0.25, 1.0 - cover + 0.45, n);
+  // the break round the sun (skyB = its width across, its glow), its edge ragged with the billows
+  let gap = view.skyB.x;
+  let toSun = acos(clamp(dot(rd, view.lightDir), -1.0, 1.0));
+  let parted = select(0.0, 1.0 - smoothstep(0.3 * gap, 0.5 * gap, toSun + 0.9 * gap * (n - 0.5)), gap > 0.0);
+  density = density * (1.0 - parted);
+  // the heavy masses: broader than the billows, darkest where both are thick
+  let belly = smoothstep(0.4, 0.75, ifbm(q * 0.45 + vec2f(3.0, 19.0))) * density;
+  let sun = pow(max(dot(rd, view.lightDir), 0.0), 3.0);
+  let thin = base * (1.08 + 0.6 * sun + view.skyB.y * parted * pow(max(dot(rd, view.lightDir), 0.0), 6.0));
+  // the break's edge lit from behind: the cloud's thin rims round it bright
+  let rim = view.skyB.y * 0.6 * smoothstep(0.0, 0.5, parted) * (1.0 - parted) * pow(max(dot(rd, view.lightDir), 0.0), 4.0);
+  let heavy = base * (1.0 - view.skyA.y * belly) * (0.92 + 0.25 * sun) + base * rim;
+  var c = mix(thin, heavy, density);
+  // scud (skyC = its cover, drift x and z in the deck's units a second): ragged, darker cloud far
+  // lower, a few hundred metres up, racing under the deck and across the break
+  if (view.skyC.x > 0.0) {
+    let q2 = rd.xz / max(rd.y, 0.03) * (300.0 / (0.25 * view.skyA.z)) + view.skyC.yz * view.time;
+    let s2 = ifbm(q2 + vec2f(57.0, 13.0)) * 0.65 + ifbm(q2 * 3.1 + vec2f(5.0, 71.0)) * 0.35;
+    let scud = smoothstep(1.0 - view.skyC.x, 1.0 - view.skyC.x + 0.22, s2);
+    // dark underneath, edges catching the light in the break
+    let lit = 0.45 + 0.9 * parted * pow(max(dot(rd, view.lightDir), 0.0), 2.0) * (1.0 - scud);
+    c = mix(c, base * 0.5 * lit, scud * 0.85);
+  }
+  return mix(base, c, smoothstep(0.0, 0.12, rd.y));
 }
 
 fn sky(rd: vec3f) -> vec3f {
@@ -1335,9 +1545,9 @@ const FLOOR_SUN = 0.7;
 // open sea's (seaField), and the open sea's look is blended over it (fully at the tank's
 // edge, not at all SEA_SEAM in): the simulated water there is driven towards the same wave
 // (the solver's relaxation zone) but meets the tank's wall, so it never matches exactly.
-const SEA_SEAM: f32 = ${SEA_SEAM.toFixed(2)};
+const SEA_SEAM: f32 = ${seaSeam(ocean).toFixed(2)};
 fn seaHeightNow(p: vec3f) -> f32 { return seaHeight(p, edgeOffset()); }
-${seaFieldWgsl("view.seaOn > 0.5")}
+${seaFieldWgsl("view.seaOn > 0.5", seaSeam(ocean))}
 
 // How far the simulated water at the tank's seaward edge stands above the analytic swell
 // there: one slowly varying offset for the whole seam (seaEdgeSource).
@@ -1381,7 +1591,7 @@ fn seaSurface(ro: vec3f, rd: vec3f, tMax: f32) -> f32 {
 // fading out across the seam.
 fn seaShare(p: vec3f) -> f32 {
   let inside = all(p.xz >= vec2f(0.0)) && all(p.xz <= view.domain.xz);
-  return select(1.0, max(1.0 - smoothstep(0.0, SEA_SEAM, seaInward(p.xz)), 1.0 - view.tankPresence), inside);
+  return select(1.0, max(1.0 - smoothstep(0.0, SEA_SEAM, seamInward(p.xz)), 1.0 - view.tankPresence), inside);
 }
 
 // Distance along the ray to the sea surface outside the tank's footprint (inside it, the
@@ -1428,15 +1638,63 @@ fn oceanDetailSeen(xz: vec2f, rd: vec3f, t: f32) -> vec4f {
 // (sampled at one point it aliases into stripes along the horizon), and the detail's mips
 // hand what they average away to the variance -- a wider, dimmer sun glint.
 const SEA_ROUGHNESS: f32 = 0.0025;
+// The wind's gusts on a wind sea (none without wind): how rough its finer waves are at xz, about 1 on
+// average -- patches tens of metres long and drawn out downwind, running with the wind (gusts travel
+// at most of its speed), smoother lulls between them, and cat's-paws, small dark squalls, scattered
+// across them. A sea under steady wind is evenly rough; a gale's is not.
+fn seaGust(xz: vec2f, t: f32) -> f32 {
+  if (SEA_WIND.z <= 0.0) { return 1.0; }
+  let w = SEA_WIND.xy;
+  let q = xz + view.seaOrigin;
+  let a = vec2f(dot(q, w) - 0.7 * SEA_WIND.z * t, dot(q, vec2f(-w.y, w.x)));
+  let big = ifbm(vec2f(a.x * 0.006, a.y * 0.014) + vec2f(31.0, 7.0));
+  let paw = ifbm(vec2f(a.x * 0.03, a.y * 0.05) + vec2f(3.0, 41.0));
+  return 0.4 + 1.1 * smoothstep(0.3, 0.72, big) + 0.7 * smoothstep(0.58, 0.8, paw);
+}
+
 fn seaNormal(p: vec3f, rd: vec3f, t: f32) -> vec4f {
   let footprint = pixelFootprint(t, rd);
-  let detail = oceanDetailAt(p.xz, footprint.along, footprint.across);
+  let gust = seaGust(p.xz, view.time);
+  let detail = oceanDetailAt(p.xz, footprint.along, footprint.across) * vec4f(1.0, gust, gust, gust * gust);
   // Each swell wave fades by the footprint's long axis (the waves come in at all angles).
   // The wakes filtered to the pixel's size (its geometric mean: the long axis would blur them
   // towards the horizon long before the swell's own filtering does).
   let wake = wakeAt(p.xz, sqrt(length(footprint.along) * length(footprint.across))).yz;
   let slope = swellRamp(view.time) * (swellGradientFiltered(p.xz, view.time, length(footprint.along)) + detail.yz) + wake;
   return vec4f(normalize(vec3f(-slope.x, 1.0, -slope.y)), SEA_ROUGHNESS + swellRamp(view.time) * detail.w);
+}
+
+// A wind sea's foam (the open sea's whitecaps and streaks), 0..1 of the surface at xz (tank-relative)
+// at time t; none without wind. The grid's own white water covers what it breaks; this is the rest of
+// a gale's sea, out to the horizon: whitecaps where the swell stands highest or its choppy crests
+// nearly fold over (swellFold), lingering behind the crest for a couple of seconds as it passes,
+// broken into patches with holes; and streaks of old foam everywhere, drawn out along the wind
+// (20-30 m by a few metres), drifting with it, as a lace of veins. It is drawn where the water rests
+// (swellRest), so it rides the waves' orbits as real foam does, instead of the waves passing under
+// it. Grows from nothing at 8 m/s of wind to full at 24 m/s.
+fn seaFoam(xz: vec2f, t: f32) -> f32 {
+  if (SEA_WIND.z <= 0.0 || SWELL_SIGMA <= 0.0) { return 0.0; }
+  let strength = clamp((SEA_WIND.z - 8.0) / 16.0, 0.0, 1.0) * swellRamp(t);
+  let q = swellRest(xz, t) + view.seaOrigin;
+  let w = SEA_WIND.xy;
+  // along the wind and across it, drifting with it, the streaks' path wandering
+  var a = vec2f(dot(q, w) - 0.03 * SEA_WIND.z * t, dot(q, vec2f(-w.y, w.x)));
+  a.y = a.y + 6.0 * (ifbm(a * 0.012 + vec2f(3.0, 9.0)) - 0.5);
+  let streak = smoothstep(0.48, 0.72, ifbm(vec2f(a.x * 0.03, a.y * 0.22))) * smoothstep(0.3, 0.65, ifbm(vec2f(a.x * 0.09, a.y * 0.6) + vec2f(13.0, 5.0)));
+  // the lace: veins along the noise's mid-level lines, stretched with the wind, at two sizes
+  let v1 = 1.0 - abs(2.0 * ifbm(vec2f(a.x * 0.35, a.y * 0.9) + vec2f(5.0, 2.0)) - 1.0);
+  let v2 = 1.0 - abs(2.0 * ifbm(vec2f(a.x * 1.1, a.y * 2.4) + vec2f(17.0, 23.0)) - 1.0);
+  let lace = max(smoothstep(0.8, 0.95, v1), 0.7 * smoothstep(0.78, 0.94, v2));
+  // (a choppy sea's crests squeeze the surface -- swellFold below 1 -- and break where it nearly folds)
+  let h = max(swellHeight(xz, t) / SWELL_SIGMA, 2.0 * (1.0 - swellFold(xz, t)));
+  let past = max(swellHeight(xz, t - 1.5) / SWELL_SIGMA, 2.0 * (1.0 - swellFold(xz, t - 1.5)));
+  let fresh = smoothstep(1.3, 2.3, h);
+  let aged = 0.6 * smoothstep(1.4, 2.4, past);
+  let patches = smoothstep(0.3, 0.65, ifbm(q * 0.3 + vec2f(7.0, 31.0)));
+  // a fresh cap nearly solid, with holes; as it ages it opens into the lace
+  let holes = smoothstep(0.35, 0.6, ifbm(q * 1.7 + vec2f(29.0, 3.0)));
+  let cap = max(fresh * mix(0.55, 1.0, holes), aged * mix(lace, 1.0, 0.3)) * patches;
+  return clamp(strength * (cap + 0.9 * streak * mix(0.25, 1.0, lace)), 0.0, 1.0);
 }
 
 fn shadeSea(p: vec3f, rd: vec3f, t: f32) -> vec3f {

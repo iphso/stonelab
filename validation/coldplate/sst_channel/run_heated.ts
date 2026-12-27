@@ -31,7 +31,7 @@ await selectNvidiaGpu("auto", 2048);
 await installNodeWebGpu();
 const { device } = await requestComputeDevice({ raiseLimits: ["maxStorageBuffersPerShaderStage"] });
 const t0 = performance.now();
-const r = await solveChtGpu(device, p, { ...(process.env.ALPHA ? { flow: { alphaU: Number(process.env.ALPHA) } } : {}), turbulence: { intensity: 0.05, length: 0.1 * h, wallFunction: process.env.WF !== "0", gpuSst: process.env.CPUSST !== "1", nearWall: process.env.NW === "1", ...(process.env.PRT ? { prt: process.env.PRT === "kays" ? "kays" as const : Number(process.env.PRT) } : {}), ...(process.env.TWF ? { thermalWallFunction: process.env.TWF === "auto" ? "auto" as const : process.env.TWF === "1" } : {}) }, log: process.env.LOG ? console.log : undefined });
+const r = await solveChtGpu(device, p, { flow: { ...(process.env.ALPHA ? { alphaU: Number(process.env.ALPHA) } : {}), ...(process.env.SCHEME ? { scheme: process.env.SCHEME as "vanleer" | "linearUpwind" | "central" } : {}) }, turbulence: { intensity: 0.05, length: 0.1 * h, wallFunction: process.env.WF !== "0", gpuSst: process.env.CPUSST !== "1", nearWall: process.env.NW === "1", ...(process.env.PRT ? { prt: process.env.PRT === "kays" ? "kays" as const : Number(process.env.PRT) } : {}), ...(process.env.TWF ? { thermalWallFunction: process.env.TWF === "auto" ? "auto" as const : process.env.TWF === "1" } : {}) }, log: process.env.LOG ? console.log : undefined });
 const T = r.T, vel = r.flow.vel[0]!;
 const fe = Math.log(2 * Re);
 const f = (0.79 * fe - 1.64) ** -2, ReD = 2 * Re;

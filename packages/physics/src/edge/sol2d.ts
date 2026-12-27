@@ -69,6 +69,15 @@ export interface Sol2DOptions {
    * past `from` (the X-point's phi: the leg below it). Divertor-leg turbulence broadens the target profiles beyond what
    * the upstream coefficients give (TCV: Galassi 2017, Nespoli 2023). Pairwise, so every exchange still conserves. */
   legTransport?: { from: number; factor: number };
+  /** Radially rising transport in the SOL: D and chi_e, chi_i (and the far-boundary loss) x (1 + radialRamp x / 1 cm)
+   * at a face x outside the separatrix (x = depth > 0; the pair face at the two tubes' mean depth, the far boundary
+   * at the outer tube's band edge); 1 inside it. The far-SOL broadening of the blob-dominated region that fitted
+   * SOLPS cases put in by hand (rising D_perp profiles). Pairwise, so every exchange still conserves. Default 0. */
+  radialRamp?: number;
+  /** The particle diffusivity's own ramp: D x (1 + radialRampD x / 1 cm) outside the separatrix (default radialRamp),
+   * chi keeping radialRamp. Far-SOL density shoulders (TCV: Vianello 2017) come from filaments that carry particles
+   * farther than heat; this lets D rise faster than chi. Pairwise, so every exchange still conserves. */
+  radialRampD?: number;
   /** Radial E x B drift across the tubes from the poloidal electric field of phi = lambda T_e (lambda default 3, the
    * sheath potential drop): v_r = -sign lambda (dT_e/ds) / B_pol, positive toward larger depth. With T_e falling
    * toward the target, sign = -1 drives plasma from the SOL into the private flux (TCV forward field: ion grad-B
@@ -80,8 +89,13 @@ export interface Sol2DOptions {
    * the density rises toward the target.
    * upwind: carry n, T and v from the donor cell (first-order upwind) instead of the central face average. Monotone at
    * any cell Peclet number v_r d / D; the central average oscillates once that exceeds 2, which the Ohm's-law field
-   * reaches in the presheath (d ln n / ds large over the target cells) and the march then never settles. */
-  exb?: { sign: 1 | -1; lambda?: number; potential?: "sheath" | "ohm"; upwind?: boolean };
+   * reaches in the presheath (d ln n / ds large over the target cells) and the march then never settles.
+   * upwind "smooth": Peclet-weighted face values, sigma(P) x donor-side + (1 - sigma(P)) x other side, sigma the logistic
+   * function and P = v_r I / (D g) the drift's cell Peclet number against the pair's own particle diffusion (the
+   * weighting of Scharfetter-Gummel exponential fitting): central where diffusion dominates, upwind where the drift does,
+   * and smooth in v_r. The hard donor switch makes the Jacobian jump where v_r changes sign (the Ohm's-law field does,
+   * near the target) and Newton then cycles between two iterates; this keeps it differentiable. */
+  exb?: { sign: 1 | -1; lambda?: number; potential?: "sheath" | "ohm"; upwind?: boolean | "smooth" };
   far?: "closed" | { decay: number };
   /** Cross-field transport of the tubes' neutral atoms between neighbours (implicit, like the plasma):
    * G_n = (nn_j - nn_k) I / (d fbar / D_n + 4 / vbar), with D_n = (e T_n / m_i) / (n (<sv>_cx + <sv>_iz))
@@ -276,15 +290,17 @@ export class Sol2D {
   /** Cross-field exchange sources (per unit volume of each tube's cells) for the per-tube states u.
    * withFar = false leaves out the far-boundary loss (the admissibility caps scale with the power a tube
    * RECEIVES; netting the wall loss against it drove the outer tube's cap to ~50 eV and froze the march). */
+  /** The radialRamp transport multiplier at depth x (m). */
+  ramp(x: number): number { return 1 + (this.o.radialRamp ?? 0) * Math.max(x, 0) / 1e-2; }
+  /** D's multiplier over ramp(x) at depth x: (1 + radialRampD x / 1 cm) / ramp(x); 1 without radialRampD. */
+  rampD(x: number): number { return this.o.radialRampD === undefined ? 1 : (1 + this.o.radialRampD * Math.max(x, 0) / 1e-2) / this.ramp(x); }
   exchange(u: Float64Array[], withFar = true): ExchangeField[] {
     const { n, nv, nT } = this, two = nv === 5;
     const X = this.tubes.map(() => ({ S: new Float64Array(n), Qe: new Float64Array(n), Qi: new Float64Array(n), M: new Float64Array(n), N: new Float64Array(n) }));
     const neut = !!this.o.neutrals, exb = this.o.exb, mult0 = 1; // the drift is not a turbulence term: no legTransport factor
     // Neutral diffusivity of tube k's cell i (collisional, as Leg1D uses along the field).
-    const Dn = (k: number, ne: number, Te: number) => {
-      const L = this.tubes[k].leg, H = L.p.hydrogen, T = Math.max(Te, 0.05);
-      return ((L.p.neutralTemp * E) / L.mi) / (ne * (H.chargeExchange.at(T, ne) + H.ionisation.at(T, ne)) + 1e2);
-    };
+    const Dn = (k: number, i: number, c: { n: number; Te: number; Ti: number }) =>
+      this.tubes[k].leg.neutralDiffusivity(i, c.n, Math.max(c.Te, 0.05), Math.max(c.Ti, 0.05));
     const st = (k: number, i: number) => {
       const a = u[k], b = i * nv, d = a[b];
       const Te = two ? a[b + 2] / (1.5 * d * E) : a[b + 2] / (3 * d * E), Ti = two ? a[b + 4] / (1.5 * d * E) : Te;
@@ -301,8 +317,8 @@ export class Sol2D {
         if (!last && i < this.shared[j]) {
           const cj = this.tubes[j].volumeFactor ?? 1, cbar = 0.5 * (ck + cj), wk = cbar / ck, wj = cbar / cj;
           const tj = this.tubes[j], lj = tj.leg, b = st(j, i), fj = this.fx[j][i], Vj = tj.width * lj.Ac[i] * lj.ds[i];
-          const fbar = Math.sqrt(fk * fj), I = 0.5 * ((lk.Ac[i] * lk.ds[i]) / fk + (lj.Ac[i] * lj.ds[i]) / fj), g = (mult * I) / ((tj.depth - tk.depth) * fbar);
-          const G = this.D * (b.n - a.n) * g, up = G > 0 ? b : a, nbar = 0.5 * (a.n + b.n);
+          const fbar = Math.sqrt(fk * fj), I = 0.5 * ((lk.Ac[i] * lk.ds[i]) / fk + (lj.Ac[i] * lj.ds[i]) / fj), g = (mult * this.ramp(0.5 * (tk.depth + tj.depth)) * I) / ((tj.depth - tk.depth) * fbar);
+          const G = this.D * this.rampD(0.5 * (tk.depth + tj.depth)) * (b.n - a.n) * g, up = G > 0 ? b : a, nbar = 0.5 * (a.n + b.n);
           const Qe = this.xh * E * up.Te * G + this.chiE * nbar * E * (b.Te - a.Te) * g;
           const Qi = this.xh * E * up.Ti * G + this.chiI * nbar * E * (b.Ti - a.Ti) * g;
           const M = up.v * G;
@@ -318,22 +334,25 @@ export class Sol2D {
             };
             const vr = -exb.sign * 0.5 * (dPhids(k) * this.invBp[k][i] + dPhids(j) * this.invBp[j][i]);
             // v_r > 0 carries k (smaller depth) into j; the donor cell is k then.
-            const dn = exb.upwind ? (vr > 0 ? a : b) : undefined;
-            const Gd = vr * (dn ? dn.n : nbar) * I * mult0, Te = dn ? dn.Te : 0.5 * (a.Te + b.Te), Ti = dn ? dn.Ti : 0.5 * (a.Ti + b.Ti), vb = dn ? dn.v : 0.5 * (a.v + b.v);
+            // Weight of cell k (the side v_r > 0 carries from) in the face values: 1/0 upwind, 1/2 central, logistic in P smooth.
+            const Dg = this.D * this.rampD(0.5 * (tk.depth + tj.depth)) * g;
+            const wa = exb.upwind === "smooth" ? (Dg > 0 ? 1 / (1 + Math.exp(-Math.max(-60, Math.min(60, (vr * I * mult0) / Dg)))) : vr > 0 ? 1 : 0) : exb.upwind ? (vr > 0 ? 1 : 0) : 0.5;
+            const fc = (x: number, y: number) => wa * x + (1 - wa) * y;
+            const Gd = vr * fc(a.n, b.n) * I * mult0, Te = fc(a.Te, b.Te), Ti = fc(a.Ti, b.Ti), vb = fc(a.v, b.v);
             const Qed = this.xh * E * Te * Gd, Qid = this.xh * E * Ti * Gd, Md = vb * Gd;
             X[k].S[i] -= (wk * Gd) / Vk; X[k].Qe[i] -= (wk * Qed) / Vk; X[k].Qi[i] -= (wk * Qid) / Vk; X[k].M[i] -= (wk * Md) / Vk;
             X[j].S[i] += (wj * Gd) / Vj; X[j].Qe[i] += (wj * Qed) / Vj; X[j].Qi[i] += (wj * Qid) / Vj; X[j].M[i] += (wj * Md) / Vj;
           }
           if (neut) {
-            const Lk = lk, Tn = Lk.p.neutralTemp, vbar = Math.sqrt((8 * Tn * E) / (Math.PI * Lk.mi));
-            const dk = Dn(k, a.n, a.Te), dj = Dn(j, b.n, b.Te), Dh = (2 * dk * dj) / (dk + dj);
+            const Lk = lk, Tn = Lk.p.atomEnergyTemp ?? Lk.p.neutralTemp, vbar = Math.sqrt((8 * Tn * E) / (Math.PI * Lk.mi));
+            const dk = Dn(k, i, a), dj = Dn(j, i, b), Dh = (2 * dk * dj) / (dk + dj);
             const Gn = ((u[j][i * nv + 3] - u[k][i * nv + 3]) * I) / ((tj.depth - tk.depth) * fbar / Dh + 4 / vbar);
             X[k].N[i] += (wk * Gn) / Vk; X[j].N[i] -= (wj * Gn) / Vj;
           }
         } else if (withFar && this.o.far && this.o.far !== "closed") {
           // n ~ exp(-x / lam) beyond the band edge, which sits half a band width outside the cell centre.
-          const lam = this.o.far.decay, g = ((mult * lk.Ac[i] * lk.ds[i]) / (fk * fk * lam)) * Math.exp(-0.5 * tk.width / lam);
-          const G = -this.D * a.n * g;
+          const lam = this.o.far.decay, g = ((mult * this.ramp(tk.depth + 0.5 * tk.width) * lk.Ac[i] * lk.ds[i]) / (fk * fk * lam)) * Math.exp(-0.5 * tk.width / lam);
+          const G = -this.D * this.rampD(tk.depth + 0.5 * tk.width) * a.n * g;
           X[k].S[i] += G / Vk;
           X[k].Qe[i] += (this.xh * E * a.Te * G - this.chiE * a.n * E * a.Te * g) / Vk;
           X[k].Qi[i] += (this.xh * E * a.Ti * G - this.chiI * a.n * E * a.Ti * g) / Vk;

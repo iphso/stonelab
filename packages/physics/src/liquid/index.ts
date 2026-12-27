@@ -1,6 +1,6 @@
 // Liquid: ST-FLIP (Spatiotemporal FLIP, Braun et al. 2026) on a MAC grid -- free surface, white
 // water, an analytic open sea with a roaming tank, wakes carried across it.
-export { FlipSolver, DEFAULT_SETTINGS, type SolverSettings, type SolverSnapshot } from "./solver.js";
+export { FlipSolver, DEFAULT_SETTINGS, type SolverSettings, type SolverSnapshot, type SavedSolverState } from "./solver.js";
 export { LiquidSim } from "./sim.js";
 export { SCENES, gridLayout, chooseStep, type Scene, type SceneKey, type GridLayout, type Box } from "./scene.js";
 export { createSimulation, buildSimulation, type SimulationOptions } from "./setup.js";

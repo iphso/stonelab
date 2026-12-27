@@ -37,7 +37,10 @@ export const TCV_X21: EdgeMachine = {
   neutralRes: 0.01, zTop: 0.76,
   geometry: {
     note: "stand-in pump on the lower outboard wall (TCV-X21 polygon has no pump ducts)",
-    pumps: [{ name: "lower outboard wall", box: [0.99, 1.14, -0.73, -0.55], albedo: 0.996 }],
+    // Box top at Z = -0.605: the old top (-0.55) took in a ~5 mm tile slot (polygon vertices 172-181) that the gas grid
+    // opens only at fine resolution, so the pumped flux grew with refinement (2.9 -> 4.5e18 /s, 10 -> 2.5 mm). Below the
+    // slot it is grid-converged to +-3%.
+    pumps: [{ name: "lower outboard wall, below the tile slot", box: [0.99, 1.14, -0.73, -0.605], albedo: 0.996 }],
     fixedPumps: true,
   },
 };

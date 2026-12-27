@@ -129,6 +129,21 @@ Laminar cylinder, Re 40, Cd (`run_cylinder.ts`, GPU; Dennis & Chang 1.522, Fornb
 is 60 D across): stair-stepped 1.565 / 1.541 / 1.533 at D/h 8 / 16 / 32, cut-cell wall distances
 1.551 / 1.528 / 1.527, apertures 1.526 / 1.528 / 1.526 -- grid-independent from D/h 8.
 
+### Vortex shedding past a cut-cell cylinder, Re 100 (`run_cylinder_shed.ts`, 2026-12-12)
+
+This is a 2-D laminar case, time-stepped with GPU BDF2 at dt = 0.4 h/U under the linear-upwind default. Statistics are taken over t = 90-150 D/U. Cd comes from the x-momentum balance over the domain, corrected by the domain's dM/dt, which stays below 2e-7 q.
+
+| D/h | Walls | Cd | Pressure / viscous | St |
+|---|---|---|---|---|
+| 16 | stair-stepped | 1.373 | 1.085 / 0.289 | 0.164 |
+| 16 | apertures | 1.380 | 1.062 / 0.318 | 0.167 |
+| 32 | stair-stepped | 1.353 | 1.041 / 0.312 | 0.166 |
+| 32 | apertures | 1.350 | 1.021 / 0.329 | 0.167 |
+
+References for the unconfined cylinder: Cd 1.33-1.35 and St 0.164-0.165 (Williamson; Park, Kwon & Choi; Henderson). The domain is 30 D across, which adds about 2-3% to Cd.
+
+Cut-cell walls carry unsteady separated flow correctly. This case cleared them in the Ames pin-fin diagnosis (`../pinfin_ames/README.md`). Log: `run_2026-12-12_shed_re100.log`.
+
 ### Curved walls in cross flow: square pin array (`run_pins.ts`, 2026-12-05)
 
 Pins are the case cut cells exist for, and there the flow crosses the curved walls instead of running

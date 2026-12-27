@@ -62,6 +62,7 @@ npm run validate     -w @stonelab/app-fire -- --scene=bonfire --res=64 --warmup=
 npm run window-trace -w @stonelab/app-fire -- --scene=wildfire --gpu=1 --profile
 npm run embed-check  -w @stonelab/app-fire    # fire composited into a stand-in host frame
 npm run app-check    -w @stonelab/app-fire    # drives the app in Chrome, screenshots each tool
+npm run test:browser                          # every app, page and scene, production builds, in Chrome
 npm run snapshot     -w @stonelab/app-water
 ```
 

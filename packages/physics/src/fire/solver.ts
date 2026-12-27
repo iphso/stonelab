@@ -42,7 +42,7 @@ import type { TreeSpec } from "./tree.js";
 import { SURFACE_CELL, SURFACE_TEXELS } from "../stack/surface.js";
 import { FUEL_DIAMETER_WGSL, FUEL_KIND_LIST, FUEL_KINDS, WOOD_CP, WOOD_DENSITY, type FuelDeposit, type FuelKindName, type FuelPiece } from "./fuel.js";
 
-export const MAX_EMITTERS = 64;
+export const MAX_EMITTERS = 96;
 /** Floats per emitter in the parameter block (posR, velFuel, misc, ext, more). */
 const EMITTER_FLOATS = 20;
 /** Atomic i32 channels a cell in the exchange buffer (EX_STRIDE in WGSL). */
@@ -1452,6 +1452,8 @@ export interface FireSolverOptions {
   pressureIterations?: number;
   /** Relative r.z the pressure solve stops at (residual ~ sqrt of it). 1e-3 by default: the bonfire's plume velocity and flame height are unchanged from 1e-6 (docs/fire-physics-validation.md) at ~20% less step time. */
   pressureTolerance?: number;
+  /** webgpu-compute-kit's GridPoissonOptions.smoother (default: the kit's). For A/B runs. */
+  pressureSmoother?: "jacobi" | "rbgs";
   /** Simulate only the blocks where something is happening (default true): quiet blocks are
    * still ambient air, an open boundary for the pressure solve, and cost nothing. */
   sparse?: boolean;
@@ -1693,6 +1695,7 @@ export class FireSolver {
     this.pressure = new GridPoissonSolver(device, this.pipelines, g.dims, { beta: b.beta, flags: b.flags, rhs: b.rhs, x: b.pressure }, {
       maxIterations: options.pressureIterations ?? 24,
       relativeRz: options.pressureTolerance ?? 1e-3,
+      smoother: options.pressureSmoother,
       label: "fire pressure",
       sparse: this.sparse,
     });

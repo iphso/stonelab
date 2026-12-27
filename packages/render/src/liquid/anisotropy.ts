@@ -26,7 +26,8 @@ import { TRANSIENT, type FlipSolver } from "@stonelab/physics/liquid/solver";
  * `shapes` holds two vec4u per particle (SHAPE_BYTES): the centre as three f32, then A.xx,
  * A.yy | A.zz, A.xy | A.xz, A.yz | extent.xy | extent.z as pairs of halves (pack2x16float) --
  * where the splat at render-voxel offset d (in splat radii) weighs poly6(sqrt(d^T A d)), and
- * extent is its half-size along each axis in splat radii. A and extent are of order 1, well
+ * extent is its half-size along each axis in splat radii. The last half is the particle's spray share
+ * (AnisotropyOptions.sprayBelow; 0: all liquid). A and extent are of order 1, well
  * inside f16; the centre needs f32 (it is a position, and its x = -1 marks a dead particle).
  */
 
@@ -48,6 +49,19 @@ const FEW_NEIGHBORS = 6;
 const ENOUGH_NEIGHBORS = 14;
 /** Laplacian smoothing of the centres, lambda in Yu & Turk (they use 0.9). */
 const SMOOTHING = 0.5;
+/** Per renderer, for offline looks: the neighbour radius (cells) and the centres' smoothing (Yu & Turk use 2x
+ * the kernel's support and 0.9). A wider neighbourhood joins a thin sheet's particles into one ellipsoid frame
+ * (its few-neighbour splats stay round: the beads, the lumpy front of a breaking wave), at about its cube's cost. */
+export interface AnisotropyOptions {
+  neighborRadius?: number;
+  smoothing?: number;
+  /** Torn water drawn as spray: a particle whose neighbours' weight sum (as FEW_NEIGHBORS: about half their
+   * count, within neighborRadius) is below [0] is all spray, above [1] all liquid, in between a share of each.
+   * Its spray share (SPRAY_SHARE in the shapes) is taken out of its splat into the surface and the path tracer
+   * draws it in the spray (pathtrace/liquid.ts loneSpray). A FLIP cloud too sparse for the grid to hold as a
+   * sheet otherwise draws as beads, each particle its own drop a voxel or two across. Unset: all liquid. */
+  sprayBelow?: [number, number];
+}
 /** The Buckets scan dispatches a workgroup per 256 buckets, one-dimensional: at most 65535. */
 const MAX_BUCKETS = 65535 * 256;
 
@@ -102,7 +116,11 @@ export class Anisotropy {
     device: GPUDevice,
     private readonly pipelines: PipelineCache,
     private readonly solver: FlipSolver,
+    options: AnisotropyOptions = {},
   ) {
+    const reach = options.neighborRadius ?? NEIGHBOR_RADIUS, smoothing = options.smoothing ?? SMOOTHING;
+    const spray = options.sprayBelow;
+    if (spray && !(spray[0] >= 0 && spray[1] > spray[0])) throw new Error(`anisotropy: sprayBelow ${JSON.stringify(spray)} is not [low, high]`);
     const g = solver.grid;
     const cfg = solver.shaderConfig;
     const cells = g.nx * g.ny * g.nz;
@@ -167,7 +185,7 @@ fn main(@builtin(global_invocation_id) gid: vec3u, @builtin(num_workgroups) nwg:
     const nb = solver.nb;
     this.shape = pipelines.bind(
       pipelines.getPipeline(
-        `splat shapes ${bricks.join("x")}`,
+        `splat shapes ${bricks.join("x")} ${reach} ${smoothing} ${spray?.join(",") ?? "-"}`,
         /* wgsl */ `${prelude(cfg)}
 // read_write though only read: drawn and shapes share the transient buffer (TRANSIENT), and
 // one buffer may not be bound both read-only and writable in a dispatch.
@@ -209,7 +227,7 @@ fn main(@builtin(global_invocation_id) gid: vec3u, @builtin(num_workgroups) nwg:
     return;
   }
   let p = me.xyz;
-  let r = ${NEIGHBOR_RADIUS} / params.invDx;
+  let r = ${reach} / params.invDx;
   let invR = 1.0 / r;
   let lo = brickOf(p - vec3f(r));
   let hi = brickOf(p + vec3f(r));
@@ -238,6 +256,8 @@ fn main(@builtin(global_invocation_id) gid: vec3u, @builtin(num_workgroups) nwg:
     }
   }
   var centre = p;
+  // torn water's spray share (AnisotropyOptions.sprayBelow): none next to the grid-carried interior
+  let sprayShare = ${spray ? `select(1.0 - smoothstep(${spray[0].toFixed(4)}, ${spray[1].toFixed(4)}, wSum), 0.0, nearInterior(p))` : "0.0"};
   var shape = mat3x3f(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0);
   var extent = vec3f(1.0);
   // From the weights, not the count: a neighbour crossing the reach changes the count by
@@ -250,7 +270,7 @@ fn main(@builtin(global_invocation_id) gid: vec3u, @builtin(num_workgroups) nwg:
     // normal within half a reach of it, all of it from a reach away. (Held off outright
     // within a reach, it made particles crossing that distance jump a third of a reach in a
     // frame -- in a shallow flow over a floor, most of the surface.)
-    var shift = ${SMOOTHING} * mean * r * confidence;
+    var shift = ${smoothing} * mean * r * confidence;
     shift = shift * smoothstep(vec3f(0.5 * r), vec3f(r), min(p, params.domain - p));
     let toSolid = sceneSdf(p);
     if (toSolid < r) {
@@ -284,7 +304,7 @@ fn main(@builtin(global_invocation_id) gid: vec3u, @builtin(num_workgroups) nwg:
     pack2x16float(vec2f(shape[2][2], shape[0][1])),
     pack2x16float(vec2f(shape[0][2], shape[1][2])),
     pack2x16float(extent.xy),
-    pack2x16float(vec2f(extent.z, 0.0)),
+    pack2x16float(vec2f(extent.z, sprayShare)),
   );
 }`,
       ),

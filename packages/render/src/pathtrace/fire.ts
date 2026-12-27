@@ -51,6 +51,13 @@ export interface PathTraceSettings {
   /** Shutter open, as a share of the frame interval (0.5 = 180 degrees; 0 = no motion blur). Needs
    * the gas velocity (setVelocity). */
   shutter: number;
+  /** Sub-cell detail: every volume lookup (camera, scattering and shadow rays, and the flame's light) is
+   * moved by a two-octave noise field of this amplitude (m), its wavelength `warpScale` (m). Where the gas is
+   * even nothing changes; at a billow's edge the iso-surfaces fold into wisps and curls finer than the grid,
+   * which a close camera needs (5 cm cells are ~10 px at 5 m). World-anchored, drifting up slowly. 0 = off;
+   * ~1-1.5 cells, at ~3 cells' wavelength. */
+  warp: number;
+  warpScale: number;
   /** Firefly filter: a pixel is clamped to this multiple of its brightest neighbour (0 = off). */
   despeckle: number;
   /** Set dressing: boxes standing on the ground (see Prop). */
@@ -71,6 +78,13 @@ export interface PathTraceSettings {
   /** Smoke density as seen by the fire's own light, a multiple of the real one (a light's shadow
    * density): below 1 the fire's light escapes its soot and reaches the ground and the set. */
   fireShadow: number;
+  /** Edge contrast of the smoke (a pyro shader's density ramp): below `smokeEdgeRef` (extinction, 1/m) the
+   * smoke's extinction falls off as (sigma / ref)^smokeEdge, at and above it it's unchanged. Thin skins of
+   * soot the grid smears over a few cells thin out faster than the cores, so billows read as crisp surfaces
+   * with dark folds, not soft balls with a halo. 1 = linear (off); ~2-3 crisp. Never raises the extinction,
+   * so the brick majorants still bound it. */
+  smokeEdge: number;
+  smokeEdgeRef: number;
   /** Skip empty space: rays walk the 8^3 brick majorants (pathtrace/bricks.ts) and step over bricks with
    * nothing in them. Inside occupied bricks the samples sit where they always did, so the image is the
    * same in expectation; off is for A/B timing. */
@@ -118,6 +132,8 @@ export const DEFAULT_PATH_TRACE: PathTraceSettings = {
   sunScale: Math.PI,
   clamp: 40,
   shutter: 0.5,
+  warp: 0,
+  warpScale: 0.15,
   despeckle: 1.2,
   props: [],
   origin: [0, 0, 0],
@@ -126,6 +142,8 @@ export const DEFAULT_PATH_TRACE: PathTraceSettings = {
   dustFade: 1,
   dustAlbedo: [0.45, 0.38, 0.3],
   fireShadow: 1,
+  smokeEdge: 1,
+  smokeEdgeRef: 8,
   skip: true,
   freePaths: "auto",
   shadows: "auto",
@@ -169,10 +187,10 @@ struct Pt {
   ground: vec4f,  // albedo rgb, fog (1/m)
   misc: vec4f,    // width, height, lights, sample index
   light: vec4f,   // cluster size (m), sun scale, seed, total light power
-  blur: vec4f,    // shutter (simulated seconds the shutter is open), props, -, -
+  blur: vec4f,    // shutter (simulated seconds the shutter is open), props, detail warp (m), its wavelength (m)
   place: vec4f,   // the sim box's min corner in the world (m), fire light gain
   dust: vec4f,    // dust albedo rgb, height (m; 0 = off)
-  dust2: vec4f,   // dust fade (m), fire shadow density, -, -
+  dust2: vec4f,   // dust fade (m), fire shadow density, smoke edge power (1 = off), its reference extinction (1/m)
   grid: vec4f,    // bricks along x, y, z, brick size (m)
   trk: vec4f,     // skip empty bricks, free paths (0 march, 1 delta, 2 per brick), shadows (0 march, 1 ratio, 2 per brick), write features
   propLo: vec4f,  // all props' bounding box (world m)
@@ -222,8 +240,19 @@ fn nullTracked(mode: f32, mj: f32, ds: f32) -> bool { return select(mode > 0.5, 
 // frame; the fields there are the frame's, carried back along the gas velocity (first order)
 var<private> blurT: f32;
 fn at(p: vec3f) -> vec3f {
-  if (P.blur.x <= 0.0) { return p; }
-  return p - textureSampleLevel(velTex, samp, uvwOf(p), 0.0).xyz * blurT;
+  let q = p + warpAt(p);
+  if (P.blur.x <= 0.0) { return q; }
+  return q - textureSampleLevel(velTex, samp, uvwOf(p), 0.0).xyz * blurT;
+}
+// sub-cell detail: a lookup's shift, two octaves of vector value noise (|shift| < 1.5 x P.blur.z; bricks.ts
+// widens the majorants' reach by that)
+fn warpAt(p: vec3f) -> vec3f {
+  if (P.blur.z <= 0.0) { return vec3f(0.0); }
+  let q = (p + V.detail.xyz + vec3f(0.0, -0.4 * V.eye.w, 0.0)) / P.blur.w;
+  let a = vec3f(vnoise(q), vnoise(q + vec3f(17.1, 3.7, 9.3)), vnoise(q + vec3f(5.3, 21.7, 13.1))) - 0.5;
+  let q2 = q * 2.17 + vec3f(31.0, 7.0, 19.0);
+  let b = vec3f(vnoise(q2), vnoise(q2 + vec3f(17.1, 3.7, 9.3)), vnoise(q2 + vec3f(5.3, 21.7, 13.1))) - 0.5;
+  return P.blur.z * 2.0 * (a + 0.5 * b);
 }
 
 // PCG (Jarzynski & Olano 2020)
@@ -256,7 +285,9 @@ fn medium(p: vec3f, s: vec4f, t: f32, detail: bool) -> vec4f {
   let smoke = max(s.z, 0.0);
   var d = 1.0;
   if (detail && smoke > 1e-4) { d = smokeDetail(p, t); }
-  let sigmaSmoke = smoke * V.smoke.x * fade * d;
+  var sigmaSmoke = smoke * V.smoke.x * fade * d;
+  // the density ramp: thin smoke thins out faster than the cores (never above the linear value)
+  if (P.dust2.z > 1.0 && sigmaSmoke < P.dust2.w) { sigmaSmoke = P.dust2.w * pow(sigmaSmoke / P.dust2.w, P.dust2.z); }
   let sigmaMist = mistAt(s.y, s.x) * V.res.w * fade;
   let sigma = sigmaSmoke + sigmaMist;
   var smokeAlb = vec3f(V.smoke.y);
@@ -942,7 +973,7 @@ export class FirePathTracer {
     const inputs = this.renderer.pathTraceInputs();
     let enc = d.createCommandEncoder();
     this.renderer.preparePathTrace(enc, width, height, viewProj, eye, time);
-    this.bricks.encode(enc, inputs.view, inputs.vol, this.velTex, this.hasVelocity ? (this.settings.shutter * frameInterval) / 2 : 0);
+    this.bricks.encode(enc, inputs.view, inputs.vol, this.velTex, this.hasVelocity ? (this.settings.shutter * frameInterval) / 2 : 0, 1.5 * this.settings.warp);
     enc.copyBufferToBuffer(inputs.counter, 0, this.countRead, 0, 16);
     enc.copyBufferToBuffer(inputs.clusters, 0, this.clusterRead, 0, inputs.maxClusters * 32);
     enc.clearBuffer(this.accum!);
@@ -1009,10 +1040,10 @@ export class FirePathTracer {
     const pd = new Float32Array(Math.max(props.length, 1) * 12);
     props.forEach((p, i) => pd.set([p.at[0], (p.lift ?? 0) + p.size[1] / 2, p.at[1], ((p.yaw ?? 0) * Math.PI) / 180, p.size[0] / 2, p.size[1] / 2, p.size[2] / 2, p.ribs ?? 0, ...(p.albedo ?? [0.32, 0.31, 0.29]), 0], i * 12));
     d.queue.writeBuffer(this.propBuf, 0, pd);
-    u.set([this.hasVelocity ? s.shutter * frameInterval : 0, props.length, 0, 0], 20);
+    u.set([this.hasVelocity ? s.shutter * frameInterval : 0, props.length, s.warp, Math.max(s.warpScale, 1e-3)], 20);
     u.set([...s.origin, s.fireLight], 24);
     u.set([...s.dustAlbedo, s.dustHeight], 28);
-    u.set([s.dustFade, s.fireShadow, 0, 0], 32);
+    u.set([s.dustFade, s.fireShadow, s.smokeEdge, s.smokeEdgeRef], 32);
     u.set([...this.bricks.count, BRICK * grid.dx], 36);
     u.set([s.skip ? 1 : 0, ["march", "delta", "auto"].indexOf(s.freePaths), ["march", "ratio", "auto"].indexOf(s.shadows), this.featOn ? 1 : 0], 40);
     // all props' bounding box (a prop turned about y fits in its footprint's circumscribed circle)

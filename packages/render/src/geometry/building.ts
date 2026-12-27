@@ -31,6 +31,9 @@ export interface BuildingSpec {
   bays: number;
   sideBays: number;
   bayWidth: number;
+  /** The depth (m) if not sideBays bays (a building sized to a footprint): the side walls run to it, their
+   * windows' bays from the front. */
+  depth?: number;
   storeys: number;
   storeyHeight: number;
   /** Wall thickness (m) and the window's set-back in it (m). */
@@ -58,7 +61,7 @@ export const MILL: BuildingSpec = {
 /** The pavement's width (m) in front of the walls, its top 0.15 m up. */
 export const PAVEMENT = 3.2;
 export const pavementAt = (s: BuildingSpec) => (x: number, z: number) => ((z < PAVEMENT && z > -buildingDepth(s) - 12 && x < buildingWidth(s) + PAVEMENT && x > -12 && (z > 0 || x > buildingWidth(s))) ? 0.15 : 0);
-export const buildingDepth = (s: BuildingSpec) => s.sideBays * s.bayWidth;
+export const buildingDepth = (s: BuildingSpec) => s.depth ?? s.sideBays * s.bayWidth;
 export const buildingWidth = (s: BuildingSpec) => s.bays * s.bayWidth;
 export const buildingHeight = (s: BuildingSpec) => s.storeys * s.storeyHeight;
 

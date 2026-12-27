@@ -128,3 +128,4 @@ for (let i = 0; i < 4; i++) { await wait(600); fpsSamples.push(await status()); 
 console.log(fpsSamples.join("\n"));
 console.log(errors.length ? `errors:\n${errors.slice(0, 20).join("\n")}` : "no console errors");
 await browser.close();
+process.exit(errors.some((e) => !e.startsWith("warning")) ? 1 : 0);

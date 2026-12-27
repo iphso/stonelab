@@ -1,0 +1,25 @@
+# turbulent Re 40000, kOmegaSST, wall functions, residualControl p 1e-7 U 1e-8 (not reached; 6000 iterations), 8 MPI ranks
+{"case": "h2", "h": 2.0, "cells": 44400, "iters": 6000, "converged": false, "s": 83.87, "rmsU": 0.1607, "dpK": 0.26}
+  xH=-0.25    RMS(U/Vb) 0.069  max |dU| 0.209  (65 pts)  point-sum exp/ours 0.986
+  theta=30    RMS(U/Vb) 0.064  max |dU| 0.157  (53 pts)  point-sum exp/ours 0.998
+  theta=60    RMS(U/Vb) 0.180  max |dU| 0.504  (65 pts)  point-sum exp/ours 1.068
+  theta=77.5  RMS(U/Vb) 0.188  max |dU| 0.619  (56 pts)  point-sum exp/ours 1.021
+  xH=+0.25    RMS(U/Vb) 0.228  max |dU| 0.802  (65 pts)  point-sum exp/ours 1.054
+  xH=+2.50    RMS(U/Vb) 0.155  max |dU| 0.434  (67 pts)  point-sum exp/ours 1.038
+  wall Cp theta 0: 0.0: 0.000/0.000  0.1: -0.019/-0.056  0.3: -0.098/-0.081  0.5: -0.133/-0.144  0.7: -0.278/-0.223  0.9: -0.379/-0.303  (gap: exp/OpenFOAM)
+  wall Cp theta 45: 0.0: 0.174/0.214  0.1: 0.114/0.197  0.3: -0.012/-0.003  0.5: -0.241/-0.170  0.7: -0.516/-0.485  0.9: -0.660/-0.738  (gap: exp/OpenFOAM)
+  wall Cp theta 71: 0.0: 0.160/0.135  0.1: 0.092/0.106  0.3: -0.055/-0.057  0.5: -0.251/-0.263  0.7: -0.516/-0.521  0.9: -0.637/-0.773  (gap: exp/OpenFOAM)
+  wall Cp theta 90: 0.0: -0.039/-0.111  0.1: -0.100/-0.170  0.3: -0.207/-0.305  0.5: -0.327/-0.460  0.7: -0.496/-0.617  0.9: -0.548/-0.703  (gap: exp/OpenFOAM)
+  wall Cp RMS 0.073 (24 taps)
+{"case": "h1", "h": 1.0, "cells": 356000, "iters": 6000, "converged": false, "s": 1122.28, "rmsU": 0.0733, "dpK": 0.221}
+  xH=-0.25    RMS(U/Vb) 0.095  max |dU| 0.230  (65 pts)  point-sum exp/ours 0.932
+  theta=30    RMS(U/Vb) 0.042  max |dU| 0.097  (53 pts)  point-sum exp/ours 0.999
+  theta=60    RMS(U/Vb) 0.059  max |dU| 0.287  (65 pts)  point-sum exp/ours 1.009
+  theta=77.5  RMS(U/Vb) 0.058  max |dU| 0.219  (56 pts)  point-sum exp/ours 0.988
+  xH=+0.25    RMS(U/Vb) 0.097  max |dU| 0.465  (65 pts)  point-sum exp/ours 0.986
+  xH=+2.50    RMS(U/Vb) 0.065  max |dU| 0.272  (67 pts)  point-sum exp/ours 0.976
+  wall Cp theta 0: 0.0: 0.000/0.000  0.1: -0.019/-0.029  0.3: -0.098/-0.084  0.5: -0.133/-0.159  0.7: -0.278/-0.249  0.9: -0.379/-0.341  (gap: exp/OpenFOAM)
+  wall Cp theta 45: 0.0: 0.174/0.192  0.1: 0.114/0.166  0.3: -0.012/-0.000  0.5: -0.241/-0.198  0.7: -0.516/-0.440  0.9: -0.660/-0.708  (gap: exp/OpenFOAM)
+  wall Cp theta 71: 0.0: 0.160/0.161  0.1: 0.092/0.132  0.3: -0.055/-0.025  0.5: -0.251/-0.240  0.7: -0.516/-0.497  0.9: -0.637/-0.642  (gap: exp/OpenFOAM)
+  wall Cp theta 90: 0.0: -0.039/-0.044  0.1: -0.100/-0.086  0.3: -0.207/-0.197  0.5: -0.327/-0.346  0.7: -0.496/-0.528  0.9: -0.548/-0.582  (gap: exp/OpenFOAM)
+  wall Cp RMS 0.030 (24 taps)

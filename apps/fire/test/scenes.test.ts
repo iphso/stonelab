@@ -15,9 +15,18 @@ describe("scenes", () => {
       const burnable = objects.filter((o) => o.mode !== "solid").length;
       expect(emitters.length + beds.length + (fuel.deposits?.length ?? 0) + burnable, "something burns").toBeGreaterThan(0);
       for (const o of objects) {
+        // (an unrotated object's own extent on each axis: a slab is `size` across but thin; else its bounding cube)
+        const flat = o.rotation.every((r) => r === 0);
+        const ext = [0, 1, 2].map((i) => {
+          let lo = Infinity, hi = -Infinity;
+          for (let k = i; k < o.mesh.positions.length; k += 3) { lo = Math.min(lo, o.mesh.positions[k]!); hi = Math.max(hi, o.mesh.positions[k]!); }
+          return hi - lo;
+        });
+        // (the mesh may be in its own units: `size` is its largest extent in metres)
+        const half = (i: number) => (flat ? (o.size * ext[i]!) / Math.max(...ext) : o.size) / 2;
         o.position.forEach((p, i) => {
-          expect(p - o.size / 2, `${o.name} inside the box`).toBeGreaterThanOrEqual(-1e-6);
-          expect(p + o.size / 2).toBeLessThanOrEqual(box[i]! + 1e-6);
+          expect(p - half(i), `${o.name} inside the box`).toBeGreaterThanOrEqual(-1e-6);
+          expect(p + half(i), `${o.name} inside the box`).toBeLessThanOrEqual(box[i]! + 1e-6);
         });
         expect(o.mesh.indices.length % 3).toBe(0);
       }
@@ -42,13 +51,23 @@ describe("scenes", () => {
         expect(b.load ?? 1).toBeGreaterThan(0);
         if (b.ignite) expect(b.ignite.temperature).toBeGreaterThan(DEFAULT_PARAMS.pyrolysisTemperature);
       }
-      expect(emitters.length).toBeLessThanOrEqual(MAX_EMITTERS);
-      for (const e of emitters) {
+      // (a burst's lobes start at their delays and age out after their lives, so the solver holds only those
+      // live at once, on top of the scene's own)
+      const own = scene.emitters(box).length;
+      const lobes = scene.bursts ? [scene.bursts.make(box)].flat() : [];
+      const live = (t: number) => lobes.filter((b) => (b.delay ?? 0) <= t && t < (b.delay ?? 0) + b.life).length;
+      const peak = Math.max(0, ...lobes.map((b) => live(b.delay ?? 0)));
+      expect(own + peak, "emitters live at once").toBeLessThanOrEqual(MAX_EMITTERS);
+      // (when each burst lobe starts; the scene's own emitters burn from the start)
+      const starts = [...scene.emitters(box).map(() => 0), ...lobes.map((b) => b.delay ?? 0)];
+      const ends = [...scene.emitters(box).map(() => Infinity), ...lobes.map((b) => (b.delay ?? 0) + b.life)];
+      for (const [k, e] of emitters.entries()) {
         e.position.forEach((p, i) => {
           expect(p).toBeGreaterThan(0);
           expect(p).toBeLessThan(box[i]!);
         });
-        if (e.fuel > 0) expect(e.temperature).toBeGreaterThan(DEFAULT_PARAMS.ignition); // (a smoke-only lobe, e.g. a dust ring, may be cool)
+        // (fuel is lit: by its own heat, or as an unlit mix by a hot lobe still live once it is there. A smoke-only lobe, e.g. a dust ring, may be cool)
+        if (e.fuel > 0) expect(emitters.some((h, j) => h.temperature > DEFAULT_PARAMS.ignition && (j === k || ends[j]! > starts[k]!)), `fuel emitter ${k} is lit`).toBe(true);
       }
       for (const k of Object.keys(scene.params ?? {})) expect(k in DEFAULT_PARAMS, k).toBe(true);
     });

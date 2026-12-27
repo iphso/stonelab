@@ -1,0 +1,30 @@
+# OpenFOAM v2412, rung 22, 2026-12-16: inlet as face values (inlet_fix.py); post.py, energy.py
+{"case": "lamf_n20", "n": 20, "inlet": "lam", "cells": 54000, "iters": 172, "converged": true, "s": 34.04, "rmsW": 0.3836, "rmsSec": 0.0754, "K": 2.572}
+energy (/ Q W_B^2/2): flux 3.0436  wall 1.3144  visc 1.6626  rest 0.0666  (Q 1.0028 of W_B A)
+{"case": "lamf_n40", "n": 40, "inlet": "lam", "cells": 433600, "iters": 242, "converged": true, "s": 217.41, "rmsW": 0.3919, "rmsSec": 0.0778, "K": 2.518}
+energy (/ Q W_B^2/2): flux 2.9770  wall 0.6477  visc 2.3131  rest 0.0162  (Q 1.0006 of W_B A)
+{"case": "lamf_n60", "n": 60, "inlet": "lam", "cells": 1461600, "iters": 368, "converged": true, "s": 762.14, "rmsW": 0.3942, "rmsSec": 0.0782, "K": 2.507}
+energy (/ Q W_B^2/2): flux 2.9620  wall 0.4305  visc 2.5245  rest 0.0071  (Q 1.0001 of W_B A)
+{"case": "turbf_n20", "n": 20, "inlet": "data", "cells": 54000, "iters": 6000, "converged": false, "s": 493.42, "rmsW": 0.0958, "rmsSec": 0.0475, "K": 0.379}
+energy (/ Q W_B^2/2): flux 0.3154  wall 0.2280  visc 0.1348  rest -0.0474  (Q 1.0097 of W_B A)
+{"case": "turbf_n40", "n": 40, "inlet": "data", "cells": 433600, "iters": 6000, "converged": false, "s": 4671.18, "rmsW": 0.072, "rmsSec": 0.0473, "K": 0.336}
+energy (/ Q W_B^2/2): flux 0.3179  wall 0.2194  visc 0.1307  rest -0.0322  (Q 1.0039 of W_B A)
+# wall shear (walls.py), turbulent 20 cells (mapped-inlet case of_ub/n20, K 0.379 as turbf_n20)
+wall a inlet duct inner     Cf 0.00483  area 79.0 cm2
+wall a inlet duct outer     Cf 0.00433  area 79.0 cm2
+wall a inlet duct top       Cf 0.00456  area 158.1 cm2
+wall bend 0-45 inner        Cf 0.00462  area 87.8 cm2
+wall bend 0-45 outer        Cf 0.00379  area 118.6 cm2
+wall bend 0-45 top          Cf 0.00438  area 206.4 cm2
+wall bend 135-180 inner     Cf 0.00303  area 89.5 cm2
+wall bend 135-180 outer     Cf 0.00660  area 120.8 cm2
+wall bend 135-180 top       Cf 0.00674  area 210.4 cm2
+wall bend 45-90 inner       Cf 0.00302  area 89.5 cm2
+wall bend 45-90 outer       Cf 0.00562  area 120.8 cm2
+wall bend 45-90 top         Cf 0.00589  area 210.4 cm2
+wall bend 90-135 inner      Cf 0.00319  area 87.8 cm2
+wall bend 90-135 outer      Cf 0.00660  area 118.6 cm2
+wall bend 90-135 top        Cf 0.00654  area 206.4 cm2
+wall z outlet duct inner    Cf 0.00169  area 79.0 cm2
+wall z outlet duct outer    Cf 0.00749  area 79.0 cm2
+wall z outlet duct top      Cf 0.00655  area 158.1 cm2

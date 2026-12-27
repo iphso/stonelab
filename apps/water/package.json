@@ -19,6 +19,8 @@
     "hero:video": "vite-node scripts/hero-video.ts --",
     "film": "vite-node scripts/film.ts --",
     "physics": "vite-node scripts/physics-check.ts --",
+    "bodies": "vite-node scripts/bodies-check.ts --",
+    "sea-height": "vite-node scripts/sea-height-check.ts --",
     "twofluid": "vite-node scripts/twofluid-check.ts --",
     "flicker": "vite-node scripts/flicker.ts --",
     "encode-cost": "vite-node scripts/encode-cost.ts --",

@@ -42,7 +42,10 @@ describe("seeding masks", () => {
   for (const key of Object.keys(SCENES) as (keyof typeof SCENES)[]) {
     for (const res of [13, 21]) {
       it(`${key} at ${res} cells/m: fast liquid and deep masks match the reference`, () => {
-        const scene = SCENES[key].build(res);
+        // (a full-scale scene, tens of metres across, at its own resolution's share of a tank's 32 cells/m:
+        // the same few hundred cells across)
+        const own = SCENES[key].build();
+        const scene = SCENES[key].build((own.scale ?? 1) > 1 ? (res * own.cellsPerMeter) / 32 : res);
         const grid = gridLayout(scene);
         const liquid = liquidCells(scene, grid);
         expect(liquid).toEqual(liquidReference(scene, grid));

@@ -51,6 +51,8 @@ export interface SolveResult {
   dp: number; heaterMax: number; heaterMean: number; resistance: number; outletBulk: number; power: number; flowRate: number;
   /** Per-channel flow / mean, and (max - min) / mean (parametric plate only). */
   channelFlow?: number[]; maldistribution?: number;
+  /** Rounded obstacles (pins) in the coolant: cross-sections found and their median diameter in cells. */
+  bluff?: { count: number; medianCells: number };
   xf: Float64Array; yf: Float64Array;
   slices: Slice[];
 }
